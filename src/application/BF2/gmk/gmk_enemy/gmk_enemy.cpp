@@ -7,6 +7,7 @@
 #include "gf/data/gf_data_bdat.h"
 #include "gf/data/gf_data_enemy.h"
 #include "gf/data/gf_object_type.h"
+#include "gf/field/gf_field_weather.h"
 #include "gf/game/gf_game_cond.h"
 #include "gf/game/gf_game_manager.h"
 #include "gf/game/gf_game_obj.h"
@@ -69,6 +70,43 @@ void GmkEnemyInsts::BdatInfo::create(CBdatWrapper bdat, int id, const AGmkBase &
   if (name != nullptr && (__builtin_strcmp("ma20a_b05_23", name) == 0 || __builtin_strcmp("ma20a_b05_24", name) == 0)) {
     unknown0c = true;
   }
+}
+
+// 0x71005eca40, 98 instructions. The pop conditions are one positive chain with the single `return false` at its end, so the true returns share one block
+// (a flat chain of early false returns keeps a copy of the true return after each test: 102). `type != 0` is tested first, like the game: with
+// `type == 0` first the two tests of the type become a switch (cmp #1, b.eq, cbnz).
+bool GmkEnemyInsts::BdatInfo::isPopCondMatched() const {
+  if (unknown03) {
+    return false;
+  }
+  if (isInvincibleCondMatched()) {
+    return true;
+  }
+  if ((!m_scenarioFlagCond.isEnable() || m_scenarioFlagCond.isMatch()) && (!unknown12.isEnable() || unknown12.isMatch()) && (unknown00 == 0 || gf::GfGameCond::isGameCond(unknown00))) {
+    if (!m_timeCond.isMatch()) {
+      return false;
+    }
+    if (m_weatherCond.isEnable() && !m_weatherCond.isMatch()) {
+      return false;
+    }
+    if (m_cloudCond.unknown08 == static_cast<CloudCond::Type>(-1)) {
+      return true;
+    }
+    // Ruling 8: the cloud sea test is CloudCond::isMatch (0x71005ec0dc) written out. The call form (`if (m_cloudCond.isMatch()) { return true; }` after the
+    // `-1` guard, inlined) gives 100 instructions and `return m_cloudCond.isMatch();` 102, against the game's 98 (measured 2026-12-04).
+    int cloudSea = gf::GfFieldWeather::getCurrentCloudSea();
+    if (m_cloudCond.unknown08 != CloudCond::TYPE_UNKNOWN_0) {
+      if (m_cloudCond.unknown08 != CloudCond::TYPE_UNKNOWN_1) {
+        return false;
+      }
+      if (cloudSea == 1) {
+        return true;
+      }
+    } else if (cloudSea == 0) {
+      return true;
+    }
+  }
+  return false;
 }
 
 bool GmkEnemyInsts::BdatInfo::isInvincibleCondMatched() const {

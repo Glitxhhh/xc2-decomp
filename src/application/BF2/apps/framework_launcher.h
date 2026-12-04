@@ -1,6 +1,7 @@
 #pragma once
 #include <stddef.h>
 
+#include "apps/scene_build_info.h"
 #include "framework/framework.h"
 #include "ml/work_background.h"
 #include "ml/work_obj.h"
@@ -26,13 +27,6 @@ class WinView;
 } // namespace ml
 
 namespace apps {
-
-// Name given by the xc2 symbol _ZN4apps17FrameworkLauncher12getBuildInfoEv; the members are unknown.
-struct SceneBuildInfo {
-  u64 unknown00[0xd]; // Inferred role: scene description, 0x64 bytes used; original members unknown.
-};
-
-static_assert(sizeof(SceneBuildInfo) == 0x68, "");
 
 class FrameworkLauncher : public ml::WorkObj, public ml::IScnRender, public ml::IWorkBackground, public mm::mtl::PtrSingleton<FrameworkLauncher>, public fw::unknown076 {
 public:
@@ -62,6 +56,9 @@ public:
   static bool isInitializedSound();
   static void reqSoftReset();
   static bool createBuildThread(ml::WinProc *proc, SceneBuildInfo &buildInfo, const fw::FrameworkConfig &config, void (*initialize)(), void (*finalize)());
+  // Declaration only: the body of the instantiation for tl::TitleApplet (1.0.0: 0x710014258c,
+  // _ZN4apps17FrameworkLauncher6createIN2tl11TitleAppletEEEbPN2ml7WinProcERNS_14SceneBuildInfoERKN2fw15FrameworkConfigEPFvvESE_) is not decompiled yet; tl::TitleApp::wkStandbyLogin calls it.
+  template <typename T> static bool create(ml::WinProc *proc, SceneBuildInfo &buildInfo, const fw::FrameworkConfig &config, void (*initialize)(), void (*finalize)());
   static bool createAppletInitializeThread();
   static bool createWaitLoadResourceThread();
   static bool destroy();

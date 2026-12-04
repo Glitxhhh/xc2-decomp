@@ -13,7 +13,7 @@ namespace ml {
 
 // 0x71008b5290. The name is copied by a FixStr<256> at 0xd4 (cleared at 0x71008b52d8, its null assertion at 0x71008b52f8, its length stored at 0x1d4),
 // the hash is stored at 0x1d8 (0x71008b5334) and setupInfo(header, false) is the tail call at 0x71008b5394.
-DrCalcStmListObj::DrCalcStmListObj(const char *name, const u8 *header, u32 hash) {
+DrCalcStmListObj::DrCalcStmListObj(const char *name, const u8 *header, u32 hash) : unknown199<DrCalcStmListObj>() {
   unknownd4 = name;
   unknown1d8 = hash;
   initInfo();
@@ -22,7 +22,7 @@ DrCalcStmListObj::DrCalcStmListObj(const char *name, const u8 *header, u32 hash)
 
 // 0x71008b5a60. List of the size mode objects of createBufferListObj: the name "size" is copied inline (word store, length 4 at 0x1d4), its hash
 // is computed at run time (hashStrCrc call at 0x71008b5ab0), unknown80 holds 0x10000 and unknown9c the size.
-DrCalcStmListObj::DrCalcStmListObj(u32 size) {
+DrCalcStmListObj::DrCalcStmListObj(u32 size) : unknown199<DrCalcStmListObj>() {
   unknownd4 = "size";
   unknown1d8 = mm::mtl::hashStrCrc(unknownd4.c_str());
   initInfo();

@@ -64,6 +64,29 @@ void GmkEffect::dispose() {
   unknowna0 = nullptr;
 }
 
+// 0x71005ff738, 31 instructions. `remove` is written in both arms: with one call in the else arm of `isFadeOut && !unknownc1` the instruction count is the
+// same (31) but the shared remove block sits right after the c1 test; with two calls the singleton load is hoisted above the c1 test (both successors start
+// with it) and the tail `remove; unknownac = 0` is merged between the dead and fadeOutDead blocks, as in the game.
+void GmkEffect::disposeInst(bool isFadeOut) {
+  if (unknownac == 0) {
+    return;
+  }
+  if (isFadeOut) {
+    if (!unknownc1) {
+      if (fw::EffectManager::get()->getDeadFlag(unknownac) == 0) {
+        fw::EffectManager::get()->fadeOutDead(unknownac, 5);
+      } else {
+        fw::EffectManager::get()->dead(unknownac);
+      }
+    } else {
+      fw::EffectManager::get()->remove(unknownac);
+    }
+  } else {
+    fw::EffectManager::get()->remove(unknownac);
+  }
+  unknownac = 0;
+}
+
 void GmkEffect::update(f32 deltaTime) {
   debugUpdateMmf();
   if (!isValid()) {
@@ -122,6 +145,16 @@ bool GmkEffect::canDepopInst() const {
     return true;
   }
   return unknownB8_2;
+}
+
+void GmkEffect::seqUpdate(f32 deltaTime) {
+  if (canPopInst()) {
+    createInst();
+    return;
+  }
+  if (canDepopInst()) {
+    disposeInst(true);
+  }
 }
 
 } // namespace gmk

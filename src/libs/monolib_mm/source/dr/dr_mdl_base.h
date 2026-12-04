@@ -1,6 +1,7 @@
 #pragma once
 #include <stddef.h>
 
+#include "dr/dr_res_chank_list.h"
 #include "types.h"
 
 namespace ml {
@@ -18,7 +19,7 @@ enum unknown037 {
   unknown037_5, // Inferred role: group; original name unknown.
 };
 
-class DrMdlBase {
+class DrMdlBase : public unknown199<DrMdlBase> {
 public:
   // Inferred role: update flag; original type name unknown.
   enum unknown038 {
@@ -67,14 +68,12 @@ public:
     }
   }
 
-  DrMdlBase *unknown08; // Inferred role: previous model; original member name unknown.
-  DrMdlBase *unknown10; // Inferred role: next model; original member name unknown.
-  s16 m_groups;         // Inferred role: groups; named after the game accessor ml::ScnObjModelDrSys::getGroups.
-  s16 unknown1a;        // Inferred role: view num; original member name unknown.
-  u8 unknown1c;         // Inferred role: type; original member name unknown.
-  u8 unknown1d;         // Inferred role: change view num; original member name unknown.
-  u16 unknown1e;        // Inferred role: unused, cleared by the constructor; original member name unknown.
-  u32 m_disp;           // Inferred role: update flags; named after the game accessor ml::DrMdlBase::setDisp.
+  s16 m_groups;  // Inferred role: groups; named after the game accessor ml::ScnObjModelDrSys::getGroups.
+  s16 unknown1a; // Inferred role: view num; original member name unknown.
+  u8 unknown1c;  // Inferred role: type; original member name unknown.
+  u8 unknown1d;  // Inferred role: change view num; original member name unknown.
+  u16 unknown1e; // Inferred role: unused, cleared by the constructor; original member name unknown.
+  u32 m_disp;    // Inferred role: update flags; named after the game accessor ml::DrMdlBase::setDisp.
 };
 
 static_assert(offsetof(DrMdlBase, unknown08) == 0x08, "");

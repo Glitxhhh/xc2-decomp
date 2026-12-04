@@ -5,6 +5,7 @@
 #include "ml/desktop_icon.h"
 #include "ml/dev_file_th.h"
 #include "ml/dev_graph.h"
+#include "ml/event_view.h"
 #include "ml/lib_main.h"
 #include "ml/micro_thread.h"
 #include "ml/msg_param.h"
@@ -121,6 +122,23 @@ void ProcDesktop::executeApp(const char *name) {
 void DesktopIcon::execute() {
   if (unknown50 != nullptr) {
     unknown50();
+  }
+}
+
+bool DesktopIcon::startEvent(EventView *event) {
+  if (!(event->buttons & EventView::BUTTON_UNKNOWN_0)) {
+    return false;
+  }
+  if (!unknown58.unknown001(event->unknown08)) {
+    return false;
+  }
+  execute();
+  return true;
+}
+
+void DesktopIcon::selectEvent(EventView *event) {
+  if (event->buttons & EventView::BUTTON_UNKNOWN_0) {
+    unknown68 = unknown58.unknown001(event->unknown08);
   }
 }
 

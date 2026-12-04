@@ -8,15 +8,19 @@
 #include "fw/fw_update_info.h"
 #include "ml/controller_applet.h"
 #include "ml/dev_clock.h"
+#include "ml/dev_file_th.h"
 #include "ml/dev_pad.h"
 #include "ml/dev_perf.h"
+#include "ml/ini_parser.h"
 #include "ml/ml_mem.h"
 #include "ml/work_cpu.h"
 #include "mm_mtl/bitflag.h"
 #include "mm_mtl/fixed_array.h"
 #include "mm_mtl/fixed_queue.h"
+#include "mm_mtl/fixed_vector.h"
 #include "mm_mtl/fixstr.h"
 #include "mtl/alloc_handle.h"
+#include "mtl/mem_manager.h"
 #include "types.h"
 
 namespace fw {
@@ -326,6 +330,39 @@ const unknown001 &getButtonParam(const mm::mtl::FixStr<128> &name) {
 }
 
 } // namespace detail
+
+// Reads a pad config ini (1.0.0: 0x7100194b28, 130 instructions): each [padN] entry maps a button name to another one in the config of that pad. Measured: the early
+// `continue`s give the game's loop-invariant order in the preheader (config address before the constant 300, which gets x28); the nested ifs swap the two registers.
+// `param._08` is set before `param.unknown00` (the game stores the path after the getDebugMem call) and the PadConfigData is declared before the parser in the data block.
+void PadManager::config(const char *path) {
+  if (get() == nullptr) {
+    return;
+  }
+  ml::DevFileParamTh param;
+  param._08 = ml::MlMem::getDebugMem();
+  param.unknown00 = path;
+  int size = 0;
+  char *data = static_cast<char *>(ml::DevFileTh::readFileBlock(param, &size, nullptr));
+  if (data != nullptr) {
+    PadConfigData config;
+    ml::IniParser parser;
+    parser.parse(data, size);
+    for (const ml::IniParser::KeyParam *entry = parser.unknown0000.begin(); entry != parser.unknown0000.end(); entry++) {
+      int padNo = detail::getPadNo(entry->unknown108);
+      if (padNo < 0) {
+        continue;
+      }
+      const detail::unknown001 &button = detail::getButtonParam(entry->unknown00);
+      const detail::unknown001 &value = detail::getButtonParam(entry->unknown84);
+      if (button.unknown08 == 0) {
+        continue;
+      }
+      config.unknown00[button.unknown08] = value.unknown08;
+      setConfigData(padNo, config);
+    }
+    mtl::MemManager::deallocate(data, 0, false);
+  }
+}
 
 void PadManager::updateControlPadNo(int padNo) {
   int userPadNo = ml::DevPad::getUserSelectPadID();

@@ -62,6 +62,39 @@ static DrPixlRenderTarget *getRefractionMap(DrPixlPostMan *postMan) { return pos
 
 static bool isDblPixlObj(int type) { return (0x27200ULL >> type) & 1; }
 
+// Inferred role: the instance, stored by the constructor (1.0.0: 0x710083bf74, read by get); no game symbol, original name unknown.
+static DrPixlMan *unknown103;
+
+DrPixlMan *DrPixlMan::get() { return unknown103; }
+
+DrPixlMan::DrPixlMan(DrMan *drMan) {
+  unknown00 = 1.0f;
+  m_drMan = drMan;
+  m_drPixlShadowCacheMan = nullptr;
+  m_drPixlOccQuery = nullptr;
+  unknown838 = nullptr;
+  unknown830 = nullptr;
+  unknown840 = true;
+  unknown850 = nullptr;
+  m_drPixlShadowObj = nullptr;
+  unknown860 = 0;
+  unknown103 = this;
+  for (int i = 0; i < 4; i++) {
+    unknown808[i] = nullptr;
+  }
+  unknown828[0] = 1;
+  unknown828[1] = 1;
+  unknown828[2] = 1;
+  unknown828[3] = 1;
+  memset(unknown10, 0, sizeof(unknown10));
+  unknown7f0 = unknown10;
+  unknown10[0].unknown18c = 1.0f;
+  unknown10[0].unknown190 = 0.0f;
+  createColorBuffer();
+  unknown858 = 0;
+  unknown85c = 0;
+}
+
 void DrPixlMan::captureMainFrameBuffer(grlib::CGLibTextureBuffer *buffer, u32 width, u32 height) {
   if (buffer->getWidth() != width || buffer->getHeight() != height || !buffer->isInitialized()) {
     grlib::CGLibTexture::createTextureBuff(*buffer, width, height, GRL_SURFACE_FORMAT_RGBA8);

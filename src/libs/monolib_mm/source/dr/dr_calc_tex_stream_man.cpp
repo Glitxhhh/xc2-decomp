@@ -177,28 +177,33 @@ bool DrCalcTexStreamMan::memSeachOptimization(u32 size) {
   return isFound;
 }
 
+// Inferred helper: splits the last `size` bytes off a free object (or takes it whole) and marks the result used; original name unknown.
+static DrCalcTexStmObj *unknown001(DrCalcTexStreamMan *man, DrCalcTexStmObj *obj, u32 size) {
+  // Unsigned: the game adds it to the address with a zero extension (1.0.0: 0x71008b4470, uxtw).
+  u32 rest = obj->unknown20 - size;
+  if (rest != 0) {
+    DrCalcTexStmObj *child = man->unknown18.unknown00;
+    if (child == nullptr) {
+      return nullptr;
+    }
+    obj->unknown20 = rest;
+    child->unknown20 = size;
+    child->unknown18 = obj->unknown18 + rest;
+    man->unknown18.unknown001(child);
+    child->unknown24 = 0;
+    man->unknown08.unknown003(obj, child);
+    obj = child;
+  } else {
+    obj->unknown24 = 0;
+  }
+  obj->unknown24 |= 1;
+  return obj;
+}
+
 DrCalcTexStmObj *DrCalcTexStreamMan::createBackwardFreeObj(u32 size) {
   for (DrCalcTexStmObj *obj = unknown08.unknown08; obj != nullptr; obj = obj->unknown08) {
-    if ((obj->unknown24 & 1) == 0 && static_cast<u32>(obj->unknown20) >= size) {
-      // Unsigned: the game adds it to the address with a zero extension (1.0.0: 0x71008b4470, uxtw).
-      u32 rest = obj->unknown20 - size;
-      if (rest != 0) {
-        DrCalcTexStmObj *child = unknown18.unknown00;
-        if (child == nullptr) {
-          return nullptr;
-        }
-        obj->unknown20 = rest;
-        child->unknown20 = size;
-        child->unknown18 = obj->unknown18 + rest;
-        unknown18.unknown001(child);
-        child->unknown24 = 0;
-        unknown08.unknown003(obj, child);
-        obj = child;
-      } else {
-        obj->unknown24 = 0;
-      }
-      obj->unknown24 |= 1;
-      return obj;
+    if ((obj->unknown24 & 1) == 0 && obj->unknown20 >= size) {
+      return unknown001(this, obj, size);
     }
   }
   return nullptr;
@@ -266,6 +271,41 @@ void DrCalcTexStreamMan::changeListAndCopyMemObj(DrCalcTexStmObj *first, DrCalcT
   unknown08.changeList(first, second);
 }
 
+// 1.0.0: 0x71008b4bc4 (85 instructions); createBackwardFreeObj inlined.
+DrCalcTexStmObj *DrCalcTexStreamMan::copyMemObj(DrCalcTexStmObj *object) {
+  DrCalcTexStmObj *copy = createBackwardFreeObj(object->unknown20);
+  if (copy == nullptr) {
+    return nullptr;
+  }
+  changeListAndCopyMemObj(copy, object);
+  return copy;
+}
+
+// 1.0.0: 0x71008b4260 (113 instructions); both searches inlined.
+DrCalcTexStmObj *DrCalcTexStreamMan::createReadFreeObj(u32 size) {
+  if (m_cacherClearMode & 1) {
+    return createBackwardFreeObj(size);
+  }
+  return createAheadFreeObj(size);
+}
+
+// 1.0.0: 0x71008b45e8 (59 instructions). Searches from the end: a used object without the 0x400 flag ends the search and so does a free one that is too small;
+// the object is split from its tail end by unknown001, like createBackwardFreeObj does.
+DrCalcTexStmObj *DrCalcTexStreamMan::createSizeModeFreeObj(u32 size) {
+  for (DrCalcTexStmObj *obj = unknown08.unknown08; obj != nullptr; obj = obj->unknown08) {
+    if ((obj->unknown24 & 1) == 0) {
+      if (obj->unknown20 < size) {
+        return nullptr;
+      }
+      return unknown001(this, obj, size);
+    }
+    if ((obj->unknown24 & 0x400) == 0) {
+      return nullptr;
+    }
+  }
+  return nullptr;
+}
+
 void DrCalcTexStreamMan::changeListAndMoveMemObj(DrCalcTexStmObj *object) {
   DrCalcTexStmObj *prev = object->unknown08;
   memmove(prev->unknown18, object->unknown18, object->unknown20);
@@ -275,6 +315,27 @@ void DrCalcTexStreamMan::changeListAndMoveMemObj(DrCalcTexStmObj *object) {
   object->unknown18 = address;
   unknown08.changeList(prev, object);
   object->unknown24 |= 0x10;
+}
+
+// 1.0.0: 0x71008b47dc (79 instructions). Merges the object with a free neighbour before it (it becomes the object) and then with a free one after it. The
+// sums load the neighbour first (`prev->unknown20 + object->unknown20`, `next->unknown20 + object->unknown20`: a product or sum of loads is ordered by the program order of its
+// loads), and the unlink of DrResChankList (the link pair of the object) keeps the pre-indexed pair address out of the entry load of the previous object.
+void DrCalcTexStreamMan::clearMemObj(DrCalcTexStmObj *object) {
+  DrCalcTexStmObj *prev = object->unknown08;
+  object->unknown24 = 0;
+  if (prev != nullptr && (prev->unknown24 & 1) == 0) {
+    prev->unknown20 = prev->unknown20 + object->unknown20;
+    unknown08.unknown001(object);
+    unknown18.unknown004(object);
+    object = prev;
+  }
+  DrCalcTexStmObj *next = object->unknown10;
+  if (next != nullptr && (next->unknown24 & 1) == 0) {
+    object->unknown20 = next->unknown20 + object->unknown20;
+    unknown08.unknown001(next);
+    next->unknown24 = 0;
+    unknown18.unknown004(next);
+  }
 }
 
 void DrCalcTexStreamMan::releaseFreeObj(DrCalcTexStmObj *&object) {
@@ -482,7 +543,7 @@ DrCalcStmListObj *DrCalcTexStreamMan::createBufferListObj(u32 size) {
   return list;
 }
 
-DrCalcTexStmObj::DrCalcTexStmObj() : unknown18(nullptr), unknown20(0), unknown24(0), unknown28(0) {}
+DrCalcTexStmObj::DrCalcTexStmObj() : unknown199<DrCalcTexStmObj>(), unknown18(nullptr), unknown20(0), unknown24(0), unknown28(0) {}
 
 } // namespace ml
 

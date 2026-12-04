@@ -179,6 +179,7 @@ public:
   u32 getSoundHandleForFw(ssd::SoundHandle *handle);
   void updateBank();
   void updatePoolMemory();
+  void releaseHandle(ssd::SoundHandle *handle);
   SoundSsdBank *findBank(u32 id);
   SoundSsdBank *findBank(u32 id) const;
   SoundSsdPlayer *getPlayer(u32 id);

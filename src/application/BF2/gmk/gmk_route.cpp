@@ -37,6 +37,19 @@ GmkRoute::GmkRoute() : _48() {}
 
 GmkType GmkRoute::getGmkType() const { return GMK_TYPE; }
 
+// 0x71006060a0, 22 instructions. `return list != nullptr && list->getInstNum() != 0;` is 28: its result is a phi of the false edges and the compare, and the
+// null list returns x0; the explicit true return leaves one shared false block for the four failing edges.
+bool GmkRoute::isValid() const {
+  if (!AGmkBase::isValid()) {
+    return false;
+  }
+  const IGmkList *list = getBindedRoutePointList();
+  if (list == nullptr || list->getInstNum() == 0) {
+    return false;
+  }
+  return true;
+}
+
 void GmkRoute::create(const CreateInfo &info) { AGmkBase::create(info); }
 
 void GmkRoute::dispose() { AGmkBase::dispose(); }

@@ -225,7 +225,8 @@ public:
   u8 _82c[0x830 - 0x82c];
   DrPixlRenderTarget *unknown830; // Inferred role: dammy tex; original member name unknown.
   DrPixlRenderTarget *unknown838; // Inferred role: dammy white tex; original member name unknown.
-  u8 _840[0x848 - 0x840];
+  bool unknown840;                // Inferred role: set to true by the constructor; original member name unknown.
+  u8 _841[0x848 - 0x841];
   DrPixlShadowObj *m_drPixlShadowObj;      // Inferred role: shadow obj; original member name unknown.
   grlib::CGLibDblUniformBlock *unknown850; // Inferred role: shadow uniform; original member name unknown.
   u32 unknown858;                          // Inferred role: render target; original member name unknown.

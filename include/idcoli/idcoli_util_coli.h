@@ -257,6 +257,7 @@ public:
   static const unknown004 s_CallSphere[5];  // Name from the game symbol _ZN6idcoli20IDColiUtilColiResult12s_CallSphereE; also in torna and xc1de.
   static const unknown004 s_CallCapsule[5]; // Name from the game symbol _ZN6idcoli20IDColiUtilColiResult13s_CallCapsuleE; also in torna and xc1de.
 
+  static bool isSphereSphere(IDColiResult &result, const IDColiInput &input, const void *data);
   static void setStockParms(IDColiResult &result, IDColiCallArg &arg, f32 distance, bool isBack);
   static s32 calcNearBoxPoint(mm::Vec3 &near, const CLBoxWork *box, const mm::Vec3 &point);
   static void calcBoxInPoint(mm::Vec3 &normal, f32 &distance, const CLBoxWork *box, const mm::Vec3 &point, f32 radius);

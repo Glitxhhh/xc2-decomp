@@ -218,6 +218,7 @@ public:
   static bool isDebugDraw();
   static void setConfigData(int padNo, const PadConfigData &data);
   static const PadConfigData &getConfigData(int padNo);
+  static void config(const char *path);
   void updateControlPadNo(int padNo);
 
   IPadFilter *m_filter[PAD_UNKNOWN_12];

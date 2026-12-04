@@ -8,6 +8,7 @@
 #include "framework/memory/framework_memory.h"
 #include "framework/sound/sound_driver.h"
 #include "framework/sound/sound_pack.h"
+#include "fw/fw_update_info.h"
 #include "ml/critical_section.h"
 #include "ml/micro_thread.h"
 #include "ml/path_util.h"
@@ -108,6 +109,22 @@ void SoundSsdDriver::removeCategory(SoundCategory category) {
   }
 }
 
+// 0x71001a7ad0: the product reads the fade first (fmul s0, s2, s1 with s1 = unknown3c * unknown10; the load of the mute fade comes last, 0x71001a7b50).
+// Written as `unknown3c * unknown10 * fade * mute` (the order of setCategoryMute) the loads rank the other way and both fmul have the operands swapped.
+void SoundSsdDriver::setCategoryVolume(SoundCategory category, f32 volume, f32 time) {
+  if (unknown10 != nullptr) {
+    unknown126 *found = findCategory(category);
+    if (found != &unknowne8[CATEGORY_UNKNOWN_18]) {
+      if (found->unknown48 != 0) {
+        found->unknown48 = 1;
+        found->unknown14.start(volume, time);
+        found->setVolume(found->unknown14.m_masterVolumeOrg * (found->unknown3c * found->unknown10) * found->unknown28.m_masterVolumeOrg);
+      }
+      unknown10->SetCategory(found->m_soundCategory);
+    }
+  }
+}
+
 void SoundSsdDriver::setCategoryMute(SoundCategory category, bool isMute, f32 time) {
   if (unknown10 != nullptr) {
     unknown126 *found = findCategory(category);
@@ -128,6 +145,24 @@ void SoundSsdDriver::setCategoryMute(SoundCategory category, bool isMute, f32 ti
       found->setVolume(found->unknown3c * found->unknown10 * found->unknown14.m_masterVolumeOrg * found->unknown28.m_masterVolumeOrg);
       unknown10->SetCategory(found->m_soundCategory);
     }
+  }
+}
+
+void SoundSsdDriver::setOutputMode(SoundOutputType type) {
+  if (unknown10 != nullptr) {
+    // 0x71001a7708: the types 1 to 3 pass through, 0 stays 0 and everything else becomes 2. A switch over the four
+    // values folds to `type < 4 ? type : 2` (9 instructions); `mode = type == 0 ? 0 : 2; if (type - 1 < 3) mode = type;`
+    // has the 12 instructions in another order (the vtable load after the select). The range test first and the zero
+    // test in the else arm give the game's order.
+    int mode;
+    if (type >= 1 && type <= 3) {
+      mode = type;
+    } else if (type == 0) {
+      mode = 0;
+    } else {
+      mode = 2;
+    }
+    unknown10->SetOutputMode(static_cast<ssd::OutputMode::Type>(mode));
   }
 }
 
@@ -310,6 +345,47 @@ void SoundSsdBank::removeSource(SoundSsdSource *source) {
       unknown270.erase(cur);
     }
   }
+}
+
+void SoundSsdDriver::update(const UpdateInfo &info) {
+  if (!unknown1b60 || unknown1b64 == 5) {
+    return;
+  }
+
+  while (true) {
+    ssd::SoundHandle *handle;
+    {
+      ml::CSNC lock(m_criticalSectionNC);
+      if (unknown878.size() == 0) {
+        break;
+      }
+      mm::mtl::List<ssd::SoundHandle *>::iterator it = unknown878.begin();
+      handle = *it;
+      unknown878.erase(it);
+    }
+    ml::CS lock(unknown70);
+    releaseHandle(handle);
+  }
+
+  for (u32 i = 1; i < CATEGORY_UNKNOWN_18; i++) {
+    unknown126 &category = unknowne8[i];
+    if (category.unknown48 != 0) {
+      // One load of the delta time for both fades (0x71001a6d9c); the member parameter would be read again after the stores of the first fade.
+      f32 deltaTime = info.unknown04;
+      category.unknown14.update(deltaTime);
+      category.unknown28.update(deltaTime);
+      // The previous volume is read before the product is stored (ldr s2, [x8, #0x15c], 0x71001a6e40).
+      f32 previous = category.m_soundCategory.unknown08.unknown04;
+      category.setVolume(category.unknown14.m_masterVolumeOrg * (category.unknown3c * category.unknown10) * category.unknown28.m_masterVolumeOrg);
+      if (fabsf(category.m_soundCategory.unknown08.unknown04 - previous) > 1.0e-6f) {
+        unknown10->SetCategory(category.m_soundCategory);
+      }
+    }
+  }
+
+  updateBank();
+  updatePoolMemory();
+  unknown10->UpdateGameFrame(info.unknown08);
 }
 
 void SoundSsdDriver::updateBank() {
