@@ -376,6 +376,37 @@ void GfMenuObjMercenaries::updateFieldSkillList(GfMenuFieldSkillList *list, cons
   }
 }
 
+// The CtrlParam fields are assigned in the order that gives the game's two `stp` pairs and its late `bfi`/`stur` of the layout offset (0x710048e9a4 to
+// 0x710048e9d8, 87 instructions): method flags (0x08), layout offset (0x26), curve (0x0c), time (0x00), direction (0x04). The sorted or ascending order gives 89
+// instructions (the offset is stored before the pairs), and of the 120 orders of the first arm only this one matches. The control is hooked with `ctrl` in a local:
+// `hookCtrlEvent(acc.unknown10, startCtrl(...))` loads the handle before the call and keeps it in a callee-saved register (93 instructions, one more save).
+void GfMenuObjMercenaries::moveFieldSkillStart(ui::UIObjectAcc &acc, u32 mission, u32 index) {
+  mm::mtl::FixStr<32> name;
+  GfMenuObjUtil::CtrlParam param;
+  if (GfDataMercenaries::getFieldSkill(mission, index) != 0) {
+    name.format("LAY_fs_act@%02d", index + 1);
+    ui::UIObjectAcc layer(acc.searchChild(name.c_str()));
+    mm::Pnt<s16> pos;
+    layer.getPos(pos);
+    param.unknown08 = 0x80;
+    param.unknown26 = mm::Pnt<s16>(0xa0, pos.y);
+    param.unknown0c = 1;
+    param.unknown00 = 0.4f;
+    param.unknown04 = index + 10;
+    int ctrl = GfMenuObjUtil::startCtrl(layer.unknown10, param, nullptr);
+    GfMenuObject::hookCtrlEvent(acc.unknown10, ctrl);
+  }
+  if (index <= 1) {
+    name.format("LAY_fs_act@%02d", index + 2);
+    ui::UIObjectAcc next(acc.searchChild(name.c_str()));
+    param.unknown08 = 0;
+    param.unknown00 = 0.2f;
+    param.unknown04 = index + 8;
+    int ctrl = GfMenuObjUtil::startCtrl(next.unknown10, param, nullptr);
+    GfMenuObject::hookCtrlEvent(acc.unknown10, ctrl);
+  }
+}
+
 void GfMenuObjMercenaries::moveFieldSkillEnd(ui::UIObjectAcc &acc, u32 mission, u32 index) {
   mm::mtl::FixStr<32> name;
   GfMenuObjUtil::CtrlParam param;

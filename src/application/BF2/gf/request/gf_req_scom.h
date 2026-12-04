@@ -376,7 +376,7 @@ public:
   static GF_SCOM_HANDLE *createSkipTravel(bool isStart);
   static GF_SCOM_HANDLE *createRestart(CV_FIELD voice);
   static GAME_VOICE_HANDLE *createEnemy(CV_FIELD voice);
-  static void createAchievement(u32 blade, u32 achievement);
+  static GAME_VOICE_HANDLE *createAchievement(u32 blade, u32 achievement);
   static GF_SCOM_HANDLE *createAchievementAll(u32 blade);
   static void createEngage(u32 blade);
   static void createQuest(CV_FIELD voice);

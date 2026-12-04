@@ -853,7 +853,7 @@ public:
   static GfPlayComReturnTitle *create(const ParamReturnTitle &param);
 
   ParamReturnTitle m_paramReturnTitle; // Inferred role: param; original member name unknown.
-  u32 unknown1c;                       // Inferred role: unknown; original member name unknown.
+  int unknown1c;                       // Inferred role: wait frames; original member name unknown. Signed: update uses b.lt at 0x7100383d94.
 };
 
 static_assert(offsetof(GfPlayComReturnTitle, m_paramReturnTitle) == 0x18, "");

@@ -100,6 +100,7 @@ public:
   bool isEnablePlayBgmData(const BGMCOND &cond) const;
   bool streamIsPlay(const BGMCOND &cond) const;
   void streamVolume(const BGMCOND &cond);
+  u32 getBgmConditionConditionID(u32 id, u32 index) const;
   u32 getBgmConditionBgmID(u32 id, u32 index) const;
   void makePlayFileName(mm::mtl::FixStr<64> &name) const;
 

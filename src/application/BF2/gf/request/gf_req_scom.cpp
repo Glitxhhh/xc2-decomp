@@ -3214,13 +3214,12 @@ GAME_VOICE_HANDLE *SCOM_FIELD_VOICE::createEnemy(CV_FIELD voice) {
   return GfFieldVoice::playVoice(object, voice, CV_PRIO_UNKNOWN_1);
 }
 
-void SCOM_FIELD_VOICE::createAchievement(u32 blade, u32 achievement) {
+GAME_VOICE_HANDLE *SCOM_FIELD_VOICE::createAchievement(u32 blade, u32 achievement) {
   ParamObj object = {unknown020, OBJECT_TYPE_BLADE, blade};
   if (achievement == 9) {
-    GfFieldVoice::playVoice(object, CV_FIELD_UNKNOWN_26, 0, 0, CV_PRIO_UNKNOWN_1);
-  } else {
-    GfFieldVoice::playVoice(object, CV_FIELD_UNKNOWN_25, achievement / 3, achievement % 3, CV_PRIO_UNKNOWN_1);
+    return GfFieldVoice::playVoice(object, CV_FIELD_UNKNOWN_26, 0, 0, CV_PRIO_UNKNOWN_1);
   }
+  return GfFieldVoice::playVoice(object, CV_FIELD_UNKNOWN_25, achievement / 3, achievement % 3, CV_PRIO_UNKNOWN_1);
 }
 
 GF_SCOM_HANDLE *SCOM_FIELD_VOICE::createAchievementAll(u32 blade) {

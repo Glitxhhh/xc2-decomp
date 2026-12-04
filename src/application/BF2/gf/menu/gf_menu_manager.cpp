@@ -79,6 +79,7 @@
 #include "gf/menu/object/gf_menu_obj_target_info.h"
 #include "gf/menu/object/gf_menu_obj_tutorial.h"
 #include "gf/menu/object/gf_menu_obj_util.h"
+#include "gf/menu/object/gf_menu_obj_zone_telop.h"
 #include "gf/object/gf_obj_acc.h"
 #include "gf/object/gf_obj_handle.h"
 #include "gf/object/gf_obj_property.h"
@@ -1014,6 +1015,17 @@ bool GfMenuManager::isOpenChapterTelop() {
     return isOpenCallMenu(manager, MENU_UNKNOWN_68);
   }
   return false;
+}
+
+// 0x71003c2dc0: the game tests unknown4090 (ldrb) before the zone test. `zone != 0` written before the context test
+// gives the zone test ahead of the ldrb (SimplifyCFG folds the argument compare into the unknown4090 branch and
+// Reassociate sorts it first); with the context test before it the game's order comes out (24 instructions).
+void GfMenuManager::openZoneTelop(u16 zone) {
+  GfMenuManager *manager = get();
+  if (manager != nullptr && manager->unknown4090 && manager->m_menuCallContext != nullptr && zone != 0) {
+    manager->m_menuCallContext->reset();
+    GfMenuObjZoneTelop::open(manager->m_menuCallContext, zone);
+  }
 }
 
 bool GfMenuManager::isOpenZoneTelop() {

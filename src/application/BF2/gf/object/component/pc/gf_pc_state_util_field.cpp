@@ -247,6 +247,32 @@ void StateUtilField::setSpecialActStatus(GfComBehaviorPc &behavior, bool isSpeci
   }
 }
 
+// The two branches that normalise the input (1.0.0: 0x71005520f4, 103 instructions) keep the direction as a Vec2 and read the 1.0f / length product once per component; the
+// angle wraps are selects on `>= 0.0f` (`fcsel ge`), not `if (x < 0.0f)` (`fcsel mi`).
+GfPropertyField::WALL_MOVE_MODE StateUtilField::decideWallMoveMode(GfComPropertyPc &property) {
+  GfPropertyField::WALL_MOVE_MODE mode;
+  if (!property.existInputXY()) {
+    mode = GfPropertyField::WALL_MOVE_MODE_UNKNOWN_FFFFFFFF;
+  } else if (!property.unknown111_2 || !property.m_propertyField.unknown10_6 || !property.m_propertyField.unknown130.unknown24_7) {
+    f32 inputX = property.unknown60.unknown00;
+    f32 inputY = property.unknown60.unknown04;
+    f32 length = sqrtf(inputX * inputX + inputY * inputY);
+    mm::Vec2 direction(inputX * (1.0f / length), inputY * (1.0f / length));
+    f32 angle = mm::acos(mm::clamp(mm::Vec2::unitY.x * direction.x + direction.y * mm::Vec2::unitY.y, -1.0f, 1.0f));
+    angle = direction.x >= 0.0f ? angle : -angle;
+    angle += 0.3926991f;
+    angle = angle >= 0.0f ? angle : angle + 6.2831855f;
+    mode = static_cast<GfPropertyField::WALL_MOVE_MODE>(static_cast<u32>(angle / 0.7853982f));
+  } else {
+    f32 inputX = property.unknown60.unknown00;
+    f32 inputY = property.unknown60.unknown04;
+    f32 length = sqrtf(inputX * inputX + inputY * inputY);
+    mm::Vec2 direction(inputX * (1.0f / length), inputY * (1.0f / length));
+    mode = mm::Vec2::unitY.x * direction.x + direction.y * mm::Vec2::unitY.y >= 0.0f ? GfPropertyField::WALL_MOVE_MODE_UNKNOWN_0 : GfPropertyField::WALL_MOVE_MODE_UNKNOWN_4;
+  }
+  return mode;
+}
+
 bool StateUtilField::isWallUpMove(GfPropertyField::WALL_MOVE_MODE mode) {
   return (mode == GfPropertyField::WALL_MOVE_MODE_UNKNOWN_0 || mode == GfPropertyField::WALL_MOVE_MODE_UNKNOWN_1) | (mode == GfPropertyField::WALL_MOVE_MODE_UNKNOWN_7);
 }

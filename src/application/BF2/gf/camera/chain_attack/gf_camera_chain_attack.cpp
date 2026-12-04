@@ -55,6 +55,20 @@ void ChainAttackCameraEntity::calcSpeedTypeFastInFastOut() {
   unknown100 = unknownc0 + (unknowne0 - unknownc0) * rate;
 }
 
+// 1.0.0: 0x71001d253c, 127 instructions; two arms with their own `rate`, as GimmickCamera::calcSpeedTypeSlowInSlowOut.
+void ChainAttackCameraEntity::calcSpeedTypeSlowInSlowOut() {
+  f32 t = unknown11c / unknown114;
+  if (t < 0.5f) {
+    f32 rate = fastOut(t + t);
+    unknownf0 = unknownb0 + (unknownd0 - unknownb0) * 0.5f * rate;
+    unknown100 = unknownc0 + (unknowne0 - unknownc0) * 0.5f * rate;
+  } else {
+    f32 rate = slowOut((t - 0.5f) * 2.0f);
+    unknownf0 = unknownb0 + (unknownd0 - unknownb0) * 0.5f + (unknownd0 - unknownb0) * 0.5f * rate;
+    unknown100 = unknownc0 + (unknowne0 - unknownc0) * 0.5f + (unknowne0 - unknownc0) * 0.5f * rate;
+  }
+}
+
 void ChainAttackCameraEntity::update(const fw::UpdateInfo &info) {
   if (unknown110 > 0.0f) {
     unknownf0 = unknownf0 + (unknownd0 - unknownf0) * unknown110;
@@ -93,8 +107,12 @@ f32 ChainAttackCameraEntity::curve(f32 a, f32 b, f32 t) {
   return (1.0f - x) * a + x * b;
 }
 
+// 1.0.0: 0x71001d2eac, 21 instructions. In slowInSlowOut (0x71001d2f88), the named `angle` leaves a DBG_VALUE between the fmul and fadd under -g. Comparing -print-after-all with and without
+// the local, ignoring debug locations and DBG_VALUE, the machine passes through register allocation are identical; the A57 FP anti-dependency breaker first differs, renaming s0 to s3 without it.
+// The game keeps s0. This is the debug-value effect of decisions 44 and 57, as in FusionComboCamera::slowOut.
 f32 ChainAttackCameraEntity::slowOut(f32 t) {
-  f32 x = sinf((1.0f - t) * 1.5707964f + 4.712389f) + 1.0f;
+  f32 angle = (1.0f - t) * 1.5707964f;
+  f32 x = sinf(angle + 4.712389f) + 1.0f;
   return 1.0f - (x + (1.0f - x) * 0.0f);
 }
 
@@ -104,6 +122,13 @@ f32 ChainAttackCameraEntity::fastOut(f32 t) {
 }
 
 f32 ChainAttackCameraEntity::fastInFastOut(f32 t) { return (tanf(t * 1.8849556f + 2.1991148f) + 1.38f) / 2.76f; }
+
+f32 ChainAttackCameraEntity::slowInSlowOut(f32 t) {
+  if (t < 0.5f) {
+    return fastOut(t * 2.0f);
+  }
+  return slowOut((t - 0.5f) * 2.0f);
+}
 
 void ChainAttackCameraEntity::setPlayTimeRate(f32 rate) {
   unknown110 = rate;

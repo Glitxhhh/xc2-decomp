@@ -216,6 +216,23 @@ u32 GfMenuBdat::getIconIDFromArtsID(u16 arts) {
   return 1;
 }
 
+// 0x71003b9078. The table id is a narrow `u16` local: the zero test is `and w9, w8, #0xffff; cbz w9` and the
+// argument of the "Price" lookup extends the value again (`and w2, w8, #0xffff`); a `table.valueU16 != 0` test
+// widens first and gives 53 instructions (one shared `and`) against the game's 56.
+u32 GfMenuBdat::getShopInnPrice(u32 shop) {
+  u32 price = 0;
+  u8 *list = GfDataBdat::getFP(BDAT_MNU_SHOP_LIST);
+  u8 *inn = GfDataBdat::getFP(BDAT_MNU_SHOP_INN);
+  if (list != nullptr && inn != nullptr && isValidBdatID(list, shop)) {
+    Bdat::uVal type = Bdat::getVal(list, "ShopType", shop);
+    u16 table = Bdat::getVal(list, "TableID", shop).valueU16;
+    if (type.valueU8 == 2 && table) {
+      price = Bdat::getVal(inn, "Price", table).valueU16;
+    }
+  }
+  return price;
+}
+
 int GfMenuBdat::getIconIDFromWeatherType(u32 weatherType) { return weatherType + 167; }
 
 const char *GfMenuBdat::getSortKeyName() {

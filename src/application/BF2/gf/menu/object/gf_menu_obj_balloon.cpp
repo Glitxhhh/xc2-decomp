@@ -28,6 +28,7 @@
 #include "mm_mtl/reference_object.h"
 #include "ui/ctrl/ui_ctrl_cursor_select.h"
 #include "ui/event/ui_event_data.h"
+#include "ui/input/ui_input_manager.h"
 #include "ui/list/ui_select_obj_list.h"
 #include "ui/text/ui_tag_parser.h"
 #include "ui/ui_object_acc.h"
@@ -443,6 +444,126 @@ void GfMenuObjBalloon::AutoTalkListener::reciveEvent(const ui::EventData &event,
   default:
     ui::UIObjectListener::reciveEvent(event, handle);
     break;
+  }
+}
+
+// Game: 0x71003ee794. The case order decides the layout of the shared accessor destructor exit and the jump table: of the 76 orders within three
+// inversions of the numeric order only this one (case 8 after case 259) matches, 271 instructions.
+void GfMenuObjBalloon::EvTalkListener::reciveEvent(const ui::EventData &event, u32 handle) {
+  ui::UIObjectAcc acc(handle);
+  switch (event.unknown00) {
+  case 1:
+    unknown0c = 0;
+    GfMenuObject::disableInput(acc.unknown10);
+    break;
+  case 3:
+    if (event.unknown08 == 1) {
+      ui::UIObjectAcc talk(unknown0c);
+      if (talk.isValid()) {
+        GfMenuObject::releaseTimer(acc.unknown10);
+        GfMenuObject::registTimer(acc.unknown10, talk.getDuplicateIndex(), 0.5f, true);
+        GfMenuObject::enableInput(acc.unknown10);
+      }
+    }
+    break;
+  case 0xb: {
+    ui::UIObjectAcc talk(unknown0c);
+    if (!talk.isValid()) {
+      break;
+    }
+    if ((event.unknown0c & 1) != 0) {
+      talk.setDispChild(false, "IMG_ev_talk_cursor");
+    } else {
+      talk.setDispChild(true, "IMG_ev_talk_cursor");
+    }
+    u32 input = ui::UIInputManager::get()->searchInputHandle(acc.unknown10);
+    if (input != 0 && !ui::UIInputManager::get()->isEnableInput(input)) {
+      int count = unknown10++;
+      if (count > 3) {
+        if (unknown10 < 6) {
+          GfMenuObject::enableInput(acc.unknown10);
+        } else {
+          GfMenuObject::addResultCallContext(talk.unknown10, 1, 0);
+        }
+      }
+    }
+  }
+    // The game continues into the base listener call after this case (the accessor's destructor, then the default call).
+  default:
+    ui::UIObjectListener::reciveEvent(event, handle);
+    break;
+  case GfMenuTypes::unknown003_256: {
+    u32 text = event.unknown08;
+    u32 name = event.unknown10;
+    ui::UIObjectAcc talk(acc.searchDuplicatedChild("LAY_ev_talk", event.unknown14));
+    if (talk.isValid()) {
+      setupEvTalk(talk.unknown10, text, name);
+      GfMenuObjUtil::CtrlParam param;
+      param.unknown08 = 0x10000000;
+      param.unknown50 = "cmn_fade_emotion";
+      param.unknown58 = "fade_in";
+      param.unknown04 = 1;
+      int ctrl = GfMenuObjUtil::startCtrl(talk.unknown10, param, nullptr);
+      GfMenuObject::hookCtrlEvent(acc.unknown10, ctrl);
+      GfMenuObject::disableInput(acc.unknown10);
+      GfMenuObjUtil::playSE(0x37);
+      unknown0c = talk.unknown10;
+      unknown10 = 0;
+    }
+    break;
+  }
+  case GfMenuTypes::unknown003_259: {
+    u16 index = event.unknown14;
+    u32 kind = event.unknown10;
+    ui::UIObjectAcc talk(acc.searchDuplicatedChild("LAY_ev_talk", index));
+    if (talk.isValid()) {
+      if (kind == 1) {
+        GfMenuObjUtil::CtrlParam param;
+        param.unknown08 = 0x10000000;
+        param.unknown50 = "cmn_fade_emotion";
+        param.unknown58 = "fade_out";
+        param.unknown04 = 1;
+        param.unknown14 = 1;
+        GfMenuObjUtil::startCtrl(talk.unknown10, param, nullptr);
+      } else {
+        talk.setDisp(false);
+      }
+      if (talk.unknown10 == unknown0c) {
+        GfMenuObject::disableInput(acc.unknown10);
+        unknown0c = 0;
+      }
+      GfMenuObject::termCallContext(talk.unknown10);
+      GfMenuObjUtil::playSE(0x38);
+      if (kind != 1) {
+        talk.setTerm();
+      }
+      GfMenuObject::releaseTimer(acc.unknown10);
+    }
+    break;
+  }
+  case 8:
+    if (event.unknown0c == 1) {
+      ui::UIObjectAcc talk(unknown0c);
+      if (talk.isValid()) {
+        GfMenuObject::addResultCallContext(talk.unknown10, 1, 0);
+        GfMenuObject::releaseTimer(acc.unknown10);
+        ui::UIUtil::setDispChild(talk.unknown10, true, "IMG_ev_talk_cursor");
+        GfMenuObject::disableInput(acc.unknown10);
+      }
+    }
+    break;
+  case GfMenuTypes::unknown003_260: {
+    u32 text = event.unknown08;
+    ui::UIObjectAcc talk(acc.searchDuplicatedChild("LAY_ev_talk", event.unknown14));
+    if (talk.isValid()) {
+      setupEvTalk(talk.unknown10, text, -1);
+      GfMenuObject::releaseTimer(acc.unknown10);
+      GfMenuObject::registTimer(acc.unknown10, talk.getDuplicateIndex(), 0.5f, true);
+      GfMenuObject::enableInput(acc.unknown10);
+      unknown10 = 0;
+    }
+    break;
+  }
   }
 }
 

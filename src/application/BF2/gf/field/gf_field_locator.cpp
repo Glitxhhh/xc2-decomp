@@ -4,6 +4,7 @@
 #include "fw/fw_transform.h"
 #include "gf/data/gf_bdat_id.h"
 #include "gf/data/gf_data_bdat.h"
+#include "gf/data/gf_data_obj.h"
 #include "gf/field/gf_field_gimmick.h"
 #include "gf/game/gf_game_manager.h"
 #include "gf/game/gf_game_util.h"
@@ -69,6 +70,12 @@ bool getPopPos(mm::Vec3 &position, const gmk::AGmkBase &gmk) {
 // [1][1] of AGmkBase: `add x8, #80; add x0, x8, #56` against the game's `add x0, #136`) and which CSE hoists above the
 // getGobInstNum call (the game computes the address after it, in the loop preheader, and again for isQuestDead).
 template <typename T> static const gmk::GmkEnemyInsts::PopInfo &unknown003(const T &enemy) { return enemy.m_gmkEnemyInsts.m_popInfo; }
+
+// Inferred name; kept as an exception to the unknown-name rule (AGENTS.md): single-user helper whose existence only the match proves; rename if a sibling build gives a symbol.
+// The bdat info of an enemy gimmick (GmkEnemy, GmkRoutedEnemy). User: LocatorBat_EnemySpeciesID::update (0x71002dbe68, 267 instructions), which tests the pop condition first. Same reason as
+// unknown003: with the member chain written in the routed loop the shared GEP of &m_gmkEnemyInsts is post-incremented into the load of the vtable (`ldr x8, [x27], #80`, 18 differing lines);
+// the game computes `add x0, x26, #136` for the test and `add x23, x26, #80` only for the game object loop.
+template <typename T> static const gmk::GmkEnemyInsts::BdatInfo &getEnemyBdatInfo(const T &enemy) { return enemy.m_gmkEnemyInsts.m_bdatInfo; }
 
 LocatorBat_EnemyID::LocatorBat_EnemyID(QuestID quest, u16 enemyId) : unknown14(0), unknown18(0) {
   if (!quest.empty() && enemyId != 0) {
@@ -267,6 +274,97 @@ void LocatorBat_EnemySpeciesID::create(QuestID quest, u8 enemySpeciesId) {
 void LocatorBat_EnemySpeciesID::dispose() {
   m_pos.clear();
   unknown14 = 0;
+}
+
+// Inferred role: adds the position of an enemy game object of the species of the locator; original name unknown. The game calls it out of line (1.0.0: 0x71002e14a8) from both loops of
+// LocatorBat_EnemySpeciesID::update (0x71002dbe68).
+static void unknown005(LocatorBat_EnemySpeciesID &locator, GF_OBJ_HANDLE *handle) {
+  GfObjAcc acc(handle);
+  if (acc.isValidTransform()) {
+    DataObjEnemy enemy(handle);
+    if (enemy.isValid() && enemy.getGenus() == locator.unknown14) {
+      locator.m_pos.push_back(acc.getWorldTransformNoSync().unknown00);
+    }
+  }
+}
+
+void LocatorBat_EnemySpeciesID::update() {
+  if (unknown14 != 0 && unknown18 > 0) {
+    m_pos.clear();
+    const gmk::GmkSet *gmkSet = gmk::GmkManager::get()->findGmkSet(unknown18);
+    if (gmkSet != nullptr) {
+      const gmk::IGmkList *enemyList = gmkSet->isValid() ? gmkSet->getGmkList(gmk::GMK_TYPE_ENEMY) : nullptr;
+      if (enemyList != nullptr && enemyList->isValid()) {
+        u32 num = enemyList->getInstNum();
+        for (u32 index = 0; index < num; index++) {
+          if (m_pos.size() == m_pos.capacity()) {
+            break;
+          }
+          const gmk::GmkEnemy *enemy = static_cast<const gmk::GmkEnemy *>(enemyList->getInst(index));
+          if (enemy->isValid() && getEnemyBdatInfo(*enemy).isPopCondMatched()) {
+            u32 gobNum = unknown003(*enemy).getGobInstNum();
+            if (gobNum != 0) {
+              // The game sets the index before the flag in this loop (0x71002dbf68: mov w24, wzr; mov w22, wzr) and the flag before the index in the routed loop below.
+              u32 gobIndex = 0;
+              bool isFound = false;
+              for (; gobIndex < gobNum; gobIndex++) {
+                GF_OBJ_HANDLE *handle = enemy->m_gmkEnemyInsts.getGobInst(gobIndex);
+                GfObjAcc acc(handle);
+                if (acc.isValidTransform() && !GfGameUtil::isGameObjWait(handle)) {
+                  unknown005(*this, handle);
+                  isFound = true;
+                }
+              }
+              if (isFound) {
+                continue;
+              }
+            }
+          }
+          if (enemy->m_gmkEnemyInsts.unknown170 > 0.0f || enemy->m_gmkEnemyInsts.isQuestDead() || unknown003(*enemy).hasTypeGenus(unknown14, true)) {
+            continue;
+          }
+          mm::Vec3 position;
+          if (getPopPos(position, *enemy)) {
+            m_pos.push_back(position);
+          }
+        }
+      }
+      const gmk::IGmkList *routedList = gmkSet->isValid() ? gmkSet->getGmkList(gmk::GMK_TYPE_ROUTED_ENEMY) : nullptr;
+      if (routedList != nullptr && routedList->isValid()) {
+        u32 num = routedList->getInstNum();
+        for (u32 index = 0; index < num; index++) {
+          if (m_pos.size() == m_pos.capacity()) {
+            break;
+          }
+          const gmk::GmkRoutedEnemy &enemy = static_cast<const gmk::GmkRoutedEnemy &>(*routedList->getInst(index));
+          if (enemy.isValid() && getEnemyBdatInfo(enemy).isPopCondMatched()) {
+            u32 gobNum = unknown003(enemy).getGobInstNum();
+            if (gobNum != 0) {
+              bool isFound = false;
+              for (u32 gobIndex = 0; gobIndex < gobNum; gobIndex++) {
+                GF_OBJ_HANDLE *handle = enemy.m_gmkEnemyInsts.getGobInst(gobIndex);
+                GfObjAcc acc(handle);
+                if (acc.isValidTransform() && !GfGameUtil::isGameObjWait(handle)) {
+                  unknown005(*this, handle);
+                  isFound = true;
+                }
+              }
+              if (isFound) {
+                continue;
+              }
+            }
+          }
+          if (enemy.m_gmkEnemyInsts.unknown170 > 0.0f || enemy.m_gmkEnemyInsts.isQuestDead() || unknown003(enemy).hasTypeGenus(unknown14, true)) {
+            continue;
+          }
+          mm::Vec3 position;
+          if (getPopPos(position, enemy)) {
+            m_pos.push_back(position);
+          }
+        }
+      }
+    }
+  }
 }
 
 u32 LocatorBat_EnemySpeciesID::getPosNum() const { return m_pos.size(); }

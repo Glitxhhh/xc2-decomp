@@ -2,7 +2,9 @@
 
 #include <string.h>
 
+#include "battle/utility_battle.h"
 #include "bdat.h"
+#include "execute/title/title_main.h"
 #include "fw/fw_camera.h"
 #include "fw/fw_update_info.h"
 #include "gf/data/gf_bdat_id.h"
@@ -11,6 +13,7 @@
 #include "gf/data/gf_data_event.h"
 #include "gf/data/gf_data_map.h"
 #include "gf/data/gf_data_param_acc.h"
+#include "gf/data/gf_data_save.h"
 #include "gf/data/gf_data_util.h"
 #include "gf/field/gf_field_collect.h"
 #include "gf/field/gf_field_gimmick.h"
@@ -254,6 +257,32 @@ void GfPlayComWaitBattleEnd::end() {
     GfGameScene::get()->setForceStopBattle(false);
   }
   s_activate--;
+}
+
+// 0x710037fca8, 53 instructions: the game keeps every `return true` as its own block (orr w0, 1; b), which the early-return form (47
+// instructions) merges into one. The single exit through `isEnd` gives the game's blocks, and the timeout is tested as `> 15.0f` (b.le).
+bool GfPlayComWaitBattleEnd::update(const fw::UpdateInfo &info, bool isCancel) {
+  bool isEnd = true;
+  if (!isCancel) {
+    if (tl::TitleMain::get() == nullptr || !tl::TitleMain::isReturnTitle()) {
+      if (!btl::Utility::IsEnableEventStart()) {
+        isEnd = false;
+      } else if (!GfGameManager::isExistBossEnemyWithHp() && unknown18 != 0) {
+        unknown14 += info.unknown04;
+        if (unknown14 > 15.0f) {
+          isEnd = true;
+        } else if (GfDataEvent::getEventType(unknown18) - 1U < 3) {
+          GfGameScene *scene = GfGameScene::get();
+          if (scene != nullptr) {
+            if (scene->isNeedResetBladeForBattleEndForBattleEnd() || scene->isResetBladePlay()) {
+              isEnd = false;
+            }
+          }
+        }
+      }
+    }
+  }
+  return isEnd;
 }
 
 GfPlayComWaitBattleEnd *GfPlayComWaitBattleEnd::create(u32 battle) {
@@ -1486,6 +1515,28 @@ GfPlayComHoodHomuraBattou *GfPlayComHoodHomuraBattou::create() {
 void GfPlayComReturnTitle::start() { GfMenuObjPopup::closeAll(); }
 
 void GfPlayComReturnTitle::end() {}
+
+bool GfPlayComReturnTitle::update(const fw::UpdateInfo &, bool) {
+  if (m_paramReturnTitle.unknown00) {
+    if (GfGameManager::isPlayEnemyVoice() || GfGameManager::isPartyMemberPlayVoice()) {
+      unknown1c = 19;
+      return false;
+    }
+    if (unknown1c > 0) {
+      --unknown1c;
+    }
+    if (unknown1c > 0) {
+      return false;
+    }
+  }
+  if (m_paramReturnTitle.unknown01) {
+    GfGameUtil::incGameClearCount();
+  }
+  if (tl::TitleMain::get() != nullptr) {
+    tl::TitleMain::returnTitle(SAVESLOT_UNKNOWN_FFFFFFFF);
+  }
+  return true;
+}
 
 GfPlayComReturnTitle *GfPlayComReturnTitle::create(const ParamReturnTitle &param) {
   // __LINE__ must be 2650 as in the original file: its value changes the instruction order.

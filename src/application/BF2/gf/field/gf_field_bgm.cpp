@@ -7,6 +7,7 @@
 #include "gf/data/gf_bdat_maplist.h"
 #include "gf/event/gf_event.h"
 #include "gf/game/event/gf_evt_bgm.h"
+#include "gf/game/gf_game_cond.h"
 #include "gf/game/gf_game_manager.h"
 #include "gf/game/gf_game_scene.h"
 #include "gf/gf_allocator.h"
@@ -190,7 +191,51 @@ f32 bgmvolGimmickMatch(ExecFadeParam &param) {
   bool isFadeOut = param.m_bgmTrack->m_fieldBgm->m_rscGimmickBgmID != param.m_bgmTrack->m_bgmCondID;
   return bgmvolControlFade(*param.unknown08, isFadeOut ? param.unknown10->unknown20 : param.unknown10->unknown24, isFadeOut);
 }
+
+f32 bgmvolCondition(ExecFadeParam &param) {
+  bool isFadeOut = !GfGameCond::isGameCond(param.m_bgmTrack->getBgmConditionConditionID(param.m_bgmTrack->m_bgmCondID, param.m_BGMCOND->unknown58));
+  return bgmvolControlFade(*param.unknown08, isFadeOut ? param.unknown10->unknown20 : param.unknown10->unknown24, isFadeOut);
+}
+
+f32 bgmvolBossCondition(ExecFadeParam &param) {
+  bool isFadeOut = !(GfGameCond::isGameCond(param.m_bgmTrack->getBgmConditionConditionID(param.m_bgmTrack->m_bgmCondID, param.m_BGMCOND->unknown58)) || GfGameManager::isForceBossBattleBgm());
+  return bgmvolControlFade(*param.unknown08, isFadeOut ? param.unknown10->unknown20 : param.unknown10->unknown24, isFadeOut);
+}
 } // namespace _gffsn
+
+// The singleton pointer is read once before the loop and kept across the calls (ldr x22, [x8] at 0x71002cfaf8, 0x71002d5108); written as GfBdatBgm::get()-> in the loop it is reloaded and
+// the function has 78 instructions against the game's 79. The loop is the first of a function of its own, so its cleanup destinations are the game's (continue 4, loop end 2, return 1).
+u32 BgmTrack::getBgmConditionConditionID(u32 id, u32 index) const {
+  const GfBdatBgm *bdat = GfBdatBgm::get();
+  u32 count = 0;
+  for (u32 i = 0; i < 4; i++) {
+    u32 condition = bdat->getBgmConditionCondition(id, i);
+    if (condition == 0) {
+      continue;
+    }
+    if (count == index) {
+      return condition;
+    }
+    count++;
+  }
+  return 0;
+}
+
+u32 BgmTrack::getBgmConditionBgmID(u32 id, u32 index) const {
+  const GfBdatBgm *bdat = GfBdatBgm::get();
+  u32 count = 0;
+  for (u32 i = 0; i < 4; i++) {
+    u32 bgmId = bdat->getBgmConditionBgmID(id, i);
+    if (bgmId == 0) {
+      continue;
+    }
+    if (count == index) {
+      return bgmId;
+    }
+    count++;
+  }
+  return 0;
+}
 
 u32 BgmTrack::getBgmCondID() const { return m_bgmCondID; }
 

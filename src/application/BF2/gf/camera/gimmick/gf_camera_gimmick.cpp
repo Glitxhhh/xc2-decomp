@@ -168,6 +168,23 @@ void GimmickCamera::calcSpeedTypeFastInFastOut(const Param &from, const Param &t
   fov = from.unknown20 + (to.unknown20 - from.unknown20) * rate;
 }
 
+// 1.0.0: 0x71001e47b4, 151 instructions. Written as two arms with their own `rate` (as FusionComboCamera::calcSpeedTypeSlowInSlowOut): the call form `slowInSlowOut(t)` before one
+// `t >= 0.5f` test gives 152 instructions, the game tests `t` once and inlines fastOut(t + t) and slowOut((t - 0.5f) * 2) in the arms.
+void GimmickCamera::calcSpeedTypeSlowInSlowOut(const Param &from, const Param &to, f32 time, mm::Vec3 &position, mm::Vec3 &rotation, f32 &fov) {
+  f32 t = m_frame / from.unknown30;
+  if (t < 0.5f) {
+    f32 rate = fastOut(t + t);
+    position = from.unknown00 + (to.unknown00 - from.unknown00) * 0.5f * rate;
+    rotation = from.unknown10 + (to.unknown10 - from.unknown10) * 0.5f * rate;
+    fov = from.unknown20 + (to.unknown20 - from.unknown20) * 0.5f * rate;
+  } else {
+    f32 rate = slowOut((t - 0.5f) * 2.0f);
+    position = from.unknown00 + (to.unknown00 - from.unknown00) * 0.5f + (to.unknown00 - from.unknown00) * 0.5f * rate;
+    rotation = from.unknown10 + (to.unknown10 - from.unknown10) * 0.5f + (to.unknown10 - from.unknown10) * 0.5f * rate;
+    fov = from.unknown20 + (to.unknown20 - from.unknown20) * 0.5f + (to.unknown20 - from.unknown20) * 0.5f * rate;
+  }
+}
+
 bool GimmickCamera::isLoaded() const { return true; }
 
 void GimmickCamera::play() {
@@ -241,8 +258,12 @@ f32 GimmickCamera::curve(f32 a, f32 b, f32 t) {
   return (1.0f - x) * a + x * b;
 }
 
+// 1.0.0: 0x71001e4ef4, 21 instructions. In slowInSlowOut (0x71001e4fd0), the named `angle` leaves a DBG_VALUE between the fmul and fadd under -g. Comparing -print-after-all with and without
+// the local, ignoring debug locations and DBG_VALUE, the machine passes through register allocation are identical; the A57 FP anti-dependency breaker first differs, renaming s0 to s3 without it.
+// The game keeps s0. This is the debug-value effect of decisions 44 and 57, as in FusionComboCamera::slowOut.
 f32 GimmickCamera::slowOut(f32 t) {
-  f32 x = sinf((1.0f - t) * 1.5707964f + 4.712389f) + 1.0f;
+  f32 angle = (1.0f - t) * 1.5707964f;
+  f32 x = sinf(angle + 4.712389f) + 1.0f;
   return 1.0f - (x + (1.0f - x) * 0.0f);
 }
 
@@ -252,6 +273,13 @@ f32 GimmickCamera::fastOut(f32 t) {
 }
 
 f32 GimmickCamera::fastInFastOut(f32 t) { return (tanf(t * 1.8849556f + 2.1991148f) + 1.38f) / 2.76f; }
+
+f32 GimmickCamera::slowInSlowOut(f32 t) {
+  if (t < 0.5f) {
+    return fastOut(t * 2.0f);
+  }
+  return slowOut((t - 0.5f) * 2.0f);
+}
 
 mm::Vec3 GimmickCamera::calcAxisRotatePosition(const mm::Vec3 &from, const mm::Vec3 &to, f32 rate, f32 scale, f32 offset) {
   mm::Vec3 fromDelta = mm::Vec3(0.0f, from.y, 0.0f) - from;

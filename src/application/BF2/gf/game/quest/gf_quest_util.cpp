@@ -1184,6 +1184,18 @@ void GfQuestUtil::setupNewGameParam() {
   unknown002(QTYPE_UNKNOWN_2);
 }
 
+// `return progress == quest;` gives a csel for the last QuestID compare (32 instructions); the test and `return true` keep the game's `and` of two csets
+// (0x710037a2b0 to 0x710037a2bc).
+bool GfQuestUtil::isDispCompassQuest(QuestID quest) {
+  if (GfDataQuest::getQuestCategory(quest) == QTYPE_UNKNOWN_1 || GfQuestManager::getCurrentQuest(QTYPE_UNKNOWN_0) == quest) {
+    return true;
+  }
+  if (GfQuestManager::getProgressCurrentQuest(QTYPE_UNKNOWN_0) == quest) {
+    return true;
+  }
+  return false;
+}
+
 bool GfQuestUtil::getResultIdea(u32 &category, u32 &value, u32 blade, u32 line, u32 level) {
   bool isIdea = false;
   SDataBladeAchievement *achievInfo = GfDataBlade::getAchievInfo(blade, line);

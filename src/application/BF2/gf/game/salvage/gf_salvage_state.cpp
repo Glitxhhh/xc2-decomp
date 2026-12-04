@@ -14,7 +14,9 @@
 #include "gf/menu/object/gf_menu_obj_button_challenge2.h"
 #include "gf/menu/object/gf_menu_obj_common_text.h"
 #include "gf/menu/object/gf_menu_obj_cylinder_select.h"
+#include "gf/menu/object/gf_menu_obj_salvage.h"
 #include "gf/object/component/behavior/gf_com_behavior_salvage.h"
+#include "gf/scom/gf_scom_achiev.h"
 #include "gf/scom/gf_scom_fade.h"
 #include "gf/scom/gf_scom_obj.h"
 #include "gf/util/gf_item_util.h"
@@ -482,6 +484,35 @@ void StateSalvageResult::update(GfGameSalvage *salvage, const fw::UpdateInfo &) 
   if (salvage->isCameraCut01End()) {
     reqState(m_state + 1);
   }
+}
+
+// 0x710037efb0, 50 instructions: the highest RSC_ID of the treasure boxes (4, 5, 6) gives the result UI parameter 1, 2, 3 and the
+// salvager points 1, 3, 6. The cases are written in ascending order: the compare order and the orr/str order of the arms then match.
+void StateSalvageResultUi::enter(GfGameSalvage *salvage, ai::State *) {
+  salvage->applyPartyForm();
+  GfGameSalvage::RaffleRet ret;
+  salvage->getRaffleResult(ret);
+  context = GfMenuCallContext::create();
+  GfMenuObjSalvage::ResultParam param = {0};
+  u32 point = 0;
+  switch (ret.unknown04) {
+  case 4:
+    param.unknown00 = 1;
+    point = 1;
+    break;
+  case 5:
+    param.unknown00 = 2;
+    point = 3;
+    break;
+  case 6:
+    param.unknown00 = 3;
+    point = 6;
+    break;
+  }
+  salvage->addSalvagerPoint(point);
+  GfMenuObjSalvage::openResult(context, param);
+  SCOM_ACHIEV_INC::addTotalCount(4, 1);
+  SCOM_ACHIEV_INC::create(4, 1, 0);
 }
 
 void StateSalvageResultUi::leave(GfGameSalvage *salvage, ai::State *) {

@@ -131,7 +131,7 @@ enum {
 struct MsgObjectDamage : fw::Message {
   MsgObjectDamage(u32 damage, u32 type)
       : fw::Message(MSG_OBJECT_UNKNOWN_16777266, 0x20), unknown08(damage), unknown0c(damage), unknown10(type), unknown18(nullptr), m_GF_OBJ_HANDLE(unknown020), unknown28_0(0), unknown28_1(0),
-        unknown28_2(0), unknown29(0), unknown2a(false), unknown2b(0), unknown2c(0), unknown2e(false), unknown2f(true), unknown30(false), unknown34(0), unknown38(false) {}
+        unknown28_2(0), unknown29(0), unknown2a(false), unknown2b(0), unknown2c(0), unknown2e(false), unknown2f(true), unknown30(false), unknown34(0.0f), unknown38(false) {}
 
   u32 unknown08;                  // Inferred role: damage; original member name unknown.
   u32 unknown0c;                  // Role and original member name unknown.
@@ -148,7 +148,7 @@ struct MsgObjectDamage : fw::Message {
   bool unknown2e;                 // Role and original member name unknown.
   bool unknown2f;                 // Role and original member name unknown.
   bool unknown30;                 // Role and original member name unknown.
-  u32 unknown34;                  // Role and original member name unknown.
+  f32 unknown34;                  // Inferred role: fall height (FallDamagePlugin::onDeactivate stores a float at 0x34, str s0, [sp, #52]); original member name unknown.
   bool unknown38;                 // Role and original member name unknown.
 };
 

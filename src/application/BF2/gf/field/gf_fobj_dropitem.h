@@ -72,6 +72,7 @@ public:
   static GF_OBJ_HANDLE *emitDropitem(u8 paramIndex, s32 itemId, f32 param);
   static GF_OBJ_HANDLE *emitDropgold(u8 paramIndex, u32 gold);
   static f32 emitDropitems(const EmitInfo &info);
+  static void playSe(u16 id);
   void createGottenEffect(GF_OBJ_HANDLE *target) const;
   bool canGetItem(GF_OBJ_HANDLE *target, f32 margin) const;
   bool isEnableGet() const;

@@ -1014,6 +1014,18 @@ void GfGameScene::gevGameObjLeave(GF_OBJ_HANDLE *handle) {
   }
 }
 
+// The game calls isControlFree() first and tests the weather range, the old weather and its result afterwards (0x7100337ad4, 17 instructions, tail call of createBadWeather). The early
+// return gives that order and the `tbz w0`; `weather - 3 < 3 && oldWeather == 0 && isControlFree()` in a named bool gives 18 and the same chain in one condition with the call first gives
+// the tbz before the range test (3 differing lines).
+void GfGameScene::gevChangeWeather(u32 weather, u32 oldWeather) {
+  if (!GfGameManager::isControlFree()) {
+    return;
+  }
+  if (oldWeather == WEATHER_UNKNOWN_0 && weather - WEATHER_C < 3) {
+    SCOM_FIELD_VOICE::createBadWeather();
+  }
+}
+
 void GfGameScene::gevChangeTimeRange(u32 timeRange) {
   if (!GfGameManager::isControlFree()) {
     return;

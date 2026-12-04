@@ -17,6 +17,7 @@
 #include "gf/field/gf_dropitem_params.h"
 #include "gf/field/gf_fobj_gotten_effect_manager.h"
 #include "gf/field/gf_fobj_manager.h"
+#include "gf/field/gf_fobj_se_manager.h"
 #include "gf/game/gf_game_manager.h"
 #include "gf/object/component/gf_com_transform.h"
 #include "gf/object/gf_init_param.h"
@@ -159,6 +160,13 @@ void GfFobjDropitem::createGottenEffect(GF_OBJ_HANDLE *target) const {
         effects.createEffect(info);
       }
     }
+  }
+}
+
+void GfFobjDropitem::playSe(u16 id) {
+  GfFobjManager *manager = GfFobjManager::get();
+  if (manager != nullptr) {
+    manager->m_fobjSeManager.createSe(id);
   }
 }
 

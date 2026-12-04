@@ -466,6 +466,25 @@ void GfGameSalvage::playAnimation(AnimationType animation) {
   }
 }
 
+// Ruling 8: the statements of getGfComAsm written out. The call form gives 34 instructions (measured: the frame is set up before the test of m_evtModelSalvage),
+// and so does the call after an explicit guard; the game has 37, with the early return shrink-wrapped (0x37c8a8, its own return at 0x37c92c).
+bool GfGameSalvage::isAnimationEnd() const {
+  if (m_evtModelSalvage == nullptr) {
+    return true;
+  }
+  GfObjAcc acc(m_evtModelSalvage->m_GF_OBJ_HANDLE);
+  if (acc.isValid()) {
+    GfObj *obj = acc.getObj();
+    if (obj != nullptr) {
+      GfComAsm *comAsm = obj->getComponent<GfComAsm>();
+      if (comAsm != nullptr) {
+        return comAsm->isEnd(ANIM_LAYER_UNKNOWN_0);
+      }
+    }
+  }
+  return true;
+}
+
 void GfGameSalvage::playClimbReady() {
   if (m_evtModelSalvage != nullptr && m_evtModelSalvage->m_GF_OBJ_HANDLE != unknown020) {
     playAnimation(m_climbAnimationType);
@@ -494,6 +513,24 @@ void GfGameSalvage::playClimb() {
       playSE(static_cast<SEID>(SE_UNKNOWN_600 + m_climbAnimationType));
     }
   }
+}
+
+// Ruling 8, as isAnimationEnd: the call form of getGfComAsm gives 34 instructions, the game 37 (early return shrink-wrapped, 0x37cedc, its own return at 0x37cf60).
+bool GfGameSalvage::isClimbEnd() {
+  if (m_evtModelSalvage == nullptr) {
+    return true;
+  }
+  GfObjAcc acc(m_evtModelSalvage->m_GF_OBJ_HANDLE);
+  if (acc.isValid()) {
+    GfObj *obj = acc.getObj();
+    if (obj != nullptr) {
+      GfComAsm *comAsm = obj->getComponent<GfComAsm>();
+      if (comAsm != nullptr) {
+        return comAsm->isEnd(ANIM_LAYER_UNKNOWN_0);
+      }
+    }
+  }
+  return true;
 }
 
 void GfGameSalvage::playVoice(VoiceType voice) {

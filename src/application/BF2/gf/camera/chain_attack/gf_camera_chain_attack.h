@@ -38,6 +38,7 @@ public:
   static f32 slowOut(f32 t);
   static f32 fastOut(f32 t);
   static f32 fastInFastOut(f32 t);
+  static f32 slowInSlowOut(f32 t);
   void calcSpeedTypeFastInFastOut();
   const mm::mtl::RTTI *getRTTI() const override;
   const char *getName() const override;

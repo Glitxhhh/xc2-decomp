@@ -43,6 +43,8 @@
 #include "gf/object/gf_obj.h"
 #include "gf/object/gf_obj_acc.h"
 #include "gf/object/gf_obj_handle.h"
+#include "gf/object/gf_obj_manager.h"
+#include "gf/object/gf_obj_setup.h"
 #include "gf/object/gf_obj_util.h"
 #include "gf/scom/gf_scom_obj.h"
 #include "gmk/gmk_base.h"
@@ -52,6 +54,7 @@
 #include "gmk/gmk_npc/gmk_npc.h"
 #include "gmk/gmk_npc/gmk_routed_npc.h"
 #include "mm/mm_std_base.h"
+#include "mm_math/mm_math.h"
 #include "mm_mtl/reference_object.h"
 #include "mm_mtl/rtti.h"
 #include "mm_mtl/unique_ptr.h"
@@ -559,6 +562,38 @@ void GfComBehaviorNpc::execTurnCmdToPos(const mm::Vec3 &position) {
   f32 angle = atan2f(position.x - current.x, position.z - current.z);
   angle += m_fieldLocalSteer.m_createInfo.m_GF_OBJ_HANDLE == unknown020 ? 0.0f : m_fieldLocalSteer.getCurAngle();
   unknown2e0.create(TFieldExecCmdTurn<GfComAsm>::CreateInfo(static_cast<GfObj *>(unknown08)->unknownf8, angle));
+}
+
+// 0x71005358fc (307 instructions): the speed is multiplied inside the `if` and the angle is computed before the transform is fetched; `setup->unknown40` instead of getScaleX()
+// loads the float literal before the isKindOf test (first difference at +0x1cc, the same as the Mob copy). `half` stays a local (the average passed to unknown001 inline in the call: 308
+// instructions); `goalAngle` places its atan2f call before the one of `angle`.
+void GfComBehaviorNpc::moveToGoal(f32 deltaTime) {
+  m_fieldMoveSpeed.update(deltaTime);
+  updateNaviMeshObj(deltaTime);
+  mm::Vec3 direction(0.0f, 0.0f, 0.0f);
+  if (!getMoveVec(direction, unknownb8)) {
+    direction = unknownc0 - getPos();
+    direction.y = 0.0f;
+  }
+
+  if (!direction.unknown003()) {
+    direction.unknown001();
+    GfObjSetupNpc *setup = mm::mtl::dynamicCast<GfObjSetupNpc>(GfObjManager::getObjInfo(static_cast<GfObj *>(unknown08)->unknownf8)->unknown30);
+    direction *= m_fieldMoveSpeed.unknown10 * 0.2777778f * setup->getScaleX();
+  }
+
+  unknownf0.x = direction.x;
+  unknownf0.z = direction.z;
+  if (m_fieldLocalSteer.m_createInfo.m_GF_OBJ_HANDLE != unknown020) {
+    m_fieldLocalSteer.apply(unknownf0, unknownf0);
+  }
+
+  f32 goalAngle = atan2f(unknownf0.x, unknownf0.z);
+  mm::Vec3 front = unknown08->getComponent<GfComTransform>()->unknown001()->unknown003().unknown10.rotate(mm::Vec3::unitZ);
+  f32 angle = atan2f(front.x, front.z);
+  f32 half = (angle + mm::unknown003(goalAngle - angle) * 0.1f) * 0.5f;
+  unknownd0.unknown001(half);
+  unknown08->getComponent<GfComTransform>()->unknown001()->unknown003().unknown10 = unknownd0;
 }
 
 void GfComBehaviorNpc::execTurnCmdToGoal() {

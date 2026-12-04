@@ -70,7 +70,6 @@ public:
 private:
   friend class event::EnvManager;
   friend class GfMenuObjZoneMap;
-  friend class GfMenuMapInfo;
   friend class GfPlayComEventFade;
   friend class GfMenuObjWorldMap;
   friend f32 gmk::getMobPopDistSq();
@@ -87,10 +86,16 @@ private:
   gmk::GmkCtrlVolSeManager m_gmkCtrlVolSeManager;         // Inferred role: ctrl vol se manager; original member name unknown.
   bool unknownf4a8;                                       // Inferred role: initialized; original member name unknown.
   unknown001 unknownf4ac;                                 // Inferred role: gimmick pop wait; original member name unknown.
-  GfGmkLocatorAtlas m_gmkLocatorAtlas;                    // Inferred role: gimmick locator atlas; original member name unknown.
-  GfMobSlotManager m_mobSlotManager;                      // Inferred role: mob slot manager; original member name unknown.
-  bool unknownfe40;                                       // Inferred role: map jumping with save data; original member name unknown.
-  bool unknownfe41;                                       // Inferred role: player point savable; original member name unknown.
+
+public:
+  GfGmkLocatorAtlas m_gmkLocatorAtlas; // Inferred role: gimmick locator atlas; original member name unknown.
+
+private:
+  GfMobSlotManager m_mobSlotManager; // Inferred role: mob slot manager; original member name unknown.
+  bool unknownfe40;                  // Inferred role: map jumping with save data; original member name unknown.
+
+public:
+  bool unknownfe41; // Inferred role: player point savable; original member name unknown.
 
   friend struct GfFieldGimmickLayout;
 };
