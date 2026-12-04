@@ -75,6 +75,17 @@ void DrEnvironmentAnim::calcFogFrameUpdate(const LgtGlbFogObj *obj, f32 frame) {
   }
 }
 
+// Inferred helper: runs the animation commands of a light and returns the light intensity scaled by the frame; original name unknown.
+template <typename L>
+static f32 unknown090(DrEnvironmentAnim *anim, void (DrEnvironmentAnim::*const *table)(L *, const LgtAnimInf *, f32), L *light, const LgtAnimInf *inf, u32 num, const f32 *frame, f32 scale) {
+  if (num != 0) {
+    for (u32 i = 0; i < num; i++, inf++) {
+      (anim->*table[inf->unknown0c])(light, inf, *frame);
+    }
+  }
+  return anim->unknown5c * scale;
+}
+
 // As calcAnimPnt: the same head and the same two locals; the direction light has no bit 18 arm and its color is a Col3 temporary stored
 // component-wise (the Col4 member keeps its alpha); the matrix block inlines DrLightObjDir::setMat (decision 41).
 void DrEnvironmentAnim::calcAnimDir(DrLightObjDir *light, const LgtObjData *data, f32 frame) {
@@ -88,12 +99,7 @@ void DrEnvironmentAnim::calcAnimDir(DrLightObjDir *light, const LgtObjData *data
     setupAnmVal(unknown20 + data->unknown2a);
   }
   u32 num = range->unknown02;
-  if (num != 0) {
-    for (u32 i = 0; i < num; i++, inf++) {
-      (this->*s_pCallDir[inf->unknown0c])(light, inf, frames[index]);
-    }
-  }
-  f32 intensity = unknown5c * frame;
+  f32 intensity = unknown090(this, s_pCallDir, light, inf, num, &frames[index], frame);
   mm::Col3 color(unknown38.r * intensity, intensity * unknown38.g, intensity * unknown38.b);
   light->unknown80.r = color.r;
   light->unknown80.g = color.g;
@@ -129,12 +135,7 @@ void DrEnvironmentAnim::calcAnimPnt(DrLightObjPnt *light, const LgtObjData *data
     }
   }
   u32 num = range->unknown02;
-  if (num != 0) {
-    for (u32 i = 0; i < num; i++, inf++) {
-      (this->*s_pCallPnt[inf->unknown0c])(light, inf, frames[index]);
-    }
-  }
-  f32 intensity = unknown5c * frame;
+  f32 intensity = unknown090(this, s_pCallPnt, light, inf, num, &frames[index], frame);
   light->unknown90 = mm::Col3(unknown38.r * intensity, intensity * unknown38.g, intensity * unknown38.b);
   if ((data->unknown08 >> 17 & 1) != 0) {
     mm::Mat44 matrix;
@@ -160,12 +161,7 @@ void DrEnvironmentAnim::calcAnimSpt(DrLightObjSpt *light, const LgtObjData *data
     }
   }
   u32 num = range->unknown02;
-  if (num != 0) {
-    for (u32 i = 0; i < num; i++, inf++) {
-      (this->*s_pCallSpt[inf->unknown0c])(light, inf, frames[index]);
-    }
-  }
-  f32 intensity = unknown5c * frame;
+  f32 intensity = unknown090(this, s_pCallSpt, light, inf, num, &frames[index], frame);
   light->unknownb0 = mm::Col3(unknown38.r * intensity, intensity * unknown38.g, intensity * unknown38.b);
   if ((data->unknown08 >> 17 & 1) != 0) {
     mm::Mat44 matrix;
