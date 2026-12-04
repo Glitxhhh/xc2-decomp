@@ -3,6 +3,8 @@
 #include <math.h>
 
 #include "bdat.h"
+#include "framework/framework.h"
+#include "framework/memory/framework_memory.h"
 #include "fw/fw_camera.h"
 #include "fw/fw_transform.h"
 #include "fw/fw_update_info.h"
@@ -28,6 +30,12 @@ static inline void unknown002(const ChainAttackCamera &camera, mm::Vec3 &point, 
 }
 
 ChainAttackCameraEntity::~ChainAttackCameraEntity() {}
+
+mm::mtl::IntrusivePtr<fw::Camera> ChainAttackCameraEntity::create() {
+  // __LINE__ must be 57 as in the original file: it is the line argument of the allocation.
+#line 57
+  return new (fw::Framework::getAllocator(), 16, __FILE__, __LINE__) ChainAttackCameraEntity();
+}
 
 void ChainAttackCameraEntity::onActivate() {}
 
