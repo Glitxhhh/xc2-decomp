@@ -4,6 +4,10 @@
 #include "gmk/gmk_acc.h"
 #include "types.h"
 
+namespace mm {
+struct Vec3;
+} // namespace mm
+
 namespace gmk {
 class AGmkBase;
 } // namespace gmk
@@ -24,6 +28,8 @@ public:
   void create(const CreateInfo &info);
   void dispose();
   const gmk::AGmkBase *getBindedGmk() const;
+  u32 getPosNum() const;
+  const mm::Vec3 *getPos(u32 index) const;
   u32 getFsId() const;
 
   // Layout evidence: the element copies of Vector<GfGmkLocator>::push_back (0x71002e0b18) and expand copy the
