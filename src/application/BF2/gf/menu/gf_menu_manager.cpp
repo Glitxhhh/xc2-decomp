@@ -1,5 +1,7 @@
 #include "gf/menu/gf_menu_manager.h"
 
+#include <string.h>
+
 #include "bdat.h"
 #include "execute/title/title_main.h"
 #include "framework/lang_util.h"
@@ -20,6 +22,7 @@
 #include "gf/game/salvage/gf_game_salvage.h"
 #include "gf/game/sequential_play/gf_play_factory.h"
 #include "gf/gf_allocator.h"
+#include "gf/gf_manager.h"
 #include "gf/menu/adapter/gf_menu_adapter_manager.h"
 #include "gf/menu/call/gf_menu_call_context.h"
 #include "gf/menu/call/gf_menu_call_manager.h"
@@ -35,6 +38,7 @@
 #include "gf/menu/gf_menu_many_objects.h"
 #include "gf/menu/gf_menu_map_info.h"
 #include "gf/menu/gf_menu_minimap.h"
+#include "gf/menu/gf_menu_object.h"
 #include "gf/menu/gf_menu_order_mgr.h"
 #include "gf/menu/gf_menu_precious.h"
 #include "gf/menu/gf_menu_quest.h"
@@ -45,40 +49,95 @@
 #include "gf/menu/gf_menu_status.h"
 #include "gf/menu/object/gf_menu_obj_action_window.h"
 #include "gf/menu/object/gf_menu_obj_arts_palette.h"
+#include "gf/menu/object/gf_menu_obj_balloon.h"
+#include "gf/menu/object/gf_menu_obj_battle_telop.h"
+#include "gf/menu/object/gf_menu_obj_bl_equip.h"
+#include "gf/menu/object/gf_menu_obj_bl_kizuna_ring.h"
+#include "gf/menu/object/gf_menu_obj_bl_weapon2.h"
+#include "gf/menu/object/gf_menu_obj_blade_book.h"
 #include "gf/menu/object/gf_menu_obj_blade_change.h"
 #include "gf/menu/object/gf_menu_obj_blade_create.h"
+#include "gf/menu/object/gf_menu_obj_blade_name.h"
+#include "gf/menu/object/gf_menu_obj_blade_release.h"
+#include "gf/menu/object/gf_menu_obj_blade_set2.h"
 #include "gf/menu/object/gf_menu_obj_blade_switch.h"
+#include "gf/menu/object/gf_menu_obj_btl_mdl_view.h"
+#include "gf/menu/object/gf_menu_obj_button_challenge2.h"
 #include "gf/menu/object/gf_menu_obj_chain_attack.h"
+#include "gf/menu/object/gf_menu_obj_chain_icon.h"
 #include "gf/menu/object/gf_menu_obj_chapter_telop.h"
+#include "gf/menu/object/gf_menu_obj_char_select.h"
+#include "gf/menu/object/gf_menu_obj_cmn_status.h"
 #include "gf/menu/object/gf_menu_obj_combo_route.h"
 #include "gf/menu/object/gf_menu_obj_common_text.h"
 #include "gf/menu/object/gf_menu_obj_compass.h"
+#include "gf/menu/object/gf_menu_obj_cylinder_select.h"
 #include "gf/menu/object/gf_menu_obj_damage_buff.h"
 #include "gf/menu/object/gf_menu_obj_damage_value.h"
+#include "gf/menu/object/gf_menu_obj_dr_arts_set2.h"
+#include "gf/menu/object/gf_menu_obj_dr_equip2.h"
+#include "gf/menu/object/gf_menu_obj_dr_kizuna_ring.h"
 #include "gf/menu/object/gf_menu_obj_drop_item.h"
 #include "gf/menu/object/gf_menu_obj_dummy_tutorial.h"
+#include "gf/menu/object/gf_menu_obj_element_eff.h"
+#include "gf/menu/object/gf_menu_obj_en_book.h"
 #include "gf/menu/object/gf_menu_obj_enemy_status.h"
 #include "gf/menu/object/gf_menu_obj_environment_info.h"
+#include "gf/menu/object/gf_menu_obj_ev_theater.h"
+#include "gf/menu/object/gf_menu_obj_event_skip.h"
+#include "gf/menu/object/gf_menu_obj_event_subtitle.h"
 #include "gf/menu/object/gf_menu_obj_exp_get.h"
+#include "gf/menu/object/gf_menu_obj_fade.h"
 #include "gf/menu/object/gf_menu_obj_field_icon.h"
+#include "gf/menu/object/gf_menu_obj_field_skill.h"
+#include "gf/menu/object/gf_menu_obj_hana_custom.h"
+#include "gf/menu/object/gf_menu_obj_hana_parts_crystal.h"
+#include "gf/menu/object/gf_menu_obj_hana_parts_make.h"
+#include "gf/menu/object/gf_menu_obj_hana_submenu.h"
 #include "gf/menu/object/gf_menu_obj_help_hud.h"
+#include "gf/menu/object/gf_menu_obj_item_list2.h"
+#include "gf/menu/object/gf_menu_obj_link_jump.h"
 #include "gf/menu/object/gf_menu_obj_location_telop.h"
+#include "gf/menu/object/gf_menu_obj_lvup_main.h"
+#include "gf/menu/object/gf_menu_obj_lvup_select.h"
 #include "gf/menu/object/gf_menu_obj_main_root.h"
+#include "gf/menu/object/gf_menu_obj_main_submenu.h"
 #include "gf/menu/object/gf_menu_obj_mainmenu2.h"
+#include "gf/menu/object/gf_menu_obj_mainmenu2bg.h"
+#include "gf/menu/object/gf_menu_obj_mercenary_form.h"
+#include "gf/menu/object/gf_menu_obj_mercenary_report.h"
+#include "gf/menu/object/gf_menu_obj_mercenary_root.h"
+#include "gf/menu/object/gf_menu_obj_mercenary_top.h"
+#include "gf/menu/object/gf_menu_obj_mini_game.h"
 #include "gf/menu/object/gf_menu_obj_minimap2.h"
+#include "gf/menu/object/gf_menu_obj_movie_layer.h"
+#include "gf/menu/object/gf_menu_obj_name_select.h"
+#include "gf/menu/object/gf_menu_obj_opening_telop.h"
+#include "gf/menu/object/gf_menu_obj_operation_info.h"
 #include "gf/menu/object/gf_menu_obj_option.h"
 #include "gf/menu/object/gf_menu_obj_other_cursor.h"
+#include "gf/menu/object/gf_menu_obj_party_form3.h"
 #include "gf/menu/object/gf_menu_obj_party_gauge.h"
 #include "gf/menu/object/gf_menu_obj_party_status.h"
 #include "gf/menu/object/gf_menu_obj_party_status2.h"
 #include "gf/menu/object/gf_menu_obj_popup.h"
+#include "gf/menu/object/gf_menu_obj_pouch2.h"
+#include "gf/menu/object/gf_menu_obj_quest_list.h"
 #include "gf/menu/object/gf_menu_obj_quest_log.h"
+#include "gf/menu/object/gf_menu_obj_quest_reward.h"
+#include "gf/menu/object/gf_menu_obj_salvage.h"
 #include "gf/menu/object/gf_menu_obj_save_load2.h"
+#include "gf/menu/object/gf_menu_obj_shop.h"
+#include "gf/menu/object/gf_menu_obj_skip_time.h"
+#include "gf/menu/object/gf_menu_obj_sort.h"
 #include "gf/menu/object/gf_menu_obj_special_gauge.h"
+#include "gf/menu/object/gf_menu_obj_staffroll.h"
 #include "gf/menu/object/gf_menu_obj_target_cursor.h"
 #include "gf/menu/object/gf_menu_obj_target_info.h"
+#include "gf/menu/object/gf_menu_obj_title.h"
 #include "gf/menu/object/gf_menu_obj_tutorial.h"
 #include "gf/menu/object/gf_menu_obj_util.h"
+#include "gf/menu/object/gf_menu_obj_world_map.h"
 #include "gf/menu/object/gf_menu_obj_zone_telop.h"
 #include "gf/object/gf_obj_acc.h"
 #include "gf/object/gf_obj_handle.h"
@@ -90,12 +149,16 @@
 #include "layer/layer_acc_manager.h"
 #include "layer/layer_acc_obj_base.h"
 #include "layer/layer_base.h"
+#include "ml/dev_file_th.h"
 #include "mm_mtl/fixed_vector.h"
 #include "mm_mtl/fixstr.h"
 #include "mm_mtl/reference_object.h"
 #include "scn/scn_render_dr_sys_parm_acc.h"
+#include "ui/event/ui_event_data.h"
 #include "ui/input/ui_input_manager.h"
+#include "ui/text/ui_tag_parser.h"
 #include "ui/ui_manager.h"
+#include "ui/ui_object.h"
 #include "ui/ui_util.h"
 
 namespace fw {
@@ -261,6 +324,68 @@ void GfMenuManager::qevChangeCurrentQuest(const QuestChangeParam &) { unknown001
 
 void GfMenuManager::beginUpdate(const fw::UpdateInfo &info) { GfMenuAdapterManager::postUpdateAfter(info); }
 
+// The empty statement makes the body non-trivial, which keeps the vtable pointer stores of the original (as GfGameManager::~GfGameManager).
+GfMenuManager::~GfMenuManager() { ; }
+
+GfMenuManager::GfMenuManager(const GfSetupParam &param)
+    : unknown4090(false), unknown4091(false), unknown4092(false), unknown40b0(false), unknown40b8(unknown020), unknown40c0(unknown020), unknown40c8(false), unknown40c9(false), unknown40ca(false),
+      unknown40cc(0), m_menuCallContext(nullptr), unknown40d8(0), m_menuMnagerPadRead(nullptr), unknown40f8(0.0f), unknown40fc(false), unknown40fd(false), unknown40fe(false), unknown40ff(false),
+      unknown4100(false), unknown4101(false), unknown4104(REGION_UNKNOWN_0), unknown4108(0), unknown4110(nullptr), unknown4118(nullptr), unknown4120(nullptr), unknown4128(nullptr),
+      unknown4130(nullptr), unknown4138(nullptr), unknown4140(nullptr), unknown4148(nullptr), unknown4150(0), unknown4154(0) {
+  unknown4104 = ml::DevFileTh::checkValidFileBlock("bdat/jp.bin") ? REGION_UNKNOWN_0 : REGION_UNKNOWN_1;
+  initialize(param);
+}
+
+void GfMenuManager::finalize() {
+  unknown4091 = true;
+  ui::UIManager::get()->terminate();
+  while (!ui::UIManager::get()->isTerminated()) {
+    GfSleep(1);
+  }
+  ui::UITagParser::get()->releaseConverter();
+  mm::mtl::safeRelease(m_menuCallContext);
+  mm::mtl::IntrusiveList<GfMenuObject>::iterator it = unknown4098.begin();
+  while (it != unknown4098.end()) {
+    GfMenuObject *object = it.get();
+    it = unknown4098.erase(it);
+    delete object;
+  }
+  unknown4098.clear();
+  GfMenuMapInfo::destroy();
+  GfMenuLocation::destroy();
+  GfMenuManyObjects::destroy();
+  GfMenuOrderMgr::destroy();
+  GfMenuFieldSkill::destroy();
+  GfMenuScriptManager::destroy();
+  GfMenuMinimap::destroy();
+  GfMenuQuest::destroy();
+  GfMenuKizunaring::destroy();
+  GfMenuPrecious::destroy();
+  GfMenuShop::destroy();
+  GfMenuMain::destroy();
+  GfMenuEquip::destroy();
+  GfMenuStatus::destroy();
+  GfMenuHUD::destroy();
+  GfMenuFullScreen::destroy();
+  GfMenuFade::destroy();
+  GfMenuAdapterManager::destroy();
+  GfMenuCallManager::destroy();
+  GfMenuReference::destroy();
+  GfMenuSoundManager::destroy();
+  if (ui::UIManager::get() != nullptr) {
+    delete ui::UIManager::get();
+    GfSleep(3);
+    ui::UIUtil::destoryAllocator();
+  }
+  if (m_menuMnagerPadRead != nullptr) {
+    delete m_menuMnagerPadRead;
+    m_menuMnagerPadRead = nullptr;
+  }
+  GfQuestManager::removeEvent(this);
+  GfEvent::removeEventCallback(this);
+  unknown4090 = false;
+}
+
 void GfMenuManager::update(const fw::UpdateInfo &) {
   if (get() != nullptr) {
     static unknown003 s_unknown;
@@ -418,6 +543,20 @@ bool GfMenuManager::selectLanguage() {
     return false;
   default:
     return true;
+  }
+}
+
+// The counter is an int: with a u32 counter GVN applies load PRE and the reloads of the previous state become word loads through phis (the
+// shape of the copy inlined into postUpdate), where the game's standalone function reloads it byte by byte (ldrb).
+void GfMenuManager::updateBattleState() {
+  if (!get()->unknown4091) {
+    for (int state = 0; state < 8; state++) {
+      bool isEnable = unknown40dc.test(state);
+      if (isEnable != unknown40e0.test(state)) {
+        changeBattleState(state, isEnable);
+      }
+    }
+    unknown40e0 = unknown40dc;
   }
 }
 
@@ -711,6 +850,232 @@ u32 GfMenuManager::getCurCameraType() {
     return manager->unknown40cc;
   }
   return 0;
+}
+
+// Evidence: 1.0.0 0x71003c35f4 (1632 instructions) and its non-virtual thunk 0x71003c4f70. Event 5 creates the menu object whose layout the UI object
+// handle names: a chain of 92 strcmp calls on the object name (the layout names, in the game's order) picks the class. The line argument of each
+// allocation is the line of the original new expression, so it is a number (as the literal 227 of gf_field_mapse.cpp, and the #line of build()); the
+// original lines are four apart, with gaps for objects the game does not hold. Event 6 finalizes the object with that handle, and clears the open flag of
+// the three layers that have one. The loop reads the node through get(): the iterator's operator-> and operator* carry MM_ASSERT(m_node), which the
+// game's loop does not show (1643 instructions against 1631 with `it->` and with a range for; 1631 with get(), measured).
+void GfMenuManager::reciveEvent(const ui::EventData &event, u32 handle) {
+  switch (event.unknown00) {
+  case 5: {
+    const char *name = ui::UIUtil::getObject(handle)->unknowna0.c_str();
+    GfMenuObject *object = nullptr;
+    if (strcmp(name, "mnu025_fade") == 0) {
+      object = new (getAllocator(ALLOCATOR_UNKNOWN_0), __FILE__, 2047, 8) GfMenuObjFade(handle);
+    } else if (strcmp(name, "mnu010_mainroot") == 0) {
+      object = new (getAllocator(ALLOCATOR_UNKNOWN_0), __FILE__, 2051, 8) GfMenuObjMainRoot(handle);
+    } else if (strcmp(name, "mnu001_title") == 0) {
+      object = new (getAllocator(ALLOCATOR_UNKNOWN_0), __FILE__, 2059, 8) GfMenuObjTitle(handle);
+    } else if (strcmp(name, "mnu036_eventsubtitle") == 0) {
+      object = new (getAllocator(ALLOCATOR_UNKNOWN_0), __FILE__, 2063, 8) GfMenuObjEventSubtitle(handle);
+    } else if (strcmp(name, "mnu002_balloon") == 0) {
+      object = new (getAllocator(ALLOCATOR_UNKNOWN_0), __FILE__, 2067, 8) GfMenuObjBalloon(handle);
+    } else if (strcmp(name, "mnu030_fieldtarget_cursor") == 0) {
+      object = new (getAllocator(ALLOCATOR_UNKNOWN_0), __FILE__, 2071, 8) GfMenuObjTargetCursor(handle);
+    } else if (strcmp(name, "mnu030_fieldtarget_cursor_other") == 0) {
+      object = new (getAllocator(ALLOCATOR_UNKNOWN_0), __FILE__, 2075, 8) GfMenuObjOtherCursor(handle);
+    } else if (strcmp(name, "mnu030_actionwindow") == 0) {
+      object = new (getAllocator(ALLOCATOR_UNKNOWN_0), __FILE__, 2079, 8) GfMenuObjActionWindow(handle);
+    } else if (strcmp(name, "mnu030_fieldtarget_info") == 0) {
+      object = new (getAllocator(ALLOCATOR_UNKNOWN_0), __FILE__, 2083, 8) GfMenuObjTargetInfo(handle);
+    } else if (strcmp(name, "mnu030_enemystatus") == 0) {
+      object = new (getAllocator(ALLOCATOR_UNKNOWN_0), __FILE__, 2087, 8) GfMenuObjEnemyStatus(handle);
+    } else if (strcmp(name, "mnu035_locationtelop2") == 0) {
+      object = new (getAllocator(ALLOCATOR_UNKNOWN_0), __FILE__, 2107, 8) GfMenuObjLocationTelop(handle);
+    } else if (strcmp(name, "mnu040_environmentinfo") == 0) {
+      object = new (getAllocator(ALLOCATOR_UNKNOWN_0), __FILE__, 2111, 8) GfMenuObjEnvironmentInfo(handle);
+    } else if (strcmp(name, "mnu004_palette") == 0) {
+      object = new (getAllocator(ALLOCATOR_UNKNOWN_0), __FILE__, 2115, 8) GfMenuObjArtsPalette(handle);
+    } else if (strcmp(name, "mnu004_gauge") == 0) {
+      object = new (getAllocator(ALLOCATOR_UNKNOWN_0), __FILE__, 2123, 8) GfMenuObjSpecialGauge(handle);
+    } else if (strcmp(name, "mnu003_dropitem") == 0) {
+      object = new (getAllocator(ALLOCATOR_UNKNOWN_0), __FILE__, 2127, 8) GfMenuObjDropItem(handle);
+    } else if (strcmp(name, "mnu029_fieldskill") == 0) {
+      object = new (getAllocator(ALLOCATOR_UNKNOWN_0), __FILE__, 2131, 8) GfMenuObjFieldSkill(handle);
+    } else if (strcmp(name, "mnu007_damage") == 0) {
+      object = new (getAllocator(ALLOCATOR_UNKNOWN_0), __FILE__, 2139, 8) GfMenuObjDamageValue(handle);
+    } else if (strcmp(name, "mnu007_buff") == 0) {
+      object = new (getAllocator(ALLOCATOR_UNKNOWN_0), __FILE__, 2143, 8) GfMenuObjDamageBuff(handle);
+    } else if (strcmp(name, "mnu055_blade_create") == 0) {
+      object = new (getAllocator(ALLOCATOR_UNKNOWN_0), __FILE__, 2147, 8) GfMenuObjBladeCreate(handle);
+    } else if (strcmp(name, "mnu055_blade_name") == 0) {
+      object = new (getAllocator(ALLOCATOR_UNKNOWN_0), __FILE__, 2151, 8) GfMenuObjBladeName(handle);
+    } else if (strcmp(name, "mnu041_eventskip") == 0) {
+      object = new (getAllocator(ALLOCATOR_UNKNOWN_0), __FILE__, 2155, 8) GfMenuObjEventSkip(handle);
+    } else if (strcmp(name, "mnu037_bladechange") == 0) {
+      object = new (getAllocator(ALLOCATOR_UNKNOWN_0), __FILE__, 2159, 8) GfMenuObjBladeChange(handle);
+    } else if (strcmp(name, "mnu034_partystatus") == 0) {
+      object = new (getAllocator(ALLOCATOR_UNKNOWN_0), __FILE__, 2167, 8) GfMenuObjPartyStatus(handle);
+    } else if (strcmp(name, "mnu009_expget") == 0) {
+      object = new (getAllocator(ALLOCATOR_UNKNOWN_0), __FILE__, 2179, 8) GfMenuObjExpGet(handle);
+    } else if (strcmp(name, "mnu999_chainicon") == 0) {
+      object = new (getAllocator(ALLOCATOR_UNKNOWN_0), __FILE__, 2187, 8) GfMenuObjChainIcon(handle);
+    } else if (strcmp(name, "mnu030_elem_eff") == 0) {
+      object = new (getAllocator(ALLOCATOR_UNKNOWN_0), __FILE__, 2191, 8) GfMenuObjElementEff(handle);
+    } else if (strcmp(name, "mnu045_compass") == 0) {
+      object = new (getAllocator(ALLOCATOR_UNKNOWN_0), __FILE__, 2195, 8) GfMenuObjCompass(handle);
+    } else if (strcmp(name, "mnu050_chapter_telop") == 0) {
+      object = new (getAllocator(ALLOCATOR_UNKNOWN_0), __FILE__, 2199, 8) GfMenuObjChapterTelop(handle);
+    } else if (strcmp(name, "mnu092_zone_telop") == 0) {
+      object = new (getAllocator(ALLOCATOR_UNKNOWN_0), __FILE__, 2203, 8) GfMenuObjZoneTelop(handle);
+    } else if (strcmp(name, "mnu064_cylinderselect") == 0) {
+      object = new (getAllocator(ALLOCATOR_UNKNOWN_0), __FILE__, 2207, 8) GfMenuObjCylinderSelect(handle);
+    } else if (strcmp(name, "mnu051_operation_info") == 0) {
+      object = new (getAllocator(ALLOCATOR_UNKNOWN_0), __FILE__, 2211, 8) GfMenuObjOperationInfo(handle);
+    } else if (strcmp(name, "mnu052_link_jump") == 0) {
+      object = new (getAllocator(ALLOCATOR_UNKNOWN_0), __FILE__, 2219, 8) GfMenuObjLinkJump(handle);
+    } else if (strcmp(name, "mnu200_minigame") == 0) {
+      object = new (getAllocator(ALLOCATOR_UNKNOWN_0), __FILE__, 2223, 8) GfMenuObjMiniGame(handle);
+    } else if (strcmp(name, "mnu032_buttonchallenge") == 0) {
+      object = new (getAllocator(ALLOCATOR_UNKNOWN_0), __FILE__, 2231, 8) GfMenuObjButtonChallenge2(handle);
+    } else if (strcmp(name, "mnu062_battle_telop") == 0) {
+      object = new (getAllocator(ALLOCATOR_UNKNOWN_0), __FILE__, 2239, 8) GfMenuObjBattleTelop(handle);
+    } else if (strcmp(name, "mnu066_movie_layer") == 0) {
+      object = new (getAllocator(ALLOCATOR_UNKNOWN_0), __FILE__, 2247, 8) GfMenuObjMovieLayer(handle);
+    } else if (strcmp(name, "mnu064_salvage") == 0) {
+      object = new (getAllocator(ALLOCATOR_UNKNOWN_0), __FILE__, 2251, 8) GfMenuObjSalvage(handle);
+    } else if (strcmp(name, "mnu065_chain_attack") == 0) {
+      object = new (getAllocator(ALLOCATOR_UNKNOWN_0), __FILE__, 2255, 8) GfMenuObjChainAttack(handle);
+    } else if (strcmp(name, "mnu067_party_gauge") == 0) {
+      object = new (getAllocator(ALLOCATOR_UNKNOWN_0), __FILE__, 2259, 8) GfMenuObjPartyGauge(handle);
+    } else if (strcmp(name, "mnu085_shop") == 0) {
+      object = new (getAllocator(ALLOCATOR_UNKNOWN_0), __FILE__, 2271, 8) GfMenuObjShop(handle);
+    } else if (strcmp(name, "mnu031_overheadicon") == 0) {
+      object = new (getAllocator(ALLOCATOR_UNKNOWN_0), __FILE__, 2275, 8) GfMenuObjFieldIcon(handle);
+    } else if (strcmp(name, "mnu034_partystatus2") == 0) {
+      object = new (getAllocator(ALLOCATOR_UNKNOWN_0), __FILE__, 2323, 8) GfMenuObjPartyStatus2(handle);
+    } else if (strcmp(name, "mnu074_comboroot") == 0) {
+      object = new (getAllocator(ALLOCATOR_UNKNOWN_0), __FILE__, 2327, 8) GfMenuObjComboRoute(handle);
+    } else if (strcmp(name, "mnu075_main_menu") == 0) {
+      object = new (getAllocator(ALLOCATOR_UNKNOWN_0), __FILE__, 2331, 8) GfMenuObjMainMenu2(handle);
+    } else if (strcmp(name, "mnu077_main_menu_bg") == 0) {
+      object = new (getAllocator(ALLOCATOR_UNKNOWN_0), __FILE__, 2335, 8) GfMenuObjMainMenu2BG(handle);
+    } else if (strcmp(name, "mnu076_char_menu") == 0) {
+      object = new (getAllocator(ALLOCATOR_UNKNOWN_0), __FILE__, 2339, 8) GfMenuObjCharSelect(handle);
+    } else if (strcmp(name, "mnu082_ptform") == 0) {
+      object = new (getAllocator(ALLOCATOR_UNKNOWN_0), __FILE__, 2343, 8) GfMenuObjPartyForm3(handle);
+    } else if (strcmp(name, "mnu084_dr_equip") == 0) {
+      object = new (getAllocator(ALLOCATOR_UNKNOWN_0), __FILE__, 2347, 8) GfMenuObjDrEquip2(handle);
+    } else if (strcmp(name, "mnu087_dialog") == 0) {
+      object = new (getAllocator(ALLOCATOR_UNKNOWN_0), __FILE__, 2351, 8) GfMenuObjCommonText(handle);
+    } else if (strcmp(name, "mnu088_dr_arts_set") == 0) {
+      object = new (getAllocator(ALLOCATOR_UNKNOWN_0), __FILE__, 2355, 8) GfMenuObjDrArtsSet2(handle);
+    } else if (strcmp(name, "mnu089_dr_kizuna_ring") == 0) {
+      object = new (getAllocator(ALLOCATOR_UNKNOWN_0), __FILE__, 2359, 8) GfMenuObjDrKizunaRing(handle);
+    } else if (strcmp(name, "mnu086_blade_set") == 0) {
+      object = new (getAllocator(ALLOCATOR_UNKNOWN_0), __FILE__, 2363, 8) GfMenuObjBladeSet2(handle);
+    } else if (strcmp(name, "mnu081_quest_log") == 0) {
+      object = new (getAllocator(ALLOCATOR_UNKNOWN_0), __FILE__, 2367, 8) GfMenuObjQuestLog(handle);
+    } else if (strcmp(name, "mnu201_btl_mdl_view") == 0) {
+      object = new (getAllocator(ALLOCATOR_UNKNOWN_0), __FILE__, 2371, 8) GfMenuObjBtlMdlView(handle);
+      unknown40fd = true;
+    } else if (strcmp(name, "mnu083_cmn_status") == 0) {
+      object = new (getAllocator(ALLOCATOR_UNKNOWN_0), __FILE__, 2380, 8) GfMenuObjCmnStatus(handle);
+    } else if (strcmp(name, "mnu071_blade_weapon") == 0) {
+      object = new (getAllocator(ALLOCATOR_UNKNOWN_0), __FILE__, 2384, 8) GfMenuObjBlWeapon2(handle);
+    } else if (strcmp(name, "mnu072_blade_orb") == 0) {
+      object = new (getAllocator(ALLOCATOR_UNKNOWN_0), __FILE__, 2388, 8) GfMenuObjBlEquip(handle);
+    } else if (strcmp(name, "mnu089_bl_kizuna_ring") == 0) {
+      object = new (getAllocator(ALLOCATOR_UNKNOWN_0), __FILE__, 2392, 8) GfMenuObjBlKizunaRing(handle);
+    } else if (strcmp(name, "mnu018_world_map") == 0) {
+      object = new (getAllocator(ALLOCATOR_UNKNOWN_0), __FILE__, 2396, 8) GfMenuObjWorldMap(handle);
+    } else if (strcmp(name, "mnu018_skip_time") == 0) {
+      object = new (getAllocator(ALLOCATOR_UNKNOWN_0), __FILE__, 2404, 8) GfMenuObjSkipTime(handle);
+    } else if (strcmp(name, "mnu048_itemlist_main") == 0) {
+      object = new (getAllocator(ALLOCATOR_UNKNOWN_0), __FILE__, 2412, 8) GfMenuObjItemList2(handle);
+    } else if (strcmp(name, "mnu070_pouch_main") == 0) {
+      object = new (getAllocator(ALLOCATOR_UNKNOWN_0), __FILE__, 2416, 8) GfMenuObjPouch2(handle);
+    } else if (strcmp(name, "mnu076_hana_submenu") == 0) {
+      object = new (getAllocator(ALLOCATOR_UNKNOWN_0), __FILE__, 2420, 8) GfMenuObjHanaSubmenu(handle);
+    } else if (strcmp(name, "mnu091_hana_main2") == 0) {
+      object = new (getAllocator(ALLOCATOR_UNKNOWN_0), __FILE__, 2424, 8) GfMenuObjHanaCustom(handle);
+    } else if (strcmp(name, "mnu091_parts_make2") == 0) {
+      object = new (getAllocator(ALLOCATOR_UNKNOWN_0), __FILE__, 2428, 8) GfMenuObjHanaPartsMake(handle);
+    } else if (strcmp(name, "mnu091_parts_recrystal") == 0) {
+      object = new (getAllocator(ALLOCATOR_UNKNOWN_0), __FILE__, 2432, 8) GfMenuObjHanaPartsCrystal(handle);
+    } else if (strcmp(name, "mnu020_quest_list") == 0) {
+      object = new (getAllocator(ALLOCATOR_UNKNOWN_0), __FILE__, 2440, 8) GfMenuObjQuestList(handle);
+    } else if (strcmp(name, "mnu020_quest_reward") == 0) {
+      object = new (getAllocator(ALLOCATOR_UNKNOWN_0), __FILE__, 2444, 8) GfMenuObjQuestReward(handle);
+    } else if (strcmp(name, "mnu090_mercenary_root") == 0) {
+      object = new (getAllocator(ALLOCATOR_UNKNOWN_0), __FILE__, 2448, 8) GfMenuObjMercenaryRoot(handle);
+    } else if (strcmp(name, "mnu090_mercenary_top") == 0) {
+      object = new (getAllocator(ALLOCATOR_UNKNOWN_0), __FILE__, 2452, 8) GfMenuObjMercenaryTop(handle);
+    } else if (strcmp(name, "mnu090_mercenary_form") == 0) {
+      object = new (getAllocator(ALLOCATOR_UNKNOWN_0), __FILE__, 2456, 8) GfMenuObjMercenaryForm(handle);
+    } else if (strcmp(name, "mnu090_mercenary_report") == 0) {
+      object = new (getAllocator(ALLOCATOR_UNKNOWN_0), __FILE__, 2460, 8) GfMenuObjMercenaryReport(handle);
+    } else if (strcmp(name, "mnu069_tutorial") == 0) {
+      object = new (getAllocator(ALLOCATOR_UNKNOWN_0), __FILE__, 2464, 8) GfMenuObjTutorial(handle);
+    } else if (strcmp(name, "mnu079_event_theater") == 0) {
+      object = new (getAllocator(ALLOCATOR_UNKNOWN_0), __FILE__, 2468, 8) GfMenuObjEvTheater(handle);
+    } else if (strcmp(name, "mnu061_inn_main") == 0) {
+      object = new (getAllocator(ALLOCATOR_UNKNOWN_0), __FILE__, 2472, 8) GfMenuObjLvupMain(handle);
+    } else if (strcmp(name, "mnu061_lv_setup") == 0) {
+      object = new (getAllocator(ALLOCATOR_UNKNOWN_0), __FILE__, 2476, 8) GfMenuObjLvupSelect(handle);
+    } else if (strcmp(name, "mnu094_submenu_book") == 0 || strcmp(name, "mnu094_submenu_crystal") == 0 || strcmp(name, "mnu094_submenu_system") == 0) {
+      object = new (getAllocator(ALLOCATOR_UNKNOWN_0), __FILE__, 2482, 8) GfMenuObjMainSubmenu(handle);
+    } else if (strcmp(name, "mnu095_blade_release") == 0) {
+      object = new (getAllocator(ALLOCATOR_UNKNOWN_0), __FILE__, 2486, 8) GfMenuObjBladeRelease(handle);
+    } else if (strcmp(name, "mnu021_blade_book") == 0) {
+      object = new (getAllocator(ALLOCATOR_UNKNOWN_0), __FILE__, 2490, 8) GfMenuObjBladeBook(handle);
+    } else if (strcmp(name, "mnu022_en_book") == 0) {
+      object = new (getAllocator(ALLOCATOR_UNKNOWN_0), __FILE__, 2494, 8) GfMenuObjEnBook(handle);
+    } else if (strcmp(name, "mnu096_blade_switch") == 0) {
+      object = new (getAllocator(ALLOCATOR_UNKNOWN_0), __FILE__, 2498, 8) GfMenuObjBladeSwitch(handle);
+    } else if (strcmp(name, "mnu093_minimap") == 0) {
+      object = new (getAllocator(ALLOCATOR_UNKNOWN_0), __FILE__, 2502, 8) GfMenuObjMinimap2(handle);
+    } else if (strcmp(name, "mnu033_save2") == 0) {
+      object = new (getAllocator(ALLOCATOR_UNKNOWN_0), __FILE__, 2506, 8) GfMenuObjSaveLoad2(handle);
+    } else if (strcmp(name, "mnu046_popup_window") == 0) {
+      object = new (getAllocator(ALLOCATOR_UNKNOWN_0), __FILE__, 2510, 8) GfMenuObjPopup(handle);
+    } else if (strcmp(name, "mnu080_option") == 0) {
+      object = new (getAllocator(ALLOCATOR_UNKNOWN_0), __FILE__, 2514, 8) GfMenuObjOption(handle);
+    } else if (strcmp(name, "mnu100_name_select") == 0) {
+      object = new (getAllocator(ALLOCATOR_UNKNOWN_0), __FILE__, 2518, 8) GfMenuObjNameSelect(handle);
+    } else if (strcmp(name, "mnu101_sort") == 0) {
+      object = new (getAllocator(ALLOCATOR_UNKNOWN_0), __FILE__, 2522, 8) GfMenuObjSort(handle);
+    } else if (strcmp(name, "mnu101_opening_telop") == 0) {
+      object = new (getAllocator(ALLOCATOR_UNKNOWN_0), __FILE__, 2526, 8) GfMenuObjOpeningTelop(handle);
+    } else if (strcmp(name, "mnu102_help_hud") == 0) {
+      object = new (getAllocator(ALLOCATOR_UNKNOWN_0), __FILE__, 2530, 8) GfMenuObjHelpHud(handle);
+    } else if (strcmp(name, "mnu103_staffroll") == 0) {
+      object = new (getAllocator(ALLOCATOR_UNKNOWN_0), __FILE__, 2534, 8) GfMenuObjStaffroll(handle);
+    }
+    if (object != nullptr) {
+      object->unknown20 = event.unknown0c;
+      unknown4098.push_back(object);
+      unknown40b0 = true;
+    }
+    break;
+  }
+  case 6:
+    for (auto it = unknown4098.begin(); it != unknown4098.end(); ++it) {
+      GfMenuObject *object = it.get();
+      if (object->unknown18 == handle) {
+        object->finalize();
+        switch (object->unknown20) {
+        case LAYER_UNKNOWN_10:
+          unknown40fd = false;
+          break;
+        case LAYER_UNKNOWN_12:
+          unknown40fe = false;
+          break;
+        case LAYER_UNKNOWN_13:
+          unknown40ff = false;
+          break;
+        }
+      }
+    }
+    break;
+  }
+  GfMenuFade::reciveEvent(event, handle);
+  GfMenuFullScreen::reciveUIEvent(event, handle);
+  GfMenuHUD::reciveUIEvent(event, handle);
+  GfMenuCallManager::reciveUIEvent(event, handle);
 }
 
 void GfMenuManager::gevMapjump(GEV, const MapjumpCallbackInfo &) {

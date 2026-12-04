@@ -147,6 +147,8 @@ public:
 
   explicit GfMenuFieldSkill(const GfSetupParam &param);
   ~GfMenuFieldSkill();
+  static void build(const GfSetupParam &param);
+  static void destroy();
   static bool isDisp();
   static bool isInitialized();
   static void postUpdate(const fw::UpdateInfo &info);

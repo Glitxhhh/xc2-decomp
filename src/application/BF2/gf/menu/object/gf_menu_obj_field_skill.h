@@ -80,6 +80,8 @@ public:
     u32 unknown14; // Inferred role: result parameter; original member name unknown.
   };
 
+  // Declaration only (1.0.0 0x7100466ab0): GfMenuManager::reciveEvent creates the object with it (0x71003c4130).
+  GfMenuObjFieldSkill(u32 handle);
   ~GfMenuObjFieldSkill() override;
   static void attachSkip(GfMenuCallContext *context);
   void initialize() override;
