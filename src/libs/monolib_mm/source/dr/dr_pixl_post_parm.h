@@ -463,7 +463,9 @@ public:
   u32 unknownf74;  // Inferred role: bloom debug render target index; original member name unknown. `ldr w10, [x10, #0xf74]` with an unsigned clamp at 0x71008553cc, `str wzr` in DrPixlPostParm::reset
                    // 0x710085c1c0.
   u32 unknownf78;  // Inferred role: SSR debug scale shift; original member name unknown.
-  u8 _0f7c[0x0f94 - 0x0f7c];
+  u8 _0f7c[0x0f88 - 0x0f7c];
+  f32 unknownf88; // Inferred role: fourth value of gViewYVec in DrShdLgtGlobalIBL::renderByLinkList (0x7100897000); original member name unknown.
+  u8 _0f8c[0x0f94 - 0x0f8c];
   f32 unknownf94; // Inferred role: tssao prev blur strength; original member name unknown.
   u8 _0f98[0x0fa0 - 0x0f98];
   // Inferred role: tssao option whose target DrPixlPostObjTSSAO::debugRender shows; original member name unknown. Evidence: byte cleared by
@@ -516,7 +518,7 @@ public:
   u8 _104c[0x105f - 0x104c];
   bool unknown105f; // Inferred role: fade direction flag of the global IBL direct render (DrShdLgtGlobalIBL::renderDirect, `ldrb w8, [x8, x9]` with x9 = 0x105f at 0x7100898558); original member name
                     // unknown.
-  u8 _1060[0x1061 - 0x1060];
+  bool unknown1060; // Inferred role: jitter offset flag of the global IBL gScreenInfo (DrShdLgtGlobalIBL::renderByLinkList, 0x7100896f80); original member name unknown.
   bool unknown1061; // Inferred role: selects the IBL pixl objs; original member name unknown.
   u8 _1062[0x1064 - 0x1062];
   f32 unknown1064; // Inferred role: toon gradation value set from the ambient light data; original member name unknown.
@@ -530,7 +532,8 @@ public:
   s32 m_weather; // Inferred role: weather; named after the game accessor ml::ScnRenderDrSysParmAcc::getWeather.
   f32 m_weatherFrame[2];
   f32 unknown1090; // Inferred role: wetness, the product of unknown10a4 and unknown10ac (0x71007d2ccc); original member name unknown.
-  u8 _1094[0x109c - 0x1094];
+  f32 unknown1094; // Inferred role: wet surface parameter, one minus it is the second value of gWetParm (DrShdLgtGlobalIBL::renderByLinkList); original member name unknown.
+  f32 unknown1098; // Inferred role: wet surface parameter, third value of gWetParm (DrShdLgtGlobalIBL::renderByLinkList); original member name unknown.
   f32 unknown109c; // Inferred role: wetness value, its ini default is the fallback of DrIniSys::getWetnessSetting; original member name unknown.
   f32 unknown10a0; // Inferred role: second wetness ratio (0x71007d2cd0); original member name unknown.
   f32 unknown10a4; // Inferred role: first wetness ratio; original member name unknown.
@@ -698,6 +701,7 @@ static_assert(offsetof(DrPixlPostParm, unknownf71) == 0x0f71, "");
 static_assert(offsetof(DrPixlPostParm, unknownf74) == 0x0f74, "");
 static_assert(offsetof(DrPixlPostParm, unknownf73) == 0x0f73, "");
 static_assert(offsetof(DrPixlPostParm, unknownf94) == 0x0f94, "");
+static_assert(offsetof(DrPixlPostParm, unknownf88) == 0x0f88, "");
 static_assert(offsetof(DrPixlPostParm, unknownfa0) == 0x0fa0, "");
 static_assert(offsetof(DrPixlPostParm, unknownfa4) == 0x0fa4, "");
 static_assert(offsetof(DrPixlPostParm, unknownfb0) == 0x0fb0, "");
@@ -726,6 +730,7 @@ static_assert(offsetof(DrPixlPostParm, unknown103d) == 0x103d, "");
 static_assert(offsetof(DrPixlPostParm, m_charDirShadow) == 0x103e, "");
 static_assert(offsetof(DrPixlPostParm, unknown1048) == 0x1048, "");
 static_assert(offsetof(DrPixlPostParm, unknown105f) == 0x105f, "");
+static_assert(offsetof(DrPixlPostParm, unknown1060) == 0x1060, "");
 static_assert(offsetof(DrPixlPostParm, unknown1061) == 0x1061, "");
 static_assert(offsetof(DrPixlPostParm, unknown1064) == 0x1064, "");
 static_assert(offsetof(DrPixlPostParm, unknown1074) == 0x1074, "");
@@ -734,7 +739,11 @@ static_assert(offsetof(DrPixlPostParm, m_lightNum) == 0x107c, "");
 static_assert(offsetof(DrPixlPostParm, m_inOut) == 0x1080, "");
 static_assert(offsetof(DrPixlPostParm, m_weather) == 0x1084, "");
 static_assert(offsetof(DrPixlPostParm, m_weatherFrame) == 0x1088, "");
+static_assert(offsetof(DrPixlPostParm, unknown1090) == 0x1090, "");
+static_assert(offsetof(DrPixlPostParm, unknown1094) == 0x1094, "");
+static_assert(offsetof(DrPixlPostParm, unknown1098) == 0x1098, "");
 static_assert(offsetof(DrPixlPostParm, unknown109c) == 0x109c, "");
+static_assert(offsetof(DrPixlPostParm, unknown10a0) == 0x10a0, "");
 static_assert(offsetof(DrPixlPostParm, unknown10c0) == 0x10c0, "");
 static_assert(offsetof(DrPixlPostParm, unknown10d4) == 0x10d4, "");
 static_assert(offsetof(DrPixlPostParm, unknown10dc) == 0x10dc, "");

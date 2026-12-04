@@ -85,6 +85,6 @@ void DrPixlPostObjSSR::debugRender() {
 
 void DrPixlPostObjSSR::setClear() { unknown18 |= 1; }
 
-grlib::CGLibTextureBuffer *DrPixlPostObjSSR::getReflectionTexture() const { return m_reflectionTexture[DrMan::s_nDblIdx]; }
+DrPixlRenderTarget *DrPixlPostObjSSR::getReflectionTexture() const { return m_reflectionTexture[DrMan::s_nDblIdx]; }
 
 } // namespace ml
