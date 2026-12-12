@@ -89,6 +89,19 @@ bool ScnObjModel::isClip() const { return unknown34c & FLAG_UNKNOWN_1; }
 
 void ScnObjModel::renderDebug(DebDraw *debDraw) {}
 
+void ScnObjModel::tail() {
+  if (unknown34c & FLAG_UNKNOWN_4) {
+    unknown34c &= ~FLAG_UNKNOWN_4;
+  }
+  if (isDispNext() != isDisp()) {
+    if (isDispNext()) {
+      unknown34c |= FLAG_UNKNOWN_0;
+    } else {
+      unknown34c &= ~FLAG_UNKNOWN_0;
+    }
+  }
+}
+
 ScnObjIBL::ScnObjIBL(Scn *scn) : ScnObj(scn, TYPE_UNKNOWN_5), unknown14(FLAG_UNKNOWN_0) {}
 
 ScnObjIBL::~ScnObjIBL() {}

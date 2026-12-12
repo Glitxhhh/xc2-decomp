@@ -447,6 +447,33 @@ void GfMenuObjMercenaries::moveFieldSkillStart(ui::UIObjectAcc &acc, u32 mission
   }
 }
 
+bool GfMenuObjMercenaries::isExistFieldSkill(u32 mission, u32 index) {
+  u32 skill = GfDataMercenaries::getFieldSkill(mission, index);
+  if (skill == 0) {
+    return false;
+  }
+
+  unknown120 *member = GfDataMercenaries::getTeamMember(GfMenuReference::getReferenceTeamID());
+  if (member == nullptr) {
+    return false;
+  }
+
+  for (u32 i = 0; i != 6; i++) {
+    if (member->unknown00[i] == 0) {
+      continue;
+    }
+
+    DataParamAcc acc(OBJECT_TYPE_BLADE, member->unknown00[i], GIMMICK_TYPE_UNKNOWN_0);
+    for (u32 slot = 0; slot < 3; slot++) {
+      if (acc.getFieldSkill(slot, false) == skill) {
+        return true;
+      }
+    }
+  }
+
+  return false;
+}
+
 void GfMenuObjMercenaries::moveFieldSkillEnd(ui::UIObjectAcc &acc, u32 mission, u32 index) {
   mm::mtl::FixStr<32> name;
   GfMenuObjUtil::CtrlParam param;
