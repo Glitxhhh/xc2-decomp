@@ -404,6 +404,26 @@ bool DevGraphQue::removeQue(GraphQue *que) {
   return true;
 }
 
+// 1.0.0: 0x7100712e30, 101 instructions. The game's loads of the viewport rect go through the DevGraph getters and the render port x through the member: with all getters
+// or all members the render port x lands in w11 instead of the game's w12 (2 differing lines, measured); the first viewport call is the virtual member, which has no null check.
+void DevGraphQue::flushViewport() {
+  if (!unknown58.empty()) {
+    mm::Rect<int> &viewport = unknown58.back();
+    mm::Rect<int> &scissor = unknown268.back();
+    mm::Rect<int> &renderRect = unknown478.back();
+    DevGraph *graph = DevGraph::get();
+    graph->m_viewport = viewport;
+    graph->m_renderPort = renderRect;
+    graph->unknown228.width = graph->m_renderPort.width;
+    graph->unknown228.height = graph->m_renderPort.height;
+    if (DevGraph::getViewport().width > 0 && DevGraph::getRenderH() > 0 && DevGraph::getRenderW() > 0 && DevGraph::getViewport().height > 0 && scissor.width > 0 && scissor.height > 0) {
+      mm::Rect<int> rect(DevGraph::getViewport().x - graph->m_renderPort.x, DevGraph::getViewport().y - DevGraph::getRenderPort().y, DevGraph::getRenderW(), DevGraph::getRenderH());
+      graph->grSetViewportSys(rect, 0);
+      DevGraph::grSetScissor(scissor);
+    }
+  }
+}
+
 void DevGraphQue::swap() {
   m_even = m_even == 0;
   for (reslist<GraphQue *>::Node *node = unknown08.begin(); node != unknown08.end(); node = node->getNext()) {

@@ -906,6 +906,39 @@ void DrPixlMan::skyGodRayRenderTarget() {
 
 void DrPixlMan::renderRefractionMap(bool isRefractionMap, bool isHalfMap) { unknown7f0->m_drPixlPostMan->renderRefractionMap(isRefractionMap, isHalfMap); }
 
+// Written out like the other post process functions (ruling 8, measured; same blocks as DrPixlPostMan::renderRefractionMap and renderDownDepth): a file-local helper holding updateData,
+// setUniformBlock and renderQuads gives 127 instructions against the game's 123 (0x7100842b1c). The 32 byte work buffer is the game's frame (the uniform utility at sp+0x20, the four values at sp+0),
+// as in renderRefractionMap.
+void DrPixlMan::renderDownBaseColor() {
+  DrAPGxType::setupScreenQuads(false);
+  wkPixlManRes *res = unknown7f0;
+  DrPixlRenderTarget *target = res->unknown00[16][0];
+  DrPixlRenderTarget *source = res->unknown00[0][0];
+  target->setRenderTarget();
+  DrAPCache *apCache = m_drMan->m_drAPCache;
+  DrShdDataList *shdList = m_drMan->m_drShdMan->m_drShdDataList;
+  DrShdDataObj *shader = shdList->getPostShdObj(5);
+  shader->setDeclarationIdx(shader->getDeclarationOfs("OUTPUT_NUM"), 1);
+  shdList->unknown002(shader);
+  grlib::CGLibUniformEtcUtility uniform(shader);
+  uniform.setUseUniformBlock("U_POST");
+  int location = (shader->unknown38 + shader->unknown58)->getTextureLocation("s0");
+  u32 offset = uniform.unknown001("gScal");
+  f32 width = static_cast<f32>(m_drMan->unknown5b8->unknown18);
+  f32 height = static_cast<f32>(m_drMan->unknown5b8->unknown1c);
+  f32 work[8];
+  unknown950(work, width, height);
+  uniform.setF32SetVec4(offset, work);
+  apCache->beginTexSampling(2, 1);
+  apCache->setTexture(*source->unknown70, location);
+  uniform.updateData();
+  uniform.setUniformBlock();
+  shdList->renderQuads();
+  target->setColorInvalidate();
+  setMainViewPort();
+  resetRenderTarget();
+}
+
 void DrPixlMan::renderSkyDome() { unknown7f0->m_drPixlPostMan->renderSkyDome(); }
 
 void DrPixlMan::renderSkyGodRay() { unknown7f0->m_drPixlPostMan->renderSkyGodRay(); }
