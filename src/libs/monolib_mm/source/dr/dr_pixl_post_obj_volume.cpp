@@ -55,14 +55,26 @@ void DrPixlPostObjVolume::volumeRender() {
 }
 
 DrPixlPostObjVolume::~DrPixlPostObjVolume() {
-  unknown001(unknown18[0]);
-  unknown001(unknown18[1]);
-  unknown001(unknown28);
+  unknown120(unknown18[0]);
+  unknown120(unknown18[1]);
+  unknown120(unknown28);
 }
 
 void DrPixlPostObjVolume::resetColorBuff() { calcColorBuff(); }
 
 void DrPixlPostObjVolume::update() {}
+
+// The first call is written in both arms: a single call after the merge hoists the 1.0f and the flag into callee-saved registers (63 instructions against the game's 61).
+void DrPixlPostObjVolume::debugRender() {
+  int width = m_drMan->unknown5b8->unknown18 * 0.3f;
+  int height = m_drMan->unknown5b8->unknown1c * 0.3f;
+  if (m_drMan->unknown120[m_drMan->unknown1c98]->m_TMAAOn) {
+    unknown18[DrMan::s_nDblIdx]->debugRender(0, 0, width, height, false, false, 1.0f, true);
+  } else {
+    unknown18[0]->debugRender(0, 0, width, height, false, false, 1.0f, true);
+  }
+  unknown28->debugRender(width, 0, width, height, false, false, 1.0f, true);
+}
 
 void DrPixlPostObjVolume::releaseColorBuff() {
   if (unknown18[0] != nullptr) {

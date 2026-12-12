@@ -643,6 +643,31 @@ void DebDraw::setOrtho() {
   }
 }
 
+void DebDraw::clear() {
+  if (!m_cacheDraw->clear()) {
+    unknown0c.a = 1.0f;
+    unknown1c = 1.0f;
+    unknown170 = -1;
+    unknown20 = -1;
+    unknown24 = 0;
+    unknown28 = 0;
+    unknown150 = 0;
+    unknown148 = 0;
+    unknown14c = 0.0f;
+    unknown144 = 1;
+    unknown0c.r = 1.0f;
+    unknown0c.g = 1.0f;
+    unknown0c.b = 1.0f;
+    unknown08 = 0;
+    unknownc0 = mm::Mat44::identity;
+    unknown30 = mm::Vec3::zero;
+    unknown40 = mm::Mat44::identity;
+    unknown80 = mm::Mat44::identity;
+    unknown160 = mm::Vec3::zero;
+    unknown156 = false;
+  }
+}
+
 void DebDraw::setZComp(bool isEnable) {
   if (!m_cacheDraw->setZComp(isEnable)) {
     unknown154 = isEnable;

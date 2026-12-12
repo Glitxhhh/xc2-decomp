@@ -697,6 +697,22 @@ bool StateUtilField::isNearPlayer(GfComPropertyPc &property, const mm::Vec3 &pos
   return false;
 }
 
+const EnviromentSensor::unknown003 *StateUtilField::getWallInfoBase(GfComPropertyPc &property) {
+  EnviromentSensor *sensor = property.getEnvSensor();
+  if (!property.m_propertyField.unknown10_6) {
+    return nullptr;
+  }
+  const EnviromentSensor::unknown003 *base = &property.m_propertyField.unknown130;
+  if (property.m_propertyField.unknown12_0) {
+    return base;
+  }
+  const EnviromentSensor::unknown003 *climb = sensor->unknown24_6 ? &sensor->unknown150.unknown60 : nullptr;
+  if (climb == nullptr) {
+    return base;
+  }
+  return climb;
+}
+
 bool StateUtilField::isWallDetach(GfComPropertyPc &property) {
   EnviromentSensor *sensor = property.getEnvSensor();
   if (!sensor->unknown24_0 || ((sensor->m_verticalData.unknown30 >> 4) & 1) != 0) {
