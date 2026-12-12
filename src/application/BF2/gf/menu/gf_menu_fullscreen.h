@@ -95,6 +95,7 @@ public:
   void switchLayerOpenScreen();
   void switchLayerWaitScreen();
   void switchLayerWaitFadeIn();
+  void subLayerStart();
   void subLayerWaitRelease();
   void subLayerCreate();
   void subLayerWaitOpen();

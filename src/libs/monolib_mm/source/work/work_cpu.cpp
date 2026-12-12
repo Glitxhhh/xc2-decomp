@@ -225,6 +225,15 @@ CPUID WorkCpu::getRenderCPUID() {
   return CPUID_UNKNOWN_1;
 }
 
+CPUID WorkCpu::getSubWorkCPUID() {
+  for (u32 id = 2; id <= 3; id++) {
+    if (id <= get()->m_cpuNum && id != getRenderCPUID()) {
+      return static_cast<CPUID>(id);
+    }
+  }
+  return CPUID_UNKNOWN_1;
+}
+
 u32 WorkCpu::getCpuNum() { return get()->m_cpuNum; }
 
 // 0x7100775b50, 85 instructions: the inlined getRenderCPUID tests the render flag in every iteration, so the loop is unswitched into the two

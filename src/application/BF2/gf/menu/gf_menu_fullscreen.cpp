@@ -400,6 +400,24 @@ void GfMenuFullScreen::switchLayerWaitFadeIn() {
   exitProcess(false);
 }
 
+void GfMenuFullScreen::subLayerStart() {
+  startProcess();
+  u32 count = 0;
+  for (u16 i = unknown158.unknown04; i < LAYER_UNKNOWN_4; i++) {
+    if (unknown18[i].unknown00 != 0) {
+      count++;
+    }
+  }
+  if (count != 0) {
+    for (u16 i = unknown158.unknown04; i < LAYER_UNKNOWN_4; i++) {
+      terminateLayer(i, true, i == unknown158.unknown04 && unknownf8);
+    }
+    unknown138.bind(this, &GfMenuFullScreen::subLayerWaitRelease);
+  } else {
+    subLayerCreate();
+  }
+}
+
 void GfMenuFullScreen::subLayerWaitRelease() {
   for (u16 i = unknown158.unknown04; i < LAYER_UNKNOWN_4; i++) {
     if (unknown18[i].unknown00 != 0) {

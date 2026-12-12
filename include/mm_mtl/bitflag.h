@@ -89,10 +89,13 @@ public:
 
   // Inferred role: reads one bit; original name unknown. The assert line of the game (119), seen in gf::GfGameFlag::getLocal, gf::GfGameFlag::setLocal
   // (0x71002b8928) and gf::GfDataEvent::isWatchedEventFlag, tells it apart from test() (133).
+  // Word and mask are computed before the load, as in unknown006/unknown007 (gf::GfDataEvent::isWatchedEventFlag, 0x71002b14b8).
 #line 118
   bool unknown005(unsigned int index) const {
     MM_ASSERT(index < Size);
-    return (mBits[wordIndex(index)] & bit(index)) != 0;
+    unsigned int word = wordIndex(index);
+    unsigned int mask = bit(index);
+    return (mBits[word] & mask) != 0;
   }
 
   // The assert line of the game (133).
