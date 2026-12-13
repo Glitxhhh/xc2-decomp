@@ -10,6 +10,10 @@ namespace grlib {
 class CGLibAcc3DTexture;
 } // namespace grlib
 
+namespace mm {
+struct Col3;
+} // namespace mm
+
 namespace ml {
 class DebDraw;
 
@@ -26,6 +30,7 @@ public:
   DrIrrVolCascade(const SGlobalInfo *globalInfo, u32 index, const char *name);
   ~DrIrrVolCascade();
   void createSector(void *buffer, u32 index);
+  void update(f32 position, const SHTerms &terms0, const SHTerms &terms1, const mm::Col3 &color, const mm::Vec3 &center, bool force, u32 buffer);
   void updateIrrVolByGlobalProbe(u32 x, u32 y, u32 z, u32 index, const SHTerms &terms, grlib::CGLibAcc3DTexture &texture);
   void drawDebugInfo(DebDraw *debDraw);
   int getSectorResourceIndex(int x, int z) const;
