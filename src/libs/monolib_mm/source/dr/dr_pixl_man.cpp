@@ -1447,6 +1447,63 @@ void DrPixlMan::debugRenderCh(const grlib::CGLibTextureBuffer &texture, int x, i
   shdList->renderQuads();
 }
 
+void DrPixlMan::debugRender3D(const grlib::CGLibTextureBuffer &texture, int x, int y, int width, int height, f32 depth, bool isFlip) {
+  DrShdMan *shdMan = m_drMan->m_drShdMan;
+  DrAPGxType::setupScreenQuads(false);
+  DrShdDataList *shdList = shdMan->m_drShdDataList;
+  DrShdDataObj *shader = shdList->getDebugShdObj(0);
+  if (isFlip) {
+    shader->setDeclarationIdx(shader->getDeclarationOfs("MUL_SAMPLE"), 3);
+  } else {
+    shader->setDeclarationIdx(shader->getDeclarationOfs("MUL_SAMPLE"), 1);
+  }
+  shader->setDeclarationIdx(shader->getDeclarationOfs("TEX_TYPE"), 4);
+  shader->setDeclarationIdx(shader->getDeclarationOfs("DEGAMMA"), 2);
+  shader->setDeclarationIdx(shader->getDeclarationOfs("OUT_ALPHA"), 2);
+  shdList->unknown002(shader);
+  grlib::CGLibUniformEtcUtility uniform(shader);
+  uniform.setUseUniformBlock("U_POST");
+  u32 gOfs = uniform.unknown001("gOfs");
+  u32 gMul = uniform.unknown001("gMul");
+  u32 gUvOfs = uniform.unknown001("gUvOfs");
+  int location = (shader->unknown38 + shader->unknown58)->getTextureLocation("s0");
+  f32 vec[4];
+  int screenWidth = m_drMan->unknown5b8->unknown28;
+  int screenHeight = m_drMan->unknown5b8->unknown2c;
+  vec[0] = static_cast<f32>(width) / static_cast<f32>(screenWidth);
+  vec[1] = static_cast<f32>(height) / static_cast<f32>(screenHeight);
+  vec[2] = 1.0f;
+  vec[3] = 1.0f;
+  uniform.setF32SetVec4(gMul, vec);
+  f32 oldX = vec[0];
+  f32 fx = static_cast<f32>(x);
+  int targetWidth = m_drMan->unknown5b8->unknown28;
+  int targetHeight = m_drMan->unknown5b8->unknown2c;
+  vec[0] = fx / static_cast<f32>(targetWidth) * 2.0f - (1.0f - oldX);
+  vec[1] = (1.0f - vec[1]) - static_cast<f32>(y) / static_cast<f32>(targetHeight) * 2.0f;
+  vec[2] = 0.0f;
+  vec[3] = 0.0f;
+  uniform.setF32SetVec4(gOfs, vec);
+  vec[0] = 1.0f;
+  vec[1] = 1.0f;
+  vec[2] = 0.0f;
+  vec[3] = 0.0f;
+  uniform.setF32SetVec4(gUvOfs, vec);
+  if (isFlip) {
+    u32 mulParm = uniform.unknown001("mulparm");
+    mm::Vec4 mulParmValue(0.0f, 0.0f, 0.0f, 1.0f);
+    uniform.setF32SetVec4(mulParm, &mulParmValue.x);
+  }
+  u32 etc = uniform.unknown001("etc");
+  mm::Vec4 etcValue(0.0f, depth, 0.0f, 0.0f);
+  uniform.setF32SetVec4(etc, &etcValue.x);
+  uniform.updateData();
+  uniform.setUniformBlock();
+  m_drMan->m_drAPCache->begin3DTexturePointSampling();
+  m_drMan->m_drAPCache->setTexture(texture, location);
+  shdList->renderQuads();
+}
+
 void DrPixlMan::debugDeferredRenderAlbedoAndFogRatio(int x, int y, int width, int height) {}
 
 DrPixlRenderTarget *DrPixlMan::getDeactivePixlObj(int type) {

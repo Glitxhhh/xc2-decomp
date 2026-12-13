@@ -103,6 +103,13 @@ public:
       unknown14 = loop;
     }
 
+    // Inferred helper: plays a motion of the given motion data; original name unknown.
+    void unknown008(const char *data, const char *motion) {
+      unknown08 = 0x10000000;
+      unknown50 = data;
+      unknown58 = motion;
+    }
+
     // Inferred helper: plays a motion of the common left/right fade motion data with loop flags; original name unknown.
     void unknown007(const char *motion, u32 loop) {
       unknown004(motion);
