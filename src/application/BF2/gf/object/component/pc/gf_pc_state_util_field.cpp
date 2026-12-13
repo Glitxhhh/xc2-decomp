@@ -934,5 +934,19 @@ void StateUtilField::setAutoRunInput(GfComPropertyPc &property) {
   property.setInputDirPow(input, property.m_propertyField.unknown70);
 }
 
+// 1.0.0: 0x710055290c. The two conditions are separate branches: with `||` in one condition GVN reloads the player id of the next entry only after the call, and the not-taken
+// branch of each entry skips one instruction more than the game's (83 instructions either way, the branch targets differ).
+void StateUtilField::sendMessageWallChilds(GfComPropertyPc &property, fw::Message &message) {
+  GfComBehaviorPc *behavior = property.unknown08->getComponent<GfComBehaviorPc>();
+  GfGamePlayerFormation *formation = GfGamePlayerFormation::get();
+  for (u32 i = 1; i < 6; i++) {
+    if (property.unknown38 == 0 && formation->unknown1a0[i].unknown10) {
+      StateUtil::sendMessageGfObj(*behavior, formation->unknown1a0[i].m_playerHandle, message);
+    } else if (property.unknown38 == formation->unknown1a0[i].unknown00) {
+      StateUtil::sendMessageGfObj(*behavior, formation->unknown1a0[i].m_playerHandle, message);
+    }
+  }
+}
+
 } // namespace pc
 } // namespace gf

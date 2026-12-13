@@ -13,9 +13,14 @@
 #include "gf/menu/gf_menu_types.h"
 #include "gf/menu/list/gf_menu_item_list.h"
 #include "gf/menu/object/gf_menu_obj_char_select.h"
+#include "gf/menu/object/gf_menu_obj_cmn_status.h"
+#include "gf/menu/object/gf_menu_obj_mainmenu2.h"
+#include "gf/menu/object/gf_menu_obj_operation_info.h"
 #include "gf/menu/object/gf_menu_obj_util.h"
 #include "gf/util/gf_equip_util.h"
 #include "gf/util/gf_item_util.h"
+#include "mm_math/mm_pnt.h"
+#include "mm_math/mm_rect.h"
 #include "mm_mtl/fixed_vector.h"
 #include "mm_mtl/fixstr.h"
 #include "mm_mtl/reference_object.h"
@@ -300,6 +305,181 @@ void GfMenuObjBlEquip::MainListener::reciveEvent(const ui::EventData &event, u32
   case GfMenuTypes::unknown003_34:
     setFadeOut(handle);
     break;
+  default:
+    ui::UIObjectListener::reciveEvent(event, handle);
+    break;
+  }
+}
+
+void GfMenuObjBlEquip::refreshSlot(ui::UIObjectAcc &acc) {
+  u32 blade = GfMenuReference::getReferenceBladeID(0);
+  u32 equipOrbMax = GfEquipUtil::getEquipOrbMax(blade);
+  ui::UIObjectAcc noSlot(acc.searchChild("TXT_no_slot"));
+  mm::mtl::FixStr<32> name;
+  if (equipOrbMax != 0) {
+    // Game 0x7100413978: the parameter shares its stack slot with the slot accessor (frame 160; a plain declaration gives a separate slot), and the handle is copied to a temporary
+    // before addContents (`ldr w8, [sp, #40]; str w8, [sp, #16]`); passed by reference to the member it is 205 instructions against the game's 207.
+    ui::UISelectObjList *list;
+    {
+      ui::UISelectObjList::CreateParam param = {getAllocator(ALLOCATOR_UNKNOWN_0)};
+      list = ui::UISelectObjList::create(param);
+    }
+    for (u32 i = 0; i < 3; i++) {
+      name.format("LAY_slot@%02d", i + 1);
+      ui::UIObjectAcc slot(acc.searchChild(name.c_str()));
+      if (i < equipOrbMax) {
+        slot.setDisp(true);
+        list->addContents(u32(slot.unknown10));
+      } else {
+        slot.setDisp(false);
+      }
+    }
+    mm::Rect<s16> rect, range;
+    acc.getLayoutRect("slot_2", rect);
+    acc.getLayoutRect("slot_1", range);
+    u32 interval = rect.x - range.x - 1;
+    mm::Pnt<s16> pos(rect.x + rect.width / 2, rect.y + rect.height / 2);
+    GfMenuObjUtil::placeObjectH(list, pos, interval);
+    mm::mtl::safeRelease(list);
+    noSlot.setDisp(false);
+  } else {
+    for (u32 i = 1; i < 4; i++) {
+      name.format("LAY_slot@%02d", i);
+      ui::UIObjectAcc slot(acc.searchChild(name.c_str()));
+      slot.setDisp(false);
+    }
+    noSlot.setDisp(true);
+  }
+}
+
+void GfMenuObjBlEquip::SlotListener::reciveEvent(const ui::EventData &event, u32 handle) {
+  ui::UIObjectAcc owner(m_menuObjBlEquip->unknown18);
+  ui::UIObjectAcc acc(handle);
+  switch (event.unknown00) {
+  case 1: {
+    setupSlot(acc, m_menuObjBlEquip->unknown28);
+    refreshSlot(acc);
+    GfMenuObjMainMenu2::setSubIndexText(10);
+    // Written out like the cursor setup of GfMenuObjCharSelect::SubMenuListener, GfMenuObjMainMenu2::ContentsListener and GfMenuObjPouch2::SlotListener (ruling 8).
+    GfMenuObjUtil::CursorParam param = GfMenuObjUtil::CursorParam();
+    param.unknown00 = ui::UIObjectAcc(handle).getParentHandle();
+    param.unknown04 = acc.searchChild("IMG_slot_cursor");
+    param.m_cursorSetting.unknown08 = "loop";
+    param.unknown1a = 0;
+    param.m_cursorSetting.unknown18 = 0;
+    param.unknown08 = "IMG_asc_icon@%02d";
+    m_menuObjBlEquip->unknown30 = GfMenuObjUtil::createCursor(param);
+    m_menuObjBlEquip->unknown30->open(0);
+    m_menuObjBlEquip->unknown30->setDisp(false);
+    setupInputSelection(handle, 0, m_menuObjBlEquip->unknown28->getSize());
+    unknown164(owner.searchChild("LAY_stockac_list"), 0x102);
+    GfMenuReference::setBladeVirtualEquipOrbSlot(0);
+    break;
+  }
+  case 6: {
+    int index = event.unknown08;
+    if (index >= 0) {
+      int previous = event.unknown0c;
+      m_menuObjBlEquip->unknown28->setIndex(index);
+      u32 selected = m_menuObjBlEquip->unknown28->getIndex(true);
+      if (m_menuObjBlEquip->unknown30->inputChange(selected)) {
+        mm::mtl::FixStr<32> name;
+        if (previous >= 0) {
+          name.format("IMG_slot_select@%02d", previous + 1);
+          ui::UIObjectAcc old(acc.searchChild(name.c_str()));
+          old.stopAnimation();
+          old.setDisp(false);
+        }
+        name.format("IMG_slot_select@%02d", index + 1);
+        ui::UIObjectAcc current(acc.searchChild(name.c_str()));
+        current.setDisp(true);
+        current.startAnimation("loop", false);
+        GfMenuReference::setBladeVirtualEquipOrbSlot(selected);
+        GfMenuItemList *equipList = m_menuObjBlEquip->unknown28;
+        bool hasOrb = equipList->getContents(equipList->getIndex(false)).unknown04 != 0;
+        GfMenuObjOperationInfo::setActionEnable(handle, 9, hasOrb);
+        refreshItemList(owner, m_menuObjBlEquip->unknown38, m_menuObjBlEquip->unknown40, selected);
+        if (previous != -1 && index != previous) {
+          GfMenuObjUtil::playSECommonCursor();
+        }
+      }
+    }
+    break;
+  }
+  case 8:
+    switch (event.unknown0c) {
+    case 1: {
+      u32 blade = GfMenuReference::getReferenceBladeID(0);
+      u32 equipOrbMax = GfEquipUtil::getEquipOrbMax(blade);
+      if (m_menuObjBlEquip->unknown28->getIndex(true) < equipOrbMax && m_menuObjBlEquip->unknown38->getSize() != 0) {
+        unknown164(handle, 0x102);
+        unknown163(owner.searchChild("LAY_stockac_list"), 0x101, 0);
+        GfMenuObjMainMenu2::closeCharChange();
+        GfMenuObjUtil::playSECommonDecide();
+      } else {
+        GfMenuObjUtil::playSECommon(2);
+      }
+      break;
+    }
+    case 2: {
+      GfMenuObjOperationInfo::remove(handle, 0, 0, 0);
+      unknown164(owner.searchChild("LAY_main"), 0x22);
+      disableInput(handle);
+      GfMenuReference::setBladeVirtualEquipOrbSlot(0);
+      GfMenuObjMainMenu2::disableCharChange();
+      GfMenuObjUtil::playSECommonCancel();
+      break;
+    }
+    case 9: {
+      u32 blade = GfMenuReference::getReferenceBladeID(0);
+      u32 slot = m_menuObjBlEquip->unknown28->getIndex(true);
+      if (GfEquipUtil::getEquipBladeOrb(blade, slot) != 0) {
+        m_menuObjBlEquip->unknown50 = 4;
+        removeItem(owner, m_menuObjBlEquip->unknown28, m_menuObjBlEquip->unknown38, m_menuObjBlEquip->unknown40, blade, slot, m_menuObjBlEquip->unknown48);
+        GfMenuObjOperationInfo::setActionEnable(handle, 9, false);
+        GfMenuObjUtil::playSE(17);
+      }
+      break;
+    }
+    case 18:
+      GfMenuObjOperationInfo::changeText(handle, 18, !GfMenuObjCmnStatus::swapBlStatus());
+      break;
+    }
+    break;
+  case 0x101:
+    GfMenuObjOperationInfo::setGuideText(29, 0);
+    GfMenuObjOperationInfo::add(handle, 0, 0, 0);
+    GfMenuObjOperationInfo::changeText(handle, 18, !GfMenuObjCmnStatus::isOpenBlStatus());
+    enableInput(handle);
+    GfMenuReference::setBladeVirtualEquipOrb(0);
+    if (GfMenuObjMainMenu2::isOpenCharMenu()) {
+      GfMenuObjMainMenu2::openCharChange(acc.unknown10, 2, false);
+    }
+    break;
+  case 0x102:
+    GfMenuObjOperationInfo::remove(handle, 0, 0, 0);
+    disableInput(handle);
+    break;
+  case 0x140: {
+    GfMenuReference::setReferenceBladeID(0, event.unknown08);
+    // The name and the accessor end before updateEquipItemList: the game's frame (272 bytes) shares their slots with its MenuItemInfo (0x7100413118); without the block the frame is 288.
+    {
+      mm::mtl::FixStr<32> name;
+      name.format("IMG_slot_select@%02d", m_menuObjBlEquip->unknown28->getIndex(true) + 1);
+      ui::UIObjectAcc select(acc.searchChild(name.c_str()));
+      select.stopAnimation();
+      select.setDisp(false);
+    }
+    updateEquipItemList(m_menuObjBlEquip->unknown28);
+    // The game reads the index after updateEquipItemList and before it loads the item lists (0x7100413170: getIndex, then `ldp x1, x2, [x8, #56]`); written in the argument the loads come first.
+    u32 selected = m_menuObjBlEquip->unknown28->getIndex(true);
+    refreshItemList(owner, m_menuObjBlEquip->unknown38, m_menuObjBlEquip->unknown40, selected);
+    refreshSlot(acc);
+    resetInputSelection(handle);
+    setupInputSelection(handle, 0, m_menuObjBlEquip->unknown28->getSize());
+    GfMenuObjCharSelect::execCharPosScale(1);
+    break;
+  }
   default:
     ui::UIObjectListener::reciveEvent(event, handle);
     break;

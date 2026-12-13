@@ -22,6 +22,7 @@ public:
     VAR_TYPE_UNKNOWN_24 = 24,
     VAR_TYPE_UNKNOWN_25 = 25,
     VAR_TYPE_UNKNOWN_26 = 26,
+    VAR_TYPE_UNKNOWN_28 = 28,
     VAR_TYPE_UNKNOWN_29 = 29,
     VAR_TYPE_UNKNOWN_30 = 30,
     VAR_TYPE_UNKNOWN_45 = 45, // Inferred role: billboard def; original name unknown.
