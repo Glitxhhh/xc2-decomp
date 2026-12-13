@@ -291,6 +291,18 @@ void GfMenuFullScreen::terminateLayer(u16 index, bool isImmediate, bool isKeep) 
   }
 }
 
+void GfMenuFullScreen::open(u32 layer, bool isFadeOut, bool isFadeIn) {
+  GfMenuFullScreen *fullScreen = get();
+  if (fullScreen->m_initialized && fullScreen->unknown10 == 0 && fullScreen->unknown0c != layer && layer - 1 < 7) {
+    fullScreen->unknown10 = layer;
+    fullScreen->unknown130 = unknown002[layer];
+    fullScreen->unknown110.bind(fullScreen, &GfMenuFullScreen::switchLayerStart);
+    fullScreen->unknownf9 = true;
+    fullScreen->unknown10a = isFadeIn;
+    fullScreen->unknown109 = isFadeOut;
+  }
+}
+
 void GfMenuFullScreen::close(bool isFadeOut, bool isFadeIn) {
   if (isDisp()) {
     GfMenuFullScreen *fullScreen = get();

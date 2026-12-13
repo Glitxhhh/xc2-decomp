@@ -213,6 +213,28 @@ mm::Pnt<int> WinView::getClientPos(bool isBack) const {
   return mm::Pnt<int>(info->unknown18.x + x, info->unknown18.y + y);
 }
 
+// Matched at 67 instructions. getClientAbsPos is written out here (getFrameAbsPos stays a call). Reading offset.y into a local first gives the phi of the y offset
+// before the x one: the game zeroes the two offsets y first (mov w9 then mov w8) while the sums stay x first; without the local the zero moves come out x first
+// (measured: movs and the load order of the frame position cannot both be had with the sums written y first or x first).
+mm::Rect<int> WinView::getClientAbsRect(bool isBack) const {
+  mm::Pnt<int> position;
+  if (unknown3b8 & 1) {
+    const mm::Pnt<int> &offset = unknown1b8.m_front->unknown18;
+    position = mm::Pnt<int>(offset.x, offset.y);
+  } else {
+    const RENDER_INFO *info = isBack ? unknown1b8.m_back : unknown1b8.m_front;
+    mm::Pnt<int> framePos = getFrameAbsPos(isBack);
+    mm::Pnt<int> offset = info->m_winViewFrame.getFrame2ViewOffset();
+    int offsetY = offset.y;
+    int x = framePos.x + offset.x;
+    int y = framePos.y + offsetY;
+    position.x = info->unknown18.x + x;
+    position.y = info->unknown18.y + y;
+  }
+  mm::Pnt<int> size = getClientSize(isBack);
+  return mm::Rect<int>(position, size);
+}
+
 mm::Pnt<int> WinView::getClientSize(bool isBack) const {
   if (unknown3b8 & 1) {
     return mm::Pnt<int>(DevGraph::getRootWidth(), DevGraph::getRootHeight());

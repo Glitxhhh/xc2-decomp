@@ -469,7 +469,8 @@ public:
   u32 unknownf78;  // Inferred role: SSR debug scale shift; original member name unknown.
   u8 _0f7c[0x0f88 - 0x0f7c];
   f32 unknownf88; // Inferred role: fourth value of gViewYVec in DrShdLgtGlobalIBL::renderByLinkList (0x7100897000); original member name unknown.
-  u8 _0f8c[0x0f94 - 0x0f8c];
+  f32 unknownf8c; // Inferred role: duration of the ssr fade in seconds, zero disables it; original member name unknown.
+  u8 _0f90[0x0f94 - 0x0f90];
   f32 unknownf94; // Inferred role: tssao prev blur strength; original member name unknown.
   u8 _0f98[0x0fa0 - 0x0f98];
   // Inferred role: tssao option whose target DrPixlPostObjTSSAO::debugRender shows; original member name unknown. Evidence: byte cleared by
