@@ -399,6 +399,39 @@ mm::Pnt<int> WinView::getAbsPos(bool isBack) const {
   return mm::Pnt<int>(framePos.x + offset.x, framePos.y + offset.y);
 }
 
+// Intersects the rect with the view rect, then with every ancestor (tail call). The result is filled field by field: assigning a whole mm::Rect<int> measures 27 schedule rows
+// apart from the game (1.0.0: 0x7100767328, 121 instructions).
+void WinView::normalizeAbsRect(mm::Rect<int> &rect, bool isBack) const {
+  mm::Pnt<int> pos = getAbsPos(isBack);
+  mm::Pnt<int> size = getSize(isBack);
+  int right = rect.x + rect.width;
+  int viewRight = pos.x + size.x;
+  int maxRight = right > viewRight ? right : viewRight;
+  int minLeft = rect.x < pos.x ? rect.x : pos.x;
+  mm::Rect<int> result(0, 0, 0, 0);
+  if (maxRight - minLeft < rect.width + size.x) {
+    int bottom = rect.y + rect.height;
+    int viewBottom = pos.y + size.y;
+    int maxBottom = bottom > viewBottom ? bottom : viewBottom;
+    int minTop = rect.y < pos.y ? rect.y : pos.y;
+    if (maxBottom - minTop < rect.height + size.y) {
+      int x = rect.x > pos.x ? rect.x : pos.x;
+      int y = rect.y > pos.y ? rect.y : pos.y;
+      int clipRight = right < viewRight ? right : viewRight;
+      int clipBottom = bottom < viewBottom ? bottom : viewBottom;
+      result.x = x;
+      result.y = y;
+      result.width = clipRight - x;
+      result.height = clipBottom - y;
+    }
+  }
+  rect = result;
+  const WinView *parent = getParentView();
+  if (parent != nullptr) {
+    parent->normalizeAbsRect(rect, isBack);
+  }
+}
+
 mm::Rect<int> WinView::getAbsRect(bool isBack) const {
   mm::Pnt<int> pos = getAbsPos(isBack);
   mm::Pnt<int> size = getSize(isBack);

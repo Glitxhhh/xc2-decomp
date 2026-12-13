@@ -727,6 +727,55 @@ void GfMenuObjUtil::getIdeagramDriverFromHandle(GF_OBJ_HANDLE *handle, SDataIdea
   }
 }
 
+// Inferred role: face icon of the common blades by default icon (table at rodata 0x7100f66ed0); original name unknown.
+struct unknown060 {
+  u32 unknown00; // Inferred role: default icon; original member name unknown.
+  u32 unknown04; // Inferred role: face icon; original member name unknown.
+};
+
+static const unknown060 unknown061[4] = {{248, 266}, {250, 270}, {252, 274}, {253, 278}};
+
+int GfMenuObjUtil::getFaceIconID(const DataParamAcc &acc) {
+  int icon = acc.getIconData();
+  if (acc.getObjType() == OBJECT_TYPE_PC) {
+    if (acc.isValid() && acc.getObjType() == OBJECT_TYPE_PC && acc.getBdatId() == 1) {
+      if (GfDataUtil::getScenarioFlag() >> 2 > 1764) {
+        icon = 264;
+      } else if (GfDataUtil::getScenarioFlag() > 1029) {
+        icon = 262;
+      }
+    }
+    return icon;
+  }
+  if (acc.getObjType() == OBJECT_TYPE_BLADE) {
+    if (!GfDataBlade::isCommonBlade(acc.isValid() ? acc.getBdatId() : 0)) {
+      if (acc.isValid() && acc.getBdatId() == 1010 && GfDataUtil::getScenarioFlag() > 7024) {
+        icon = 261;
+      }
+      return icon;
+    }
+    u32 index = 0;
+    while (index < 4 && unknown061[index].unknown00 != icon) {
+      index++;
+    }
+    if (index != 4) {
+      icon = unknown061[index].unknown04;
+    }
+    u32 extra = 0;
+    while (extra < 4 && !acc.isDispInitExtraParts(extra)) {
+      extra++;
+    }
+    if (extra != 4) {
+      u32 offset = extra;
+      if (icon == 270) {
+        offset = extra + 1 > 3 ? 0 : extra + 1;
+      }
+      icon += offset;
+    }
+  }
+  return icon;
+}
+
 // Returns u16 like getBladeFaceIconID: the zeroext return of the caller keeps the call of getTopDriverIconID (u32) from being a tail call
 // (0x71004e1a6c `bl; mov w19, w0` then the shared `mov w0, w19`). The handle overload inlines the u32 one (0x71004e1990).
 u16 GfMenuObjUtil::getDriverFaceIconID(GF_OBJ_HANDLE *handle) {
@@ -922,6 +971,15 @@ bool GfMenuObjUtil::isBladeLastOne(u32 blade, const GfMenuBladeList *list) {
     }
   }
   return count < 2;
+}
+
+bool GfMenuObjUtil::isBladeReleasable(u32 blade, const GfMenuBladeList *list) {
+  if (isBladeSelectable(blade, list) && !GfDataBlade::isReleaseLock(blade) && blade != GfDataBlade::getStartCommonBlade()) {
+    if (GfDataBlade::getCreator(blade) != 1 || !isBladeLastOne(blade, nullptr)) {
+      return true;
+    }
+  }
+  return false;
 }
 
 bool GfMenuObjUtil::hasHomura(u32 driver) {
