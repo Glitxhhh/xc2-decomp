@@ -10,6 +10,8 @@ namespace mtl {
 class IAllocator;
 
 template <typename T, size_t N> class FixedVector;
+
+template <typename T, size_t N> class FixedObjectAllocator;
 } // namespace mtl
 } // namespace mm
 
@@ -184,6 +186,7 @@ private:
   static bool m_collectCallstack;
   static ALLOC_HANDLE s_hLastFree;
   static mm::mtl::FixedVector<HandleRegion, 512> _existHandle;
+  static mm::mtl::FixedObjectAllocator<Region, 512> *_region;
   static unknown001 s_ptrMap;
 };
 

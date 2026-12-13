@@ -12,6 +12,7 @@
 #include "mm_mtl/fixed_list.h"
 #include "mm_mtl/fixed_vector.h" // IWYU pragma: keep
 #include "mm_mtl/fixstr.h"
+#include "mm_mtl/internal/fixed_object_allocator.h"
 #include "mm_mtl/internal/heap_allocator.h"
 #include "mm_mtl/noncopyable.h" // IWYU pragma: keep
 #include "mtl/alloc_handle.h"
@@ -516,6 +517,27 @@ void MemManager::destroyAllocator(AllocatorType type, IMemAllocator *allocator) 
     allocator->~IMemAllocator();
     unknown003.deallocate(allocator);
   }
+}
+
+void MemManager::terminate() {
+  clear();
+  if (CallStackManager::m_buffer != nullptr) {
+    CallStackManager::m_allocator.destroy(false);
+    free(CallStackManager::m_buffer);
+    CallStackManager::m_buffer = nullptr;
+    CallStackManager::m_bufferSize = 0;
+  }
+  s_bInitialize = false;
+  _region->clear();
+  unknown003.deallocate(_region);
+  _region = nullptr;
+  // Evidence: game 0x710077f158 unrolls by 4 with a 64-bit byte offset; an index loop alone unrolls by 2 (47 insns), a pointer-only loop by 4 but with another shape.
+  unknown002 *slot = s_ptrMap.unknown00;
+  for (size_t i = 0; i < 512; i++, slot++) {
+    slot->m_region = nullptr;
+    slot->unknown08 = 0;
+  }
+  unknown003.destroy(true);
 }
 
 void AllocatorWrapper::destroy() {
