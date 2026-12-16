@@ -1045,6 +1045,30 @@ void MemManager::logMemTree(ALLOC_HANDLE handle, MemoryInfo *info, int depth) {
   }
 }
 
+MemManager::Region *MemManager::getAreaChild(Region *region, const void *pointer) {
+  auto it = region->unknownb4.begin();
+  bool more = it != region->unknownb4.end();
+  while (more) {
+    Region *child = s_ptrMap.unknown003(*it);
+    if (child != nullptr && child->getArea(pointer) != nullptr) {
+      region = child;
+      it = region->unknownb4.begin();
+      more = it != region->unknownb4.end();
+    } else {
+      // 0x71007810c0 tests the next node index against the sentinel (0), not the advanced iterator against end().
+      more = it.node()->mNext != 0;
+      ++it;
+    }
+  }
+  return region;
+}
+
+void *MemManager::reallocate(void *pointer, size_t size, bool isBack) {
+  ml::CS lock(unknown022());
+  Region *region = getArea_section(ALLOC_HANDLE(), pointer);
+  return region != nullptr ? region->reallocate(pointer, size, isBack) : nullptr;
+}
+
 size_t getMemoryChunkSize(void *pointer) {
   size_t size = 0;
   if (pointer != nullptr) {
@@ -1313,6 +1337,37 @@ bool DlAllocator::hasMemory(const void *pointer) const {
       }
     }
   }
+  return false;
+}
+
+bool DlAllocator::getMemInfo1(MemoryInfo1 *info, u32 num) const {
+  mstate m = unknown30;
+  if (m != nullptr && ok_magic(m)) {
+    ensure_initialization();
+    if (is_initialized(m)) {
+      u32 count = 0;
+      int index = 0;
+      msegmentptr s = &m->seg;
+      do {
+        mchunkptr q = align_as_chunk(s->base);
+        while (segment_holds(s, q) && q != m->top && q->head != FENCEPOST_HEAD) {
+          if (is_inuse(q) && count < num && index > 0) {
+            unknown001 *footer = unknown016(q);
+            MemoryInfo1 &entry = info[count];
+            entry.unknown00 = unknown024(chunk2mem(q));
+            entry.unknown08 = footer->unknown08;
+            entry.unknown10 = footer->m_callStackInfo != nullptr ? footer->m_callStackInfo->unknown98 : "noname";
+            entry.unknown18 = footer->m_callStackInfo != nullptr ? footer->m_callStackInfo->unknowna0 : 0;
+            count++;
+          }
+          q = next_chunk(q);
+          index++;
+        }
+        s = s->next;
+      } while (s != nullptr);
+    }
+  }
+  // Even the populated path reaches mov w0, wzr at 0x710077e844.
   return false;
 }
 
