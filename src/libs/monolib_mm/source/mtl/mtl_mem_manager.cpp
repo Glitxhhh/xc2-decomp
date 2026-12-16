@@ -10,11 +10,12 @@
 #include "mm/mm_std_base.h"
 #include "mm_mtl/algorithm.h"
 #include "mm_mtl/fixed_list.h"
-#include "mm_mtl/fixed_vector.h" // IWYU pragma: keep
+#include "mm_mtl/fixed_vector.h"
 #include "mm_mtl/fixstr.h"
 #include "mm_mtl/internal/fixed_object_allocator.h"
 #include "mm_mtl/internal/heap_allocator.h"
 #include "mm_mtl/noncopyable.h" // IWYU pragma: keep
+#include "mm_thread/mm_thread_util.h"
 #include "mtl/alloc_handle.h"
 #include "mtl/allocator_wrapper.h"
 #include "mtl/asset_allocator.h"
@@ -29,6 +30,10 @@
 #include "types.h"
 
 #include "mtl/dlmalloc.inl"
+
+// Decision 51: the shared allocate body matches the file pool (0x710072da40), not Region (0x710077f97c).
+// Remove this declaration when the Region instantiation matches. The three create overloads call that game symbol.
+template <> mtl::MemManager::Region *mm::mtl::FixedObjectAllocator<mtl::MemManager::Region, 512>::allocate();
 
 namespace mm {
 namespace mtl {
@@ -134,6 +139,9 @@ size_t AllocatorWrapper::getAllocSize(const void *pointer) const {
   return m_allocator->getAllocSize(pointer);
 }
 
+// Inferred role: numeric address used for region bounds and m_topAdr; original name unknown.
+static size_t unknown024(const void *pointer) { return reinterpret_cast<size_t>(pointer); }
+
 bool AllocatorWrapper::isArea(const void *pointer) const {
   if (m_allocator == nullptr) {
     return false;
@@ -141,7 +149,7 @@ bool AllocatorWrapper::isArea(const void *pointer) const {
   if (pointer < m_buffer) {
     return false;
   }
-  return m_capacity + reinterpret_cast<size_t>(m_buffer) > reinterpret_cast<size_t>(pointer);
+  return m_capacity + unknown024(m_buffer) > unknown024(pointer);
 }
 
 size_t AllocatorWrapper::getCapacity() const { return m_capacity; }
@@ -241,7 +249,7 @@ void MemManager::Region::initialize(IMemAllocator *allocator, void *buffer, size
   }
   m_parent = ALLOC_HANDLE();
   unknown68 = ALLOC_HANDLE();
-  m_topAdr = reinterpret_cast<u64>(buffer);
+  m_topAdr = unknown024(buffer);
   m_iMemAllocator = allocator;
   unknown08 = buffer;
   unknownb0 |= UNKNOWN001_UNKNOWN_3 | UNKNOWN001_UNKNOWN_4 | UNKNOWN001_UNKNOWN_5;
@@ -373,21 +381,6 @@ void MemManager::Region::alloc(size_t size, size_t alignment, const char *file, 
 void MemManager::Region::alloc_tail(size_t size, size_t alignment, const char *file, int line) {
   if (m_iMemAllocator != nullptr && m_iMemAllocator->allocate_tail(size, alignment, file, line) != nullptr) {
     m_allocs++;
-  }
-}
-
-void MemManager::Region::deallocate(void *pointer, size_t size, bool isBack) {
-  if (!(unknownb0 & UNKNOWN001_UNKNOWN_1) || isBack) {
-    if (pointer != nullptr && m_iMemAllocator != nullptr) {
-      m_iMemAllocator->deallocate(pointer, 0);
-      m_allocs--;
-    }
-  } else {
-    ml::CSNC lock(m_criticalSectionNC);
-    if (pointer != nullptr && m_iMemAllocator != nullptr) {
-      m_iMemAllocator->deallocate(pointer, 0);
-      m_allocs--;
-    }
   }
 }
 
@@ -554,7 +547,7 @@ MemManager::Region *MemManager::Region::getArea(const void *pointer) {
   Region *area = nullptr;
   if (m_iMemAllocator != nullptr && unknown08 <= pointer) {
     area = this;
-    if (unknown10 + reinterpret_cast<size_t>(unknown08) <= reinterpret_cast<size_t>(pointer)) {
+    if (unknown10 + unknown024(unknown08) <= unknown024(pointer)) {
       area = nullptr;
     }
   }
@@ -649,6 +642,315 @@ bool MemManager::valid_section(const ALLOC_HANDLE &handle, bool) {
     return true;
   }
   return false;
+}
+
+namespace {
+
+// Inferred role: backing range registered by create (0x710077fde0), tested by deallocate_section (0x7100781dfc); original name unknown.
+struct unknown017 {
+  const void *unknown00; // Inferred role: start of the buffer; original member name unknown.
+  size_t unknown08;      // Inferred role: buffer size; original member name unknown.
+};
+
+// The initializer at 0x710078638c clears the count at +0x120, registers the destructor at 0x710077eef8 for +0x20
+// and constructs a SpinLock at the base. The three static guards share this base at +8, +0x10 and +0x18.
+mm::mtl::FixedVector<unknown017, 16> unknown018; // Inferred role: root region ranges; original name unknown.
+mm::threading::SpinLock unknown019;              // No other use found; original name unknown.
+
+// Inferred role: region registry lock (0x7101bc7900); original name unknown.
+ml::CriticalSection &unknown020() {
+  static ml::CriticalSection section;
+  return section;
+}
+
+// Inferred role: range list lock (0x7101bc7928); original name unknown.
+ml::CriticalSection &unknown021() {
+  static ml::CriticalSection section;
+  return section;
+}
+
+// Inferred role: allocation and lookup lock (0x7101bc7950); original name unknown.
+ml::CriticalSection &unknown022() {
+  static ml::CriticalSection section;
+  return section;
+}
+
+} // namespace
+
+ALLOC_HANDLE MemManager::create(const char *name) {
+  ml::CS lock(unknown020());
+  ALLOC_HANDLE handle;
+  IMemAllocator *allocator = createAllocator(ALLOCATOR_TYPE_UNKNOWN_0);
+  if (allocator != nullptr) {
+    Region *region = _region->allocate();
+    region->initialize(allocator, nullptr, 0, name, false, false);
+    handle.unknown00 = s_ptrMap.unknown004();
+    region->unknown68 = handle;
+    s_ptrMap.unknown005(handle, region);
+    _existHandle.push_back(HandleRegion(handle, region));
+  }
+  return handle;
+}
+
+ALLOC_HANDLE MemManager::create(void *buffer, size_t size, const char *name, bool isCritical, AllocatorType type) {
+  ml::CS lock(unknown020());
+  ALLOC_HANDLE handle;
+  IMemAllocator *allocator = createAllocator(type);
+  if (allocator != nullptr) {
+    Region *region = _region->allocate();
+    region->initialize(allocator, buffer, size, name, false, isCritical);
+    region->unknownb0 |= Region::UNKNOWN001_UNKNOWN_6;
+    {
+      ml::CS rangeLock(unknown021());
+      unknown018.push_back({buffer, size});
+    }
+    handle.unknown00 = s_ptrMap.unknown004();
+    region->unknown68 = handle;
+    s_ptrMap.unknown005(handle, region);
+    _existHandle.push_back(HandleRegion(handle, region));
+  }
+  return handle;
+}
+
+ALLOC_HANDLE MemManager::create(ALLOC_HANDLE parent, size_t size, const char *name, bool isCritical, AllocatorType type, size_t alignment, const char *file, int line) {
+  ml::CS lock(unknown020());
+  ALLOC_HANDLE handle;
+  IMemAllocator *allocator = createAllocator(type);
+  if (allocator != nullptr) {
+    if (alignment < 16) {
+      alignment = 16;
+    }
+    void *buffer = allocate_section(parent, size, alignment, false, file, line);
+    if (buffer == nullptr) {
+      return ALLOC_HANDLE();
+    }
+    Region *region = _region->allocate();
+    region->initialize(allocator, buffer, size, name, true, isCritical);
+    region->unknownb0 &= ~Region::UNKNOWN001_UNKNOWN_6;
+    handle.unknown00 = s_ptrMap.unknown004();
+    region->unknown68 = handle;
+    s_ptrMap.unknown005(handle, region);
+    Region *parentRegion = s_ptrMap.unknown003(parent);
+    if (parentRegion != nullptr) {
+      parentRegion->addChild(handle);
+    }
+    region->m_parent = parent;
+    _existHandle.push_back(HandleRegion(handle, region));
+  }
+  return handle;
+}
+
+mm::mtl::IAllocator *MemManager::getAllocator(const ALLOC_HANDLE &handle) {
+  ml::CS lock(unknown020());
+  Region *region = s_ptrMap.unknown003(handle);
+  if (region != nullptr) {
+    auto it = mm::mtl::find(_existHandle.begin(), _existHandle.end(), HandleRegion(handle, region));
+    if (it != _existHandle.end()) {
+      return &it->m_memHandlebaseAllocator;
+    }
+  }
+  return nullptr;
+}
+
+bool MemManager::hasMemory(const ALLOC_HANDLE &handle, const void *pointer) {
+  ml::CS lock(unknown020());
+  Region *region = s_ptrMap.unknown003(handle);
+  return region != nullptr && region->hasMemory(pointer);
+}
+
+MemManager::Region *MemManager::getArea(const ALLOC_HANDLE &handle, const void *pointer) {
+  ml::CS lock(unknown022());
+  return getArea_section(handle, pointer);
+}
+
+bool MemManager::getDebInfo(MemoryInfo1 *info, u32 num, ALLOC_HANDLE handle) {
+  ml::CS lock(unknown022());
+  Region *region = s_ptrMap.unknown003(handle);
+  return region != nullptr && region->getMemInfo1(info, num);
+}
+
+void *MemManager::allocate(ALLOC_HANDLE handle, size_t size, size_t alignment, bool isBack, const char *name, int line) {
+  ml::CS lock(unknown022());
+  return allocate_section(handle, size, alignment, isBack, name, line);
+}
+
+void *MemManager::allocate_tail(ALLOC_HANDLE handle, size_t size, size_t alignment, bool isBack, const char *name, int line) {
+  ml::CS lock(unknown022());
+  return allocate_tail_section(handle, size, alignment, isBack, name, line);
+}
+
+// Inferred name; kept as an exception to the unknown-name rule (AGENTS.md): single-user helper whose existence only the match proves; rename if a sibling build gives a symbol.
+// deallocate_section (0x7100781d60): a range-for or iterator loop in the caller reverses the two loop increments;
+// a bool result gives tbz instead of cbz after the range lock is released at 0x7100781e40.
+static int isManagedAddress(const void *pointer) {
+  ml::CS lock(unknown021());
+  for (const unknown017 &range : unknown018) {
+    if (pointer >= range.unknown00 && unknown024(pointer) < range.unknown08 + unknown024(range.unknown00)) {
+      return 1;
+    }
+  }
+  return 0;
+}
+
+void MemManager::deallocate_section(void *pointer, size_t size, bool isBack) {
+  if (pointer == nullptr) {
+    return;
+  }
+  if (!isManagedAddress(pointer)) {
+    free(pointer);
+    return;
+  }
+  ml::CS lock(unknown022());
+  Region *region = getArea_section(ALLOC_HANDLE(), pointer);
+  if (region != nullptr) {
+    region->deallocate(pointer, size, isBack);
+    s_hLastFree = region->unknown68;
+  } else {
+    free(pointer);
+  }
+}
+
+// Defining Region::deallocate first lets clang discard the size argument in the callers of deallocate_section
+// (operator delete(void*) at 0x710077d4e0: 7 instructions instead of 8).
+void MemManager::Region::deallocate(void *pointer, size_t size, bool isBack) {
+  if (!(unknownb0 & UNKNOWN001_UNKNOWN_1) || isBack) {
+    if (pointer != nullptr && m_iMemAllocator != nullptr) {
+      m_iMemAllocator->deallocate(pointer, 0);
+      m_allocs--;
+    }
+  } else {
+    ml::CSNC lock(m_criticalSectionNC);
+    if (pointer != nullptr && m_iMemAllocator != nullptr) {
+      m_iMemAllocator->deallocate(pointer, 0);
+      m_allocs--;
+    }
+  }
+}
+
+size_t MemManager::maxAllocSize(ALLOC_HANDLE handle) {
+  ml::CS lock(unknown022());
+  Region *region = s_ptrMap.unknown003(handle);
+  return region != nullptr ? region->maxAllocSize() : 0;
+}
+
+bool MemManager::getMemoryInfo(ALLOC_HANDLE handle, MemoryInfo *info) {
+  ml::CS lock(unknown022());
+  Region *region = s_ptrMap.unknown003(handle);
+  if (region == nullptr || region->empty()) {
+    return false;
+  }
+  region->memoryInfo(info);
+  return true;
+}
+
+bool MemManager::isHandleMemory(void *pointer) {
+  ml::CS lock(unknown022());
+  Region *region = getArea_section(ALLOC_HANDLE(), pointer);
+  return region != nullptr && region->getTopAdr() == unknown024(pointer);
+}
+
+size_t MemManager::getAllocSize(void *pointer) {
+  ml::CS lock(unknown022());
+  if (pointer != nullptr) {
+    Region *region = getArea_section(ALLOC_HANDLE(), pointer);
+    if (region != nullptr) {
+      return region->getAllocSize(pointer);
+    }
+  }
+  return 0;
+}
+
+bool MemManager::empty(ALLOC_HANDLE handle) {
+  ml::CS lock(unknown022());
+  return s_ptrMap.unknown003(handle) == nullptr;
+}
+
+void MemManager::log(ALLOC_HANDLE handle, bool isDetail, MemoryInfo *info) {
+  ml::CS lock(unknown022());
+  log_section(handle, isDetail, info);
+}
+
+void MemManager::log_callSTack(ALLOC_HANDLE handle, void *callStack) {
+  if (callStack != nullptr && handle.isValid()) {
+    ml::CS lock(unknown022());
+    Region *region = s_ptrMap.unknown003(handle);
+    if (region != nullptr) {
+      region->log_callSTack(callStack);
+    }
+  }
+}
+
+bool MemManager::isExistCallStack(ALLOC_HANDLE handle) {
+  ml::CS lock(unknown022());
+  Region *region = s_ptrMap.unknown003(handle);
+  return region != nullptr && !region->empty() && region->m_iMemAllocator->getType() == ALLOCATOR_TYPE_UNKNOWN_1;
+}
+
+bool MemManager::valid(const ALLOC_HANDLE &handle, bool check) {
+  ml::CS lock(unknown022());
+  return valid_section(handle, check);
+}
+
+void MemManager::setBlockSize(const ALLOC_HANDLE &handle, size_t blockSize) {
+  ml::CS lock(unknown022());
+  Region *region = s_ptrMap.unknown003(handle);
+  if (region != nullptr && blockSize != 0) {
+    region->m_blockSize = blockSize;
+  }
+}
+
+u32 MemManager::getAllocs(const ALLOC_HANDLE &handle) {
+  ml::CS lock(unknown022());
+  Region *region = s_ptrMap.unknown003(handle);
+  if (region == nullptr) {
+    return 0;
+  }
+  MemoryInfo info;
+  region->memoryInfo(&info);
+  return info.unknown28;
+}
+
+u64 MemManager::getTopAdr(const ALLOC_HANDLE &handle) {
+  ml::CS lock(unknown022());
+  Region *region = s_ptrMap.unknown003(handle);
+  return region != nullptr ? region->getTopAdr() : 0;
+}
+
+size_t MemManager::getTotalSize(ALLOC_HANDLE handle) {
+  ml::CS lock(unknown022());
+  Region *region = s_ptrMap.unknown003(handle);
+  return region != nullptr ? region->unknown10 : 0;
+}
+
+const char *MemManager::getName(ALLOC_HANDLE handle) {
+  ml::CS lock(unknown022());
+  if (!handle.isValid()) {
+    return nullptr;
+  }
+  Region *region = s_ptrMap.unknown003(handle);
+  return region != nullptr ? region->m_name.c_str() : "";
+}
+
+// 0x7100783644 reserves one extra block; it counts the image itself only when allocated from the region being inspected.
+MEMIMAGE_HEAD *MemManager::getMemImage(ALLOC_HANDLE handle, ALLOC_HANDLE image) {
+  ml::CS lock(unknown022());
+  Region *region = s_ptrMap.unknown003(handle);
+  if (region == nullptr) {
+    return nullptr;
+  }
+  size_t allocs = getAllocs(handle);
+  if (allocs == 0) {
+    return nullptr;
+  }
+  size_t size = sizeof(MEMIMAGE_HEAD) + (allocs + 1) * sizeof(MEMIMAGE_HEAD::unknown001);
+#line 1522
+  MEMIMAGE_HEAD *head = static_cast<MEMIMAGE_HEAD *>(allocate(image, size, 16, false, __FILE__, __LINE__));
+  size_t count = handle == image ? allocs + 1 : allocs;
+  head->unknown08 = size;
+  head->unknown10 = count;
+  head->unknown00 = getTotalSize(handle);
+  region->getMemImage(head);
+  return head;
 }
 
 size_t getMemoryChunkSize(void *pointer) {
@@ -806,7 +1108,7 @@ bool CallStackManager::validMemoryRange(void *pointer) {
   if (pointer < m_buffer) {
     return false;
   }
-  return reinterpret_cast<size_t>(pointer) < m_bufferSize + reinterpret_cast<size_t>(m_buffer);
+  return unknown024(pointer) < m_bufferSize + unknown024(m_buffer);
 }
 
 void CallStackManager::remove(CallStackInfo *info) {

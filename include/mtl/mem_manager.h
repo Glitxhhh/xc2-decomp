@@ -126,7 +126,7 @@ public:
   static void logMemTree(ALLOC_HANDLE handle, MemoryInfo *info, int depth);
   static bool getMemoryInfo(ALLOC_HANDLE handle, MemoryInfo *info);
   static bool getDebInfo(MemoryInfo1 *info, u32 num, ALLOC_HANDLE handle);
-  static void getMemImage(ALLOC_HANDLE handle, ALLOC_HANDLE image);
+  static MEMIMAGE_HEAD *getMemImage(ALLOC_HANDLE handle, ALLOC_HANDLE image);
   static const char *getName(ALLOC_HANDLE handle);
   static bool isExistCallStack(ALLOC_HANDLE handle);
   static bool isCollectCallStack();
@@ -138,7 +138,7 @@ public:
   static void destroyAllocator(AllocatorType type, IMemAllocator *allocator);
 
 private:
-  // The element size comes from FixedVector<HandleRegion, 512> (0x4000 bytes of storage); the members are not decompiled yet.
+  // getAllocator (0x7100780cb4) searches 0x20-byte entries and returns the allocator at +0x10.
   struct HandleRegion {
     HandleRegion(const ALLOC_HANDLE &handle, Region *region) : m_ALLOC_HANDLE(handle), m_region(region) { m_memHandlebaseAllocator.m_ALLOC_HANDLE = handle; }
     bool operator==(const HandleRegion &other) const { return m_ALLOC_HANDLE == other.m_ALLOC_HANDLE && m_region == other.m_region; }
@@ -170,6 +170,32 @@ private:
         }
       }
       return nullptr;
+    }
+
+    // Inferred role: reserve a free key; original name unknown. All three create paths test the probe count after incrementing it.
+    u32 unknown004() {
+      u32 i = 0;
+      while (++i < unknown2000) {
+        u32 key = unknown2004 + 1;
+        if (key > unknown200c || key < unknown2008) {
+          key = unknown2008;
+        }
+        unknown2004 = key;
+        unknown002 &slot = unknown00[key % unknown2000];
+        if (slot.m_region == nullptr) {
+          slot.unknown08 = key;
+          return key;
+        }
+      }
+      return 0;
+    }
+
+    // Inferred role: bind a region to a reserved handle; original name unknown.
+    void unknown005(const ALLOC_HANDLE &handle, Region *region) {
+      if (unknown2000 != 0) {
+        u32 key = handle.unknown00 & unknown2010;
+        unknown00[key % unknown2000].m_region = region;
+      }
     }
 
     unknown002 unknown00[512];
