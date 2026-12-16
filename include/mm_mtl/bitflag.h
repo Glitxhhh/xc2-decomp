@@ -32,11 +32,7 @@ public:
 #line 168
   void set(unsigned int index, bool value) {
     MM_ASSERT(index < Size);
-    if (value) {
-      mBits[wordIndex(index)] |= bit(index);
-    } else {
-      mBits[wordIndex(index)] &= ~bit(index);
-    }
+    unknown008(wordIndex(index), bit(index), value);
   }
 
   // Inferred role: clears one bit; original name unknown. The assert line of the game (181).
@@ -57,13 +53,7 @@ public:
 #line 88
   void unknown006(unsigned int index, bool value) {
     MM_ASSERT(index < Size);
-    unsigned int word = wordIndex(index);
-    unsigned int mask = bit(index);
-    if (value) {
-      mBits[word] |= mask;
-    } else {
-      mBits[word] &= ~mask;
-    }
+    unknown008(wordIndex(index), bit(index), value);
   }
 
   // Inferred role: writes one bit when it differs from the value and tells whether it did; original name unknown.
@@ -113,6 +103,16 @@ public:
   unsigned int unknown001(unsigned int word) const { return mBits[word]; }
 
 private:
+  // Inferred role: update the selected word; original name unknown. Both writers compute the word and mask before the load
+  // (GfObjUtil::setFlag and FixedObjectAllocator<MemManager::Region, 512>::deallocate at 0x710077f574).
+  void unknown008(unsigned int word, unsigned int mask, bool value) {
+    if (value) {
+      mBits[word] |= mask;
+    } else {
+      mBits[word] &= ~mask;
+    }
+  }
+
   static const unsigned int unknown003 = (Size + 31) / 32; // Inferred role: number of 32-bit words holding the bits; original name unknown.
 
   static unsigned int wordIndex(unsigned int index) { return unknown003 > 1 ? index >> 5 : 0; }

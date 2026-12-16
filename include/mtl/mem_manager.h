@@ -21,18 +21,18 @@ class IMemAllocator;
 size_t getMemoryChunkSize(void *pointer);
 
 struct MemoryInfo {
-  MemoryInfo() : unknown00(0), unknown08(0), unknown10(0), unknown18(0), unknown20(0), unknown24(0), unknown28(0), unknown30(0), unknown38(0), unknown40(0) {}
+  MemoryInfo() : unknown00(0), unknown08(0), unknown10(0), unknown18(0), unknown20(0), unknown24(0), unknown28(0), unknown30(nullptr), unknown38(0), unknown40(0) {}
 
-  u64 unknown00; // Inferred role: total size; original member name unknown.
-  u64 unknown08; // Role and original member name unknown.
-  u64 unknown10; // Inferred role: used size; original member name unknown.
-  u64 unknown18; // Inferred role: size of the largest free chunk; original member name unknown.
-  f32 unknown20; // Inferred role: percentage of used memory; original member name unknown.
-  f32 unknown24; // Inferred role: percentage of chunks in use; original member name unknown.
-  int unknown28; // Inferred role: allocation count; original member name unknown.
-  u64 unknown30; // Inferred role: top address of the region; original member name unknown.
-  u64 unknown38; // Inferred role: allocator name; original member name unknown.
-  u64 unknown40; // Role and original member name unknown.
+  u64 unknown00;   // Inferred role: total size; original member name unknown.
+  u64 unknown08;   // Role and original member name unknown.
+  u64 unknown10;   // Inferred role: used size; original member name unknown.
+  u64 unknown18;   // Inferred role: size of the largest free chunk; original member name unknown.
+  f32 unknown20;   // Inferred role: percentage of used memory; original member name unknown.
+  f32 unknown24;   // Inferred role: percentage of chunks in use; original member name unknown.
+  int unknown28;   // Inferred role: allocation count; original member name unknown.
+  void *unknown30; // Inferred role: top address of the region; original member name unknown.
+  u64 unknown38;   // Inferred role: allocator name; original member name unknown.
+  u64 unknown40;   // Role and original member name unknown.
 };
 
 static_assert(offsetof(MemoryInfo, unknown10) == 0x10, "");
@@ -111,7 +111,7 @@ public:
   static ALLOC_HANDLE getHandle(const void *pointer);
   static ALLOC_HANDLE getParent(ALLOC_HANDLE handle);
   static bool isMemParent(ALLOC_HANDLE handle, ALLOC_HANDLE parent);
-  static u64 getTopAdr(const ALLOC_HANDLE &handle);
+  static void *getTopAdr(const ALLOC_HANDLE &handle);
   static size_t getTotalSize(ALLOC_HANDLE handle);
   static size_t getAllocSize(void *pointer);
   static u32 getAllocs(const ALLOC_HANDLE &handle);

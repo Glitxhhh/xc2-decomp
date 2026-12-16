@@ -139,7 +139,7 @@ size_t AllocatorWrapper::getAllocSize(const void *pointer) const {
   return m_allocator->getAllocSize(pointer);
 }
 
-// Inferred role: numeric address used for region bounds and m_topAdr; original name unknown.
+// Inferred role: numeric address for region bounds; original name unknown.
 static size_t unknown024(const void *pointer) { return reinterpret_cast<size_t>(pointer); }
 
 bool AllocatorWrapper::isArea(const void *pointer) const {
@@ -249,7 +249,7 @@ void MemManager::Region::initialize(IMemAllocator *allocator, void *buffer, size
   }
   m_parent = ALLOC_HANDLE();
   unknown68 = ALLOC_HANDLE();
-  m_topAdr = unknown024(buffer);
+  m_topAdr = buffer;
   m_iMemAllocator = allocator;
   unknown08 = buffer;
   unknownb0 |= UNKNOWN001_UNKNOWN_3 | UNKNOWN001_UNKNOWN_4 | UNKNOWN001_UNKNOWN_5;
@@ -445,7 +445,7 @@ void MemManager::Region::getMemImage(MEMIMAGE_HEAD *head) {
   }
 }
 
-u64 MemManager::Region::getTopAdr() const { return m_topAdr; }
+void *MemManager::Region::getTopAdr() const { return m_topAdr; }
 
 u32 MemManager::Region::getAllocs() const { return m_allocs; }
 
@@ -562,7 +562,7 @@ void MemManager::Region::destroy() {
   }
   if (unknownb0 & UNKNOWN001_UNKNOWN_0) {
     unknownb0 |= UNKNOWN001_UNKNOWN_2;
-    MemManager::deallocate_section(reinterpret_cast<void *>(m_topAdr), 0, false);
+    MemManager::deallocate_section(m_topAdr, 0, false);
   }
   if (m_iMemAllocator != nullptr) {
     MemManager::destroyAllocator(m_iMemAllocator->getType(), m_iMemAllocator);
@@ -648,6 +648,9 @@ namespace {
 
 // Inferred role: backing range registered by create (0x710077fde0), tested by deallocate_section (0x7100781dfc); original name unknown.
 struct unknown017 {
+  // Inferred role: half-open range membership; original name unknown.
+  bool unknown001(const void *pointer) const { return unknown00 <= pointer && unknown024(pointer) < unknown08 + unknown024(unknown00); }
+
   const void *unknown00; // Inferred role: start of the buffer; original member name unknown.
   size_t unknown08;      // Inferred role: buffer size; original member name unknown.
 };
@@ -676,6 +679,19 @@ ml::CriticalSection &unknown022() {
 }
 
 } // namespace
+
+void MemManager::clear() {
+  ml::CS lock(unknown020());
+  for (int i = _existHandle.size(); i > 0; --i) {
+    Region *region = _existHandle[i - 1].m_region;
+    if (region != nullptr) {
+      region->destroy();
+      _region->deallocate(region);
+    }
+  }
+  _existHandle.clear();
+  s_hLastFree = ALLOC_HANDLE();
+}
 
 ALLOC_HANDLE MemManager::create(const char *name) {
   ml::CS lock(unknown020());
@@ -740,6 +756,54 @@ ALLOC_HANDLE MemManager::create(ALLOC_HANDLE parent, size_t size, const char *na
   return handle;
 }
 
+void MemManager::erase(ALLOC_HANDLE handle) {
+  ml::CS lock(unknown020());
+  Region *region = s_ptrMap.unknown003(handle);
+  if (region == nullptr) {
+    return;
+  }
+  {
+    // Each recursive erase removes its handle from the parent's live list.
+    auto children = region->unknownb4;
+    for (const ALLOC_HANDLE &child : children) {
+      erase(child);
+    }
+  }
+  Region *parent = s_ptrMap.unknown003(region->m_parent);
+  log_section(handle, true, nullptr);
+  region->checkLeakMemory();
+  if (parent != nullptr) {
+    parent->removeChild(handle);
+  }
+  if (region->unknownb0 & Region::UNKNOWN001_UNKNOWN_6) {
+    void *pointer = region->getTopAdr();
+    ml::CS rangeLock(unknown021());
+    for (auto it = unknown018.begin(); it != unknown018.end(); ++it) {
+      if (it->unknown001(pointer)) {
+        unknown018.erase(it);
+        break;
+      }
+    }
+  }
+  auto it = mm::mtl::find(_existHandle.begin(), _existHandle.end(), HandleRegion(handle, region));
+  if (it != _existHandle.end()) {
+    _existHandle.erase(it);
+  }
+  if (s_hLastFree == handle) {
+    s_hLastFree = ALLOC_HANDLE();
+  }
+  region->destroy();
+  _region->deallocate(region);
+  if (s_ptrMap.unknown2000 != 0) {
+    u32 key = handle.unknown00 & s_ptrMap.unknown2010;
+    unknown002 &slot = s_ptrMap.unknown00[key % s_ptrMap.unknown2000];
+    if (slot.m_region != nullptr) {
+      slot.m_region = nullptr;
+      slot.unknown08 = 0;
+    }
+  }
+}
+
 mm::mtl::IAllocator *MemManager::getAllocator(const ALLOC_HANDLE &handle) {
   ml::CS lock(unknown020());
   Region *region = s_ptrMap.unknown003(handle);
@@ -785,7 +849,7 @@ void *MemManager::allocate_tail(ALLOC_HANDLE handle, size_t size, size_t alignme
 static int isManagedAddress(const void *pointer) {
   ml::CS lock(unknown021());
   for (const unknown017 &range : unknown018) {
-    if (pointer >= range.unknown00 && unknown024(pointer) < range.unknown08 + unknown024(range.unknown00)) {
+    if (range.unknown001(pointer)) {
       return 1;
     }
   }
@@ -846,7 +910,7 @@ bool MemManager::getMemoryInfo(ALLOC_HANDLE handle, MemoryInfo *info) {
 bool MemManager::isHandleMemory(void *pointer) {
   ml::CS lock(unknown022());
   Region *region = getArea_section(ALLOC_HANDLE(), pointer);
-  return region != nullptr && region->getTopAdr() == unknown024(pointer);
+  return region != nullptr && region->getTopAdr() == pointer;
 }
 
 size_t MemManager::getAllocSize(void *pointer) {
@@ -910,10 +974,10 @@ u32 MemManager::getAllocs(const ALLOC_HANDLE &handle) {
   return info.unknown28;
 }
 
-u64 MemManager::getTopAdr(const ALLOC_HANDLE &handle) {
+void *MemManager::getTopAdr(const ALLOC_HANDLE &handle) {
   ml::CS lock(unknown022());
   Region *region = s_ptrMap.unknown003(handle);
-  return region != nullptr ? region->getTopAdr() : 0;
+  return region != nullptr ? region->getTopAdr() : nullptr;
 }
 
 size_t MemManager::getTotalSize(ALLOC_HANDLE handle) {
@@ -951,6 +1015,34 @@ MEMIMAGE_HEAD *MemManager::getMemImage(ALLOC_HANDLE handle, ALLOC_HANDLE image) 
   head->unknown00 = getTotalSize(handle);
   region->getMemImage(head);
   return head;
+}
+
+// isMemParent (0x7100783760) and its two inlined copies in logMemTree branch to the size comparison on pointer equality.
+// With integer addresses clang puts the hasMemory path last instead.
+bool MemManager::isMemParent(ALLOC_HANDLE handle, ALLOC_HANDLE parent) {
+  if (getTopAdr(handle) == getTopAdr(parent)) {
+    return getTotalSize(handle) < getTotalSize(parent);
+  }
+  return hasMemory(parent, getTopAdr(handle));
+}
+
+void MemManager::logMemTree(ALLOC_HANDLE handle, MemoryInfo *info, int depth) {
+  for (auto it = _existHandle.begin(); it != _existHandle.end(); ++it) {
+    ALLOC_HANDLE current = it->m_ALLOC_HANDLE;
+    if (current == handle) {
+      MemoryInfo memory;
+      if (getMemoryInfo(current, &memory)) {
+        // The build retains the FixStr append and its length assertion (0x710078391c), but no log output.
+        mm::mtl::FixStr<64> indent;
+        for (int i = 0; i < depth; ++i) {
+          indent += "  ";
+        }
+      }
+    }
+    if (isMemParent(current, handle)) {
+      logMemTree(current, info, depth + 1);
+    }
+  }
 }
 
 size_t getMemoryChunkSize(void *pointer) {
@@ -1517,9 +1609,3 @@ void operator delete(void *pointer, mtl::ALLOC_HANDLE, const char *, size_t, int
 void operator delete[](void *pointer, mtl::ALLOC_HANDLE, const char *, size_t, int, bool) noexcept { mtl::MemManager::deallocate(pointer, 0, false); }
 
 template class mtl::AssetAllocator<1024>;
-
-typedef mm::mtl::FixedList<mtl::ALLOC_HANDLE, 128> unknown101;
-
-// Instantiated here: the game emits it after the AssetAllocator<1024> functions of this file (1.0.0: 0x71007861bc); the copy of a
-// MemManager region assigns its list of child handles.
-template void unknown101::assign<unknown101::const_iterator>(unknown101::const_iterator, unknown101::const_iterator);
