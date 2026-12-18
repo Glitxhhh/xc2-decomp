@@ -12,7 +12,9 @@ class LanguageInfo;
 
 class Device : public WorkObj, public mm::mtl::PtrSingleton<Device> {
 public:
-  struct InitParam;
+  struct InitParam {
+    int unknown00; // Inferred role: ROM mount mode (DevFileNxTh::initializeSDK, 0x7100728a68, tests the first word for 1); original member name unknown.
+  };
 
   struct SCU {
     void (*unknown00)(void *); // Inferred role: update function; original member name unknown.
