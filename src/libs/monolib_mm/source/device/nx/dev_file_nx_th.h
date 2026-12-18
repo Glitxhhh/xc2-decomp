@@ -58,6 +58,7 @@ public:
   static void getMediaPath(mm::mtl::FixStr<256> &path, const char *file);
   static void initializeAllocator(void *buffer, size_t size);
   static void flushSave();
+  static void initializeSave();
   static void finalizeSDK();
   static CriticalSection &getLocker();
   static CriticalSection &getWriteLock();

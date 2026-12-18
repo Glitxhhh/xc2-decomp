@@ -125,6 +125,26 @@ void FrameManager::login() {
   unknown138 = 0.0f;
 }
 
+void FrameManager::init() {
+  unknown18 &= PAUSE_PRESERVED_UNKNOWN_14;
+  unknown10 = 0;
+  unknown004();
+  unknown14 &= ~DISP_FLAG_UNKNOWN_2;
+}
+
+void FrameManager::end() {
+  for (u32 i = 0; i < PAUSE_TYPE_UNKNOWN_17; i++) {
+    if (unknown20[i] != reinterpret_cast<gf::GF_PAUSE_HANDLE *>(-1)) {
+      gf::GfPause::destroyHandle(unknown20[i]);
+    }
+    unknown20[i] = reinterpret_cast<gf::GF_PAUSE_HANDLE *>(-1);
+  }
+  unknown18 &= PAUSE_PRESERVED_UNKNOWN_14;
+  unknown10 = 0;
+  unknown004();
+  unknown14 &= ~DISP_FLAG_UNKNOWN_2;
+}
+
 void FrameManager::initPage() {
   m_maxFrame = unknown003;
   m_pageName = "";
@@ -329,5 +349,43 @@ void FrameManager::setSyncframe(bool isSync) { setDispFlag(DISP_FLAG_UNKNOWN_1, 
 bool FrameManager::isSyncframe() const { return (unknown14 & DISP_FLAG_UNKNOWN_1) != 0; }
 
 bool FrameManager::isWaiting() const { return (unknown10 & FLAG_UNKNOWN_9) != 0; }
+
+void FrameManager::OnEventProc(MSG_TYPE type) {
+  switch (type) {
+  case MSG_TYPE_UNKNOWN_1:
+    login();
+    break;
+  case MSG_TYPE_UNKNOWN_4:
+    init();
+    pause(PAUSE_TYPE_UNKNOWN_0, true);
+    setFlag(FLAG_UNKNOWN_9, true);
+    break;
+  case MSG_TYPE_UNKNOWN_7:
+    initPage();
+    break;
+  case MSG_TYPE_UNKNOWN_8:
+    initPage();
+    pause(PAUSE_TYPE_UNKNOWN_0, false);
+    setFlag(FLAG_UNKNOWN_9, false);
+    break;
+  case MSG_TYPE_UNKNOWN_12:
+    end();
+    break;
+  case MSG_TYPE_UNKNOWN_14:
+    update();
+    break;
+  case MSG_TYPE_UNKNOWN_16:
+    render();
+    break;
+  case MSG_TYPE_UNKNOWN_18:
+    tail();
+    break;
+  case MSG_TYPE_UNKNOWN_19:
+    tailAlways();
+    break;
+  default:
+    break;
+  }
+}
 
 } // namespace event

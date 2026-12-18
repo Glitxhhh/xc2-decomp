@@ -53,6 +53,7 @@ public:
   void renderDebugPnt();
   void renderDebugSpt();
   void updateAmb();
+  void updateDir();
   void updatePnt();
   void updateSpt();
 

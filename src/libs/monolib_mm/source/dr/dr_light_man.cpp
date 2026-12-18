@@ -364,6 +364,13 @@ void DrLightMan::releaseInstantSptLight(DrLightObjSpt *light) {
   }
 }
 
+void DrLightMan::update() {
+  updateAmb();
+  updateDir();
+  updatePnt();
+  updateSpt();
+}
+
 void DrLightMan::updateAmb() {
   int index = DrMan::s_nDblIdx;
   unknown022(unknown000, unknown040[index]);

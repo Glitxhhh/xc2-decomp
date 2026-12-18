@@ -149,15 +149,16 @@ private:
     }
   }
 
-  void clearPage() {
-    m_maxFrame = unknown003;
-    unknown1188 = -1;
+  // Inferred helper: clears the page state shared by init and end; original name unknown.
+  void unknown004() {
     m_pageName = "";
     m_pageID = 0;
     m_frame = 0.0f;
     unknown13c = 0.0f;
     unknown144 = 0.0f;
     unknown158 = 0.0f;
+    m_maxFrame = unknown003;
+    unknown1188 = -1;
     unknown168.clear();
     unknown160 = 0.0f;
   }

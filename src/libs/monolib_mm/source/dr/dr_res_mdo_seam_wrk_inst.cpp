@@ -4,6 +4,7 @@
 #include <new>
 #include <string.h>
 
+#include "dr/dr_calc_clip_man.h"
 #include "dr/dr_calc_man.h"
 #include "dr/dr_man.h"
 #include "dr/dr_mdl_man.h"
@@ -859,7 +860,7 @@ void DrResMdoSeamWrkPosInst::changeMemBaseInstPos(const u8 *data) {
     unknown001 *work = unknown40;
     const u8 *base = unknown00;
     work->unknown00 = base;
-    work->unknown08 = base + reinterpret_cast<const unknown406 *>(base + treeOffset)->unknown00;
+    work->unknown08 = reinterpret_cast<const unknown409 *>(base + reinterpret_cast<const unknown406 *>(base + treeOffset)->unknown00);
   }
 }
 
@@ -891,6 +892,156 @@ void DrResMdoSeamWrkPosInst::seachCalcTbl(u16 *vertexTbl, u16 *textureTbl, DrRes
 
 void DrResMdoSeamWrkPosInst::delCall() { unknown74 |= 2; }
 
+void DrResMdoSeamWrkPosInst::update() {
+  if (unknown74 & 2) {
+    return;
+  }
+  unknown001 *work = unknown40;
+  if (work == nullptr) {
+    return;
+  }
+  DrCalcClipMan *clipMan = DrMan::getIns()->m_drCalcMan->m_drCalcClipMan;
+  memset(work->unknown18, 0, work->unknown14);
+  if (clipMan->unknown70 == nullptr) {
+    return;
+  }
+  const unknown409 *node = work->unknown08;
+  for (int i = 0; i < work->unknown10; i++, node++) {
+    int rank = 0;
+    bool isSet = false;
+    const unknown410 *key = reinterpret_cast<const unknown410 *>(work->unknown00 + node->unknown00);
+    for (int j = 0; j < node->unknown04; j++, key++) {
+      u32 kind = key->unknown02;
+      if (rank > key->unknown04) {
+        break;
+      }
+      if (clipMan->unknown70[key->unknown00 >> 5] & (1 << (key->unknown00 & 0x1f))) {
+        rank = key->unknown04;
+        isSet = kind == 0;
+      } else {
+        isSet |= kind == 1;
+      }
+    }
+    if (isSet) {
+      work->unknown18[i >> 5] |= 1 << (i & 0x1f);
+    }
+  }
+}
+
+static void unknown303(DrResMdoSeamWrkPosInst *wrk, const MdsPosReadTreeData *tree, f32 level) {
+  if (tree->unknown26 != 0) {
+    s16 count = tree->unknown26;
+    const u16 *list = reinterpret_cast<const u16 *>(wrk->unknown00 + tree->unknown1c);
+    for (int i = 0; i < count; i++, list++) {
+      u32 index = wrk->unknown30[*list];
+      u16 slot = DrResMdoSeamWrkPosInst::s_pVertexTbl[index];
+      if (slot != 0) {
+        DrResMdoSeamWrkPosInst::s_pSeamVertex[slot - 1].unknown2a = 0;
+      } else {
+        DrResMdoSeamWrkPosInst::s_pParmRead->setStockVertex(level, index);
+      }
+    }
+  }
+}
+
+static void unknown304(DrResMdoSeamWrkPosInst *wrk, const MdsPosReadTreeData *tree, f32 level) {
+  if (tree->unknown28 != 0) {
+    s16 count = tree->unknown28;
+    const u16 *list = reinterpret_cast<const u16 *>(wrk->unknown00 + tree->unknown20);
+    for (int i = 0; i < count; i++, list++) {
+      u32 index = wrk->unknown38[*list];
+      u16 slot = DrResMdoSeamWrkPosInst::s_pTextureTbl[index];
+      if (slot != 0) {
+        DrResMdoSeamWrkPosInst::s_pSeamTexture[slot - 1].unknowna0 = 0;
+      } else {
+        DrResMdoSeamWrkPosInst::s_pParmRead->setStockTexture(level, index);
+      }
+    }
+  }
+}
+
+template <typename Recurse> static void unknown305(DrResMdoSeamWrkPosInst *wrk, const MdsPosReadTreeData *tree, Recurse recurse) {
+  int childCount = tree->unknown24;
+  if (childCount != 0) {
+    const u16 *children = reinterpret_cast<const u16 *>(wrk->unknown00 + tree->unknown0c);
+    for (int i = 0; i < childCount; i++) {
+      recurse(wrk->m_mdsPosReadTreeData + children[i]);
+    }
+  }
+}
+
+static bool unknown306(const MdsPosReadTreeData *tree, const mm::Vec3 &position, f32 scale) {
+  f32 dx = fabsf(position.x - tree->unknown00);
+  f32 dy = fabsf(position.y - tree->unknown04);
+  f32 dz = fabsf(position.z - tree->unknown08);
+  return tree->unknown10 * scale < dx || tree->unknown14 * scale < dy || tree->unknown18 * scale < dz;
+}
+
+void DrResMdoSeamWrkPosInst::chankReadTreeMdl(const MdsPosReadTreeData *tree, const mm::Vec3 &position) {
+  if (unknown306(tree, position, 1.0f)) {
+    return;
+  }
+  if (tree->unknown2a & 3) {
+    unknown303(this, tree, 0.0f);
+    unknown304(this, tree, 0.0f);
+  }
+  if (tree->unknown2a & 4) {
+    unknown74 |= 1;
+  }
+  unknown305(this, tree, [&](const MdsPosReadTreeData *child) { chankReadTreeMdl(child, position); });
+}
+
+void DrResMdoSeamWrkPosInst::chankReadTreeTextureOnly(const MdsPosReadTreeData *tree, const mm::Vec3 &position) {
+  if (unknown306(tree, position, 1.0f)) {
+    return;
+  }
+  if (tree->unknown2a & 1) {
+    unknown304(this, tree, 0.0f);
+  }
+  unknown305(this, tree, [&](const MdsPosReadTreeData *child) { chankReadTreeTextureOnly(child, position); });
+}
+
+void DrResMdoSeamWrkPosInst::chankReadTreeMdlOnly(const MdsPosReadTreeData *tree, const mm::Vec3 &position) {
+  if (unknown306(tree, position, 1.0f)) {
+    return;
+  }
+  if (tree->unknown2a & 2) {
+    unknown303(this, tree, 0.0f);
+  }
+  if (tree->unknown2a & 4) {
+    unknown74 |= 1;
+  }
+  unknown305(this, tree, [&](const MdsPosReadTreeData *child) { chankReadTreeMdlOnly(child, position); });
+}
+
+// The box test stays written out (ruling 8, measured): with unknown306 (the helper of chankReadTreeMdl, 0x710088ca50) for the box test and again with `range` for the second test, this function has
+// 112 instructions where the game has 114; the other four functions match with the helper.
+void DrResMdoSeamWrkPosInst::chankReadTreeMdlRangeOnly(const MdsPosReadTreeData *tree, const mm::Vec3 &position, f32 range) {
+  f32 dx = fabsf(position.x - tree->unknown00);
+  f32 dy = fabsf(position.y - tree->unknown04);
+  f32 dz = fabsf(position.z - tree->unknown08);
+  if (tree->unknown10 < dx || tree->unknown14 < dy || tree->unknown18 < dz) {
+    return;
+  }
+  if ((tree->unknown2a & 2) && tree->unknown10 * range >= dx && tree->unknown14 * range >= dy && tree->unknown18 * range >= dz) {
+    unknown303(this, tree, range);
+  }
+  if (tree->unknown2a & 4) {
+    unknown74 |= 1;
+  }
+  unknown305(this, tree, [&](const MdsPosReadTreeData *child) { chankReadTreeMdlRangeOnly(child, position, range); });
+}
+
+void DrResMdoSeamWrkPosInst::chankReadTreeTextureRangeOnly(const MdsPosReadTreeData *tree, const mm::Vec3 &position, f32 range) {
+  if (unknown306(tree, position, range)) {
+    return;
+  }
+  if (tree->unknown2a & 1) {
+    unknown304(this, tree, range);
+  }
+  unknown305(this, tree, [&](const MdsPosReadTreeData *child) { chankReadTreeTextureRangeOnly(child, position, range); });
+}
+
 void DrResMdoSeamWrkPosInst::changeMemEtcInstPos() {
   const u8 *data = m_drResMdoSeamMemObj->m_buffer;
   const unknown405 *header = reinterpret_cast<const unknown405 *>(data);
@@ -912,7 +1063,7 @@ void DrResMdoSeamWrkPosInst::changeMemEtcInstPos() {
     unknown001 *work = unknown40;
     const u8 *base = unknown00;
     work->unknown00 = base;
-    work->unknown08 = base + reinterpret_cast<const unknown406 *>(base + treeOffset)->unknown00;
+    work->unknown08 = reinterpret_cast<const unknown409 *>(base + reinterpret_cast<const unknown406 *>(base + treeOffset)->unknown00);
   }
 }
 

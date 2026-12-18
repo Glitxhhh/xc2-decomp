@@ -306,6 +306,7 @@ The seven `mm::mtl::Queue<T>::erase` instantiations of the `GfMenuObj...Info` cl
 - **Rule.** Kept: the function is defined `inline` under its real name so that `CharaEvaPlayer::update` inlines it, and the standalone copy stays a target (listed by `check`).
 - **Why.** The game inlines exactly this body into `update`; the standalone copy matches except one store order. A renamed helper would be less faithful.
 - **Scope.** Not a licence to hide a function that does not match with `inline`, `static`, an anonymous namespace or a renamed copy. Such a device needs its own decision (see decision 51); a function that does not match is removed from the tree instead.
+- **Status.** `setSpMotWeapon` now matches as an ordinary function: the tail of `CharaWpnAsm::execCmd`, which `stop`, the destructor and `play` inline, stores `unknown10`, `unknown18`, `unknown20` in that order. The device is no longer used there.
 
 ### 42. `DrEnvColiParameter::updateCloudParams`: loops or written out
 
