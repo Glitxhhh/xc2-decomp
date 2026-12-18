@@ -50,6 +50,16 @@ bool ShpereCollObj::detect(f32 radius, const mm::Vec3 &position, mm::Vec3 *norma
   return false;
 }
 
+bool PlaneCollObj::detect(f32 radius, const mm::Vec3 &position, mm::Vec3 *normal) const {
+  mm::Vec4 point(position, 1.0f);
+  f32 distance = point.x * unknown10.x + point.y * unknown10.y + point.z * unknown10.z + point.w * unknown10.w - radius;
+  if (distance < 0.0f) {
+    *normal = mm::Vec3(-(distance * unknown10.x), -(distance * unknown10.y), -(distance * unknown10.z));
+    return true;
+  }
+  return false;
+}
+
 CollisionObject::CollisionObject(const ResCollisionArray &collisions, anm::Pose &pose, mm::mtl::IAllocator *allocator)
     : anm::ReferenceObject(allocator), unknown18(allocator, collisions, pose), unknowna0(&pose) {
   pose.addRef();

@@ -877,3 +877,7 @@ About fifty commits of undefined functions in classes that otherwise matched. Mo
 
 - **A 68-byte `memset` does not mean a 68-byte member.** `initializeVibration` (0x7100725af4) indexes two 0x20-byte device entries at `PadData + 0x20`. Assigning `{}` to each entry lets clang fold the following zero vibration id at `+0x60` into the clear in both `Impl::Impl` and `initPad`. An explicit `memset` of the entries also pulls in the preceding style and device count, giving 76 bytes instead. Factoring both pad loops into one extra inline function produces the same mismatch.
 - **Default construction and a zero id are distinct here.** `FixedArray<PadData, 4>` (0x710073b934) matches when `PadVibrationInfo` clears the id first; using the one-argument constructor, which writes it last, changes 33 of 88 instructions. `stopVibration` still matches with the one-argument form.
+
+## DrResShdPrePass location pairs
+
+- **A two-element array reference preserves a pair without retyping the destination.** In `preshdset_ObjT_Al_Fs` and `preshdset_MotT_Al_Fs`, scalar stores for slots 0, 1 and 2 combine the last two instead of the first two. A shared `memcpy` helper taking `const s32 (&pair)[2]` gives the game's 64-bit store at `+0x08`, then a word at `+0x10`. It also matches the two `FwT_Al` variants, whose second pairs start at different indices. There is no need to access the array as `u64` or to infer a point type.

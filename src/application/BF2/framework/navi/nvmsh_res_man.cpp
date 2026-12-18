@@ -76,6 +76,19 @@ void NvmshResMan::tail() {
   unknown16ea = inverse;
 }
 
+void NvmshResMan::resourceUpdate() {
+  if ((unknown16a4 & 0x20) != 0) {
+    unknown16a4 &= ~0x20;
+  } else if ((unknown16a4 & 0x12) == 2) {
+    resourceNaviUpdate();
+  }
+}
+
+void NvmshResMan::update() {
+  resourceUpdate();
+  calcCheckPiece();
+}
+
 bool NvmshResMan::OnFileEvent(ml::EventFileTh *event) {
   if (event->type == ml::EventFileTh::TYPE_UNKNOWN_2) {
     for (int i = 0; i < 4; ++i) {

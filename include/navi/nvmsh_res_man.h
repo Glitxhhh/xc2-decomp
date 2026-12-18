@@ -27,6 +27,7 @@ public:
   void notResCall(int unknown);
   void calcCheckPiece();
   void tail();
+  void resourceUpdate();
   void resourceNaviUpdate();
   void update();
   void updateMemMove(const mm::Vec3 &position, bool unknown, const mm::Vec3 &previous, int index);
