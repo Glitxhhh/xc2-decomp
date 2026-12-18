@@ -1,23 +1,50 @@
 #include <stdlib.h>
+#include <string.h>
 #include <vector>
 
 #include "libs/movie/audio_out_renderer.h"
 #include "libs/movie/cmovie_nx.h"
 #include "libs/movie/media_clock.h"
 #include "libs/movie/movie_decoder_player.h"
-#include "libs/movie/movie_status.h"
 #include "libs/movie/video_renderer.h"
 #include "mm_mtl/allocator.h"
+#include "mtl/mem_manager.h"
+#include "nn/audio.h"
+#include "nn/movie.h"
 #include "nn/os.h"
+#include "nn/result.h"
+#include "nn/time_span.h"
 #include "types.h"
-
-namespace movie {
-class Decoder;
-} // namespace movie
 
 namespace {
 
 bool unknown001; // Inferred role: movie is paused; original name unknown.
+bool unknown002; // Inferred role: home menu entered; original name unknown.
+
+// Inferred role: releases a block of the movie allocator, reached through the ICMovie instance; original name unknown.
+void unknown003(void *pointer) {
+  CMovieNX::CMovie *movie = static_cast<CMovieNX::CMovie *>(ICMovie::get());
+  if (movie != nullptr) {
+    movie->unknown20->deallocate(pointer);
+  }
+}
+
+// Inferred role: takes a block from the movie allocator, null without an ICMovie instance; original name unknown.
+void *unknown004(size_t size) {
+  CMovieNX::CMovie *movie = static_cast<CMovieNX::CMovie *>(ICMovie::get());
+  if (movie == nullptr) {
+    return nullptr;
+  }
+  return movie->unknown20->allocate(size, 0x1000);
+}
+
+// Inferred role: releases a block of the movie allocator and clears the pointer to it; original name unknown.
+void unknown005(void *&pointer) {
+  if (pointer != nullptr) {
+    unknown003(pointer);
+    pointer = nullptr;
+  }
+}
 
 } // namespace
 
@@ -32,6 +59,21 @@ u8 *CMovie::randfill(u8 *buffer, size_t size) {
   }
   return p;
 }
+
+void CMovie::initialize(mm::mtl::IAllocator *allocator) {
+  unknown08 = nullptr;
+  unknown18 = 0x151800;
+  unknown20 = allocator;
+  unknown10 = allocator->allocate(unknown18, 0x1000);
+  u8 *end = randfill(static_cast<u8 *>(unknown10), 0xe1000);
+  *static_cast<u32 *>(unknown10) = 0xdeadbeef;
+  memset(end, 0x80, 0x70800);
+  nn::os::FlushDataCache(unknown10, unknown18);
+  unknown001 = false;
+  unknown002 = false;
+}
+
+void CMovie::doHomeMenu(bool isEnter) { unknown002 = isEnter; }
 
 void CMovie::finalize() {
   if (unknown10 != nullptr) {
@@ -85,6 +127,8 @@ MediaClock::MediaClock() {
   unknown30 = 0x7fffffffffffffff;
   unknown38 = -1;
 }
+
+MediaClock::~MediaClock() { nn::os::FinalizeMutex(&unknown00); }
 
 movie::Status MediaClock::SetMediaStartTime(s64 mediaStartTimeUs) {
   nn::os::LockMutex(&unknown00);
@@ -165,7 +209,228 @@ movie::Status VideoRenderer::Start(int unknown01, int unknown02) {
   return movie::Status_Success;
 }
 
+VideoRenderer::~VideoRenderer() {
+  if (unknown28 != nullptr) {
+    unknown003(unknown28);
+  }
+}
+
+movie::Status VideoRenderer::Initialize(char *buffer, u64 length, MediaClock *clock) {
+  unknown258 = buffer;
+  unknown250 = length;
+  unknown08 = false;
+  m_doneProcessing = false;
+  unknown10 = 0;
+  unknown0a = false;
+  unknown270 = clock;
+  unknown288 = 0;
+  unknown28c = true;
+  nn::os::InitializeMutex(&unknown230, false, 0);
+  unknown28 = unknown004(unknown20);
+  nn::Result result = nn::os::CreateThread(&unknown30, VideoRendererThreadFunction, this, unknown28, unknown20, 15);
+  unknown0a = true;
+  if (!result.IsSuccess()) {
+    return movie::Status_UNKNOWN_4096;
+  }
+  nn::os::SetThreadName(&unknown30, "thVideoRenderer");
+  return movie::Status_Success;
+}
+
+movie::Status VideoRenderer::Finalize() {
+  if (unknown28 != nullptr) {
+    unknown003(unknown28);
+    unknown28 = nullptr;
+  }
+  nn::os::FinalizeMutex(&unknown230);
+  return movie::Status_Success;
+}
+
+void VideoRenderer::Stop() {
+  nn::os::LockMutex(&unknown230);
+  int count = static_cast<int>(unknown210.size());
+  for (int i = 0; i < count; i++) {
+    unknown00->unknown014(unknown210.front().unknown00);
+    unknown210.erase(unknown210.begin());
+  }
+  nn::os::UnlockMutex(&unknown230);
+}
+
+movie::Status VideoRenderer::Render() {
+  movie::Buffer buffer;
+  nn::os::LockMutex(&unknown230);
+  if (static_cast<int>(unknown210.size()) > 0) {
+    VideoData *data = &unknown210.front();
+    int flags = data->unknown10;
+    int index = data->unknown00;
+    bool dropped = AVSync(data->unknown08);
+    if (flags == 4) {
+      unknown269 = true;
+    }
+    if (dropped) {
+      unknown00->unknown014(index);
+      unknown210.erase(unknown210.begin());
+    } else {
+      if (!unknown268) {
+        buffer.SetDataAndCapacity(unknown258, unknown250);
+        buffer.SetRange(0, static_cast<int>(unknown250));
+        unknown00->unknown012(data->unknown00, &buffer);
+        unknown00->unknown014(data->unknown00);
+        unknown210.erase(unknown210.begin());
+        unknown268 = true;
+      }
+      if (data->unknown10 == 4) {
+        unknown269 = true;
+      }
+    }
+    nn::os::UnlockMutex(&unknown230);
+    return movie::Status_Success;
+  }
+  nn::os::UnlockMutex(&unknown230);
+  return movie::Status_Success;
+}
+
+void VideoRendererThreadFunction(void *argument) {
+  VideoRenderer *renderer = static_cast<VideoRenderer *>(argument);
+  while (!renderer->DoneProcessing()) {
+    if (!renderer->unknown268 || (unknown001 == false && !unknown002)) {
+      renderer->Render();
+    }
+    nn::os::SleepThread(nn::TimeSpan::FromMicroSeconds(renderer->GetVideoPostDelayUs()));
+  }
+}
+
 bool VideoRenderer::DoneProcessing() { return m_doneProcessing; }
+
+AudioOutRenderer::AudioOutRenderer() {
+  unknown398 = 0x20000;
+  unknown418.unknown00 = 0x10;
+  unknown418.unknown04 = 0x2000;
+  unknown488 = 0x8000;
+  unknown390 = nullptr;
+  unknown30 = 0x20000;
+  unknown38 = nullptr;
+  unknown4b0 = false;
+  unknown428 = 0;
+  unknown420 = 0x1000;
+  unknown424 = false;
+}
+
+AudioOutRenderer::~AudioOutRenderer() {}
+
+void AudioOutRendererThreadFunction(void *argument) {
+  AudioOutRenderer *renderer = static_cast<AudioOutRenderer *>(argument);
+  while (!renderer->ExitThread()) {
+    if (renderer->IsAudioOutStarted() && unknown001 == false && !unknown002) {
+      renderer->Render();
+    }
+    nn::os::SleepThread(nn::TimeSpan::FromMilliSeconds(renderer->GetRendererSleepTimeMs()));
+  }
+}
+movie::Status AudioOutRenderer::Open(movie::Decoder *decoder, u32 unknown01, int unknown02, bool unknown03) {
+  const unknown001 format = {48000, 2};
+  unknown10 = format;
+  unknown18 = unknown01;
+  unknown1c = unknown02;
+  unknown00 = decoder;
+  unknown20 = 4;
+  nn::audio::AudioOutParameter parameter;
+  nn::audio::InitializeAudioOutParameter(&parameter);
+  parameter.sampleRate = unknown10.unknown00;
+  unknown424 = unknown03;
+  nn::Result result = nn::audio::OpenDefaultAudioOut(&unknown200, parameter);
+  movie::Status status;
+  if (!result.IsSuccess()) {
+    status = movie::Status_UNKNOWN_4096;
+  } else {
+    nn::audio::GetAudioOutChannelCount(&unknown200);
+    status = movie::Status_Success;
+  }
+  unknown368 = nn::audio::GetAudioOutSampleFormat(&unknown200);
+  unknown370 = nn::audio::GetSampleByteSize(unknown368);
+  unknown0c = true;
+  return status;
+}
+
+movie::Status AudioOutRenderer::Start() {
+  unknown4c8 = -1;
+  unknown4b8->SetMediaStartTime(-1);
+  nn::audio::GetAudioOutChannelCount(&unknown200);
+  nn::audio::GetAudioOutSampleRate(&unknown200);
+  nn::audio::GetAudioOutSampleFormat(&unknown200);
+  for (int i = 0; i < 3; i++) {
+    unknown378[i] = unknown004(unknown488);
+    memset(unknown378[i], 0, 0x400);
+    nn::audio::SetAudioOutBufferInfo(&unknown3a0[i], unknown378[i], unknown488, 0x400);
+    nn::audio::AppendAudioOutBuffer(&unknown200, &unknown3a0[i]);
+  }
+  nn::Result result = nn::audio::StartAudioOut(&unknown200);
+  movie::Status status;
+  if (!result.IsSuccess()) {
+    status = movie::Status_UNKNOWN_4096;
+  } else {
+    status = movie::Status_Success;
+    m_audioOutStarted = true;
+  }
+  nn::os::StartThread(&unknown40);
+  unknown08 = true;
+  return status;
+}
+
+movie::Status AudioOutRenderer::Finalize() {
+  nn::os::FinalizeMutex(&unknown490);
+  if (unknown38 != nullptr) {
+    unknown003(unknown38);
+  }
+  unknown005(unknown378[0]);
+  unknown005(unknown378[1]);
+  unknown005(unknown378[2]);
+  unknown005(unknown390);
+  if (unknown478 != nullptr) {
+    delete unknown478;
+    unknown478 = nullptr;
+  }
+  unknown430.clear();
+  unknown448.clear();
+  unknown460.clear();
+  return movie::Status_Success;
+}
+
+void AudioOutRenderer::Stop() {
+  nn::os::LockMutex(&unknown490);
+  int count = static_cast<int>(unknown430.size());
+  for (int i = 0; i < count; i++) {
+    if (unknown00 != nullptr) {
+      audioData *data = &unknown430.front();
+      unknown00->unknown014(data->unknown00);
+    }
+    unknown430.erase(unknown430.begin());
+  }
+  nn::os::UnlockMutex(&unknown490);
+}
+
+void AudioOutRenderer::Close() {
+  m_exitThread = true;
+  if (unknown0a) {
+    if (unknown08) {
+      nn::os::WaitThread(&unknown40);
+      unknown08 = false;
+    }
+    nn::os::DestroyThread(&unknown40);
+    unknown0a = false;
+  }
+  if (unknown0c) {
+    nn::audio::StopAudioOut(&unknown200);
+    nn::audio::CloseAudioOut(&unknown200);
+    unknown0c = false;
+  }
+  nn::os::LockMutex(&unknown490);
+  int count = static_cast<int>(unknown430.size());
+  for (int i = 0; i < count; i++) {
+    unknown00->unknown014(unknown430.front().unknown00);
+    unknown430.erase(unknown430.begin());
+  }
+  nn::os::UnlockMutex(&unknown490);
+}
 
 u64 AudioOutRenderer::GetRendererSleepTimeMs() { return m_rendererSleepTimeMs; }
 
@@ -175,7 +440,7 @@ s64 AudioOutRenderer::GetPlayedOutAudioDurationUs(s64 currentTimeUs) {
     unknown4c8 = currentTimeUs;
     startTimeUs = currentTimeUs;
   }
-  s64 duration = unknown4d0 * 1000000 / unknown10;
+  s64 duration = unknown4d0 * 1000000 / unknown10.unknown00;
   if (currentTimeUs - startTimeUs <= duration) {
     duration = currentTimeUs - startTimeUs;
   }
@@ -344,3 +609,404 @@ bool MovieDecoderPlayer::StartPlayback() {
   bool videoFilled = unknownb09 && unknownb50 < unknownb58;
   return !(audioFilled || videoFilled);
 }
+
+movie::Status MovieDecoderPlayer::CreateDecoder(movie::Decoder **decoder, movie::DecoderType type, movie::DecoderOutputFormat format) {
+  if (decoder == nullptr) {
+    return movie::Status_UNKNOWN_4107;
+  }
+  *decoder = new movie::Decoder(type, format);
+  return movie::Status_Success;
+}
+
+movie::Status MovieDecoderPlayer::ConfigureDecoder(movie::Decoder *decoder, movie::DecoderEvents *events, movie::MediaData *format) {
+  if (decoder == nullptr) {
+    return movie::Status_UNKNOWN_4107;
+  }
+  movie::Status status = decoder->unknown002(events);
+  if (status != movie::Status_Success) {
+    return status;
+  }
+  return decoder->unknown001(format);
+}
+
+movie::Status MovieDecoderPlayer::StartDecoder(movie::Decoder *decoder) {
+  if (decoder == nullptr) {
+    return movie::Status_UNKNOWN_8196;
+  }
+  return decoder->unknown004();
+}
+
+movie::Status MovieDecoderPlayer::StopDecoder(movie::Decoder *decoder) {
+  if (decoder == nullptr) {
+    return movie::Status_UNKNOWN_8196;
+  }
+  return decoder->unknown005();
+}
+
+movie::Status MovieDecoderPlayer::FlushDecoder(movie::Decoder *decoder) {
+  if (decoder == nullptr) {
+    return movie::Status_UNKNOWN_8196;
+  }
+  return decoder->unknown007();
+}
+
+void MovieDecoderPlayer::DestroyDecoder(movie::Decoder *decoder) {
+  if (decoder != nullptr) {
+    delete decoder;
+  }
+}
+
+void MovieDecoderPlayer::DestroyExtractor(movie::Extractor *extractor) {
+  if (extractor != nullptr) {
+    delete extractor;
+  }
+}
+
+movie::Status MovieDecoderPlayer::CreateThreadForVideoInputReader() {
+  unknown478 = aligned_alloc(0x1000, unknown470);
+  if (unknown478 == nullptr) {
+    return movie::Status_UNKNOWN_4098;
+  }
+  unknown480 = false;
+  nn::Result result = nn::os::CreateThread(&unknown488, VideoInputReadThreadFunction, this, unknown478, unknown470, 15);
+  if (!result.IsSuccess()) {
+    return movie::Status_UNKNOWN_4109;
+  }
+  nn::os::SetThreadName(&unknown488, "VideoInputReadThread");
+  unknown481 = true;
+  return movie::Status_Success;
+}
+
+movie::Status MovieDecoderPlayer::CreateThreadForAudioInputReader() {
+  unknown648 = aligned_alloc(0x1000, unknown470);
+  if (unknown648 == nullptr) {
+    return movie::Status_UNKNOWN_4098;
+  }
+  unknown650 = false;
+  nn::Result result = nn::os::CreateThread(&unknown658, AudioInputReadThreadFunction, this, unknown648, unknown470, 15);
+  if (!result.IsSuccess()) {
+    return movie::Status_UNKNOWN_4109;
+  }
+  nn::os::SetThreadName(&unknown658, "AudioInputReadThread");
+  unknown651 = true;
+  return movie::Status_Success;
+}
+
+movie::Status MovieDecoderPlayer::CreateThreadForAudioVideoWorker() {
+  unknown818 = aligned_alloc(0x1000, unknown470);
+  if (unknown818 == nullptr) {
+    return movie::Status_UNKNOWN_4098;
+  }
+  unknown820 = false;
+  nn::Result result = nn::os::CreateThread(&unknown828, AudioVideoWorkerThreadFunction, this, unknown818, unknown470, 15);
+  if (!result.IsSuccess()) {
+    return movie::Status_UNKNOWN_4109;
+  }
+  nn::os::SetThreadName(&unknown828, "AudioVideoWorkerThread");
+  unknown821 = true;
+  return movie::Status_Success;
+}
+
+void MovieDecoderPlayer::DestroypAudioVideoRenderer() {
+  if (unknown430 != nullptr) {
+    delete unknown430;
+    unknown430 = nullptr;
+  }
+  if (unknown438 != nullptr) {
+    delete unknown438;
+    unknown438 = nullptr;
+  }
+}
+
+movie::Status MovieDecoderPlayer::CreateAudioVideoRenderer() {
+  if (unknownb08) {
+    unknown430 = new AudioOutRenderer();
+  }
+  if (unknownb09) {
+    unknown438 = new VideoRenderer();
+  }
+  return movie::Status_Success;
+}
+
+void VideoInputReadThreadFunction(void *argument) {
+  MovieDecoderPlayer *player = static_cast<MovieDecoderPlayer *>(argument);
+  size_t message;
+  for (;;) {
+    nn::os::ReceiveMessageQueue(&message, &player->unknowna68);
+    if (message == 1) {
+      player->CheckForInputBuffersAndReadVideoInputData();
+    } else if (message == 2) {
+      break;
+    }
+  }
+  player->unknown480 = true;
+}
+
+void AudioInputReadThreadFunction(void *argument) {
+  MovieDecoderPlayer *player = static_cast<MovieDecoderPlayer *>(argument);
+  size_t message;
+  for (;;) {
+    nn::os::ReceiveMessageQueue(&message, &player->unknownab8);
+    if (message == 3) {
+      player->CheckForInputBuffersAndReadAudioInputData();
+    } else if (message == 4) {
+      break;
+    }
+  }
+  player->unknown650 = true;
+}
+
+movie::Status MovieDecoderPlayer::VideoFormatChangedEvent() {
+  movie::MediaData format;
+  movie::Status status = unknown10->unknown003(&format);
+  if (status == movie::Status_Success) {
+    int width = 0;
+    int height = 0;
+    format.FindInt32("width", &width);
+    unknown444 = width;
+    format.FindInt32("height", &height);
+    unknown448 = height;
+  }
+  format.Clear();
+  return status;
+}
+
+movie::Status MovieDecoderPlayer::AudioOutputBufferAvailableEvent() {
+  int index = -1;
+  s64 presentationTimeUs = 0;
+  int flags = 0;
+  int count = 0;
+  movie::Status status = unknown08->unknown011(&index, &presentationTimeUs, &flags, &count);
+  if (status == movie::Status_Success) {
+    unknown430->OnOutputAvailable(index, presentationTimeUs, flags);
+    unknownb4c++;
+    if (flags == 4) {
+      unknownb48 = true;
+    }
+    for (int i = 0; i < count; i++) {
+      int remaining = 0;
+      status = unknown08->unknown011(&index, &presentationTimeUs, &flags, &remaining);
+      if (status == movie::Status_Success) {
+        unknownb4c++;
+        unknown430->OnOutputAvailable(index, presentationTimeUs, flags);
+      }
+      if (flags == 4) {
+        unknownb48 = true;
+      }
+    }
+  }
+  return status;
+}
+
+movie::Status MovieDecoderPlayer::VideoOutputBufferAvailableEvent() {
+  int index = -1;
+  s64 presentationTimeUs = 0;
+  int flags = 0;
+  int count = 0;
+  movie::Status status = unknown10->unknown011(&index, &presentationTimeUs, &flags, &count);
+  if (status == movie::Status_Success) {
+    unknown438->OnOutputAvailable(index, presentationTimeUs, flags);
+    unknownb50++;
+    if (flags == 4) {
+      unknownb49 = true;
+    }
+    for (int i = 0; i < count; i++) {
+      int remaining = 0;
+      status = unknown10->unknown011(&index, &presentationTimeUs, &flags, &remaining);
+      if (status == movie::Status_Success) {
+        if (flags == 4) {
+          unknownb49 = true;
+        }
+        unknown438->OnOutputAvailable(index, presentationTimeUs, flags);
+        unknownb50++;
+      }
+    }
+  }
+  return status;
+}
+
+movie::Status MovieDecoderPlayer::VideoInputBufferAvailableEvent() {
+  int index = -1;
+  int count = 0;
+  movie::Status status = unknown10->unknown008(&index, &count);
+  if (status == movie::Status_Success) {
+    AddBufferToVideoIndexList(index);
+    SignalVideoInputBufferAvailable();
+    for (int i = 0; i < count; i++) {
+      int remaining = 0;
+      status = unknown10->unknown008(&index, &remaining);
+      if (status == movie::Status_Success) {
+        AddBufferToVideoIndexList(index);
+        SignalVideoInputBufferAvailable();
+      }
+    }
+  }
+  return status;
+}
+
+movie::Status MovieDecoderPlayer::AudioInputBufferAvailableEvent() {
+  int index = -1;
+  int count = 0;
+  movie::Status status = unknown08->unknown008(&index, &count);
+  if (status == movie::Status_Success) {
+    AddBufferToAudioIndexList(index);
+    SignalAudioInputBufferAvailable();
+    for (int i = 0; i < count; i++) {
+      int remaining = 0;
+      status = unknown08->unknown008(&index, &remaining);
+      if (status == movie::Status_Success) {
+        AddBufferToAudioIndexList(index);
+        SignalAudioInputBufferAvailable();
+      }
+    }
+  }
+  return status;
+}
+
+movie::Status MovieDecoderPlayer::SendEosToDecoder() {
+  movie::Buffer buffer;
+  int size;
+  GetAudioIndexListSize(&size);
+  for (int i = 0; i < size; i++) {
+    int index;
+    RemoveBufferFromAudioIndexList(&index);
+    if (index != -1) {
+      unknown08->unknown009(index, &buffer);
+      unknown08->unknown010(index, 0, 0, 0, 4);
+    }
+  }
+  GetVideoIndexListSize(&size);
+  for (int i = 0; i < size; i++) {
+    int index;
+    RemoveBufferFromVideoIndexList(&index);
+    if (index != -1) {
+      unknown10->unknown009(index, &buffer);
+      unknown10->unknown010(index, 0, 0, 0, 4);
+    }
+  }
+  return movie::Status_Success;
+}
+
+void MovieDecoderPlayer::StopAudioVideoRenderer() {
+  if (unknown430 != nullptr) {
+    unknown430->Stop();
+    unknown430->Close();
+    unknown430->Finalize();
+  }
+  if (unknown438 == nullptr) {
+    return;
+  }
+  unknown438->Stop();
+  unknown438->Close();
+  unknown438->Finalize();
+}
+
+movie::Status MovieDecoderPlayer::Initialize(u64 coreMask) {
+  movie::SetAllocator(MultimediaAllocate, MultimediaFree, MultimediaReallocate, nullptr);
+  unknownb4a = false;
+  unknownb0c = 0;
+  unknowna58 = 0x80;
+  unknownb30 = false;
+  unknownb40 = 0;
+  unknownb38 = 0;
+  if (coreMask != 0) {
+    movie::SetCoreMask(coreMask);
+  }
+  nn::os::InitializeEvent(&unknown18, false, nn::os::EventClearMode_ManualClear);
+  nn::os::InitializeMultiWaitHolder(&unknown40, &unknown18);
+  nn::os::InitializeMultiWait(&unknown80);
+  nn::os::InitializeEvent(&unknownf0[3], false, nn::os::EventClearMode_ManualClear);
+  nn::os::InitializeEvent(&unknownf0[2], false, nn::os::EventClearMode_ManualClear);
+  nn::os::InitializeEvent(&unknownf0[0], false, nn::os::EventClearMode_ManualClear);
+  nn::os::InitializeEvent(&unknownf0[1], false, nn::os::EventClearMode_ManualClear);
+  unknownb0.unknown10 = &unknownf0[2];
+  unknownb0.unknown18 = &unknownf0[3];
+  unknownb0.unknown00 = &unknownf0[0];
+  unknownb0.unknown08 = &unknownf0[1];
+  nn::os::InitializeMultiWaitHolder(&unknown230[3], &unknownf0[3]);
+  nn::os::InitializeMultiWaitHolder(&unknown230[2], &unknownf0[2]);
+  nn::os::InitializeMultiWaitHolder(&unknown230[0], &unknownf0[0]);
+  nn::os::InitializeMultiWaitHolder(&unknown230[1], &unknownf0[1]);
+  nn::os::InitializeEvent(&unknown190[3], false, nn::os::EventClearMode_ManualClear);
+  nn::os::InitializeEvent(&unknown190[2], false, nn::os::EventClearMode_ManualClear);
+  nn::os::InitializeEvent(&unknown190[0], false, nn::os::EventClearMode_ManualClear);
+  nn::os::InitializeEvent(&unknown190[1], false, nn::os::EventClearMode_ManualClear);
+  unknownd0.unknown10 = &unknown190[2];
+  unknownd0.unknown18 = &unknown190[3];
+  unknownd0.unknown00 = &unknown190[0];
+  unknownd0.unknown08 = &unknown190[1];
+  nn::os::InitializeMultiWaitHolder(&unknown330[3], &unknown190[3]);
+  nn::os::InitializeMultiWaitHolder(&unknown330[2], &unknown190[2]);
+  nn::os::InitializeMultiWaitHolder(&unknown330[0], &unknown190[0]);
+  nn::os::InitializeMultiWaitHolder(&unknown330[1], &unknown190[1]);
+  unknowna60 = static_cast<size_t *>(unknown004(unknowna58 << 3));
+  if (unknowna60 == nullptr) {
+    return movie::Status_UNKNOWN_4098;
+  }
+  unknownab0 = static_cast<size_t *>(unknown004(unknowna58 << 3));
+  if (unknownab0 == nullptr) {
+    return movie::Status_UNKNOWN_4098;
+  }
+  nn::os::InitializeMessageQueue(&unknowna68, unknowna60, unknowna58);
+  nn::os::InitializeMessageQueue(&unknownab8, unknownab0, unknowna58);
+  movie::Status status = CreateThreadForVideoInputReader();
+  if (status == movie::Status_Success) {
+    status = CreateThreadForAudioInputReader();
+    if (status == movie::Status_Success) {
+      status = CreateThreadForAudioVideoWorker();
+    }
+  }
+  unknownb28 = new MediaClock();
+  return status;
+}
+
+void MovieDecoderPlayer::Finalize() {
+  StopAndDestroyAudioVideoWorkerThread();
+  unknown005(unknown818);
+  unknown005(unknown478);
+  unknown005(unknown648);
+  nn::os::FinalizeEvent(&unknown18);
+  nn::os::FinalizeEvent(&unknown190[3]);
+  nn::os::FinalizeEvent(&unknown190[2]);
+  nn::os::FinalizeEvent(&unknown190[0]);
+  nn::os::FinalizeEvent(&unknown190[1]);
+  nn::os::FinalizeMultiWaitHolder(&unknown330[3]);
+  nn::os::FinalizeMultiWaitHolder(&unknown330[2]);
+  nn::os::FinalizeMultiWaitHolder(&unknown330[0]);
+  nn::os::FinalizeMultiWaitHolder(&unknown330[1]);
+  nn::os::FinalizeEvent(&unknownf0[3]);
+  nn::os::FinalizeEvent(&unknownf0[2]);
+  nn::os::FinalizeEvent(&unknownf0[0]);
+  nn::os::FinalizeEvent(&unknownf0[1]);
+  nn::os::FinalizeMultiWaitHolder(&unknown230[3]);
+  nn::os::FinalizeMultiWaitHolder(&unknown230[2]);
+  nn::os::FinalizeMultiWaitHolder(&unknown230[0]);
+  nn::os::FinalizeMultiWaitHolder(&unknown230[1]);
+  nn::os::FinalizeMultiWait(&unknown80);
+  nn::os::FinalizeMutex(&unknowna38);
+  nn::os::FinalizeMutex(&unknowna18);
+  nn::os::FinalizeMessageQueue(&unknowna68);
+  if (unknowna60 != nullptr) {
+    unknown003(unknowna60);
+  }
+  nn::os::FinalizeMessageQueue(&unknownab8);
+  if (unknownab0 != nullptr) {
+    unknown003(unknownab0);
+  }
+  if (unknownb28 != nullptr) {
+    delete unknownb28;
+    unknownb28 = nullptr;
+  }
+}
+
+void *MultimediaAllocate(size_t size, size_t alignment, void *context) {
+  CMovieNX::CMovie *movie = static_cast<CMovieNX::CMovie *>(ICMovie::get());
+  if (movie == nullptr) {
+    return nullptr;
+  }
+  return movie->unknown20->allocate(size, alignment);
+}
+
+void MultimediaFree(void *pointer, void *context) { unknown003(pointer); }
+
+void *MultimediaReallocate(void *pointer, size_t size, void *context) { return mtl::MemManager::reallocate(pointer, size, false); }

@@ -32,12 +32,10 @@ int NvmshAcObjBase::getMeshNum() const { return m_meshNum; }
 
 void NvmshAcObjBase::setMoveSpd(f32 speed) { m_moveSpd = speed; }
 
-// The game resets these fields in this order.
+// Only this statement order gives both the standalone copy (0x71008e8d30) and the copies inlined in NvmshAcMan::releaseList and objectUpdate: the 0xc and 0x10 stores merge in the other orders.
 void NvmshAcObjBase::workReset() {
-  unknown0c = 0;
   unknown10 = 0x18;
   unknown28 = 0;
-  unknown5c = 0xffff;
   unknown50 = 0;
   unknown52 = 0;
   unknown54 = 0;
@@ -52,6 +50,8 @@ void NvmshAcObjBase::workReset() {
   m_meshNum = 0;
   unknown64 = 0;
   unknown65 = 0;
+  unknown5c = 0xffff;
+  unknown0c = 0;
   m_moveVec = mm::Vec3(0.0f, 0.0f, 1.0f);
 }
 

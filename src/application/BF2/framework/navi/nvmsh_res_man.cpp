@@ -3,10 +3,31 @@
 #include <string.h>
 
 #include "ml/dev_file_th.h"
+#include "mtl/mem_manager.h"
 #include "navi/nvmsh_ac_obj_base.h"
 #include "navi/nvmsh_res_mem_man.h"
 
 namespace navi {
+
+NvmshResMan::~NvmshResMan() {
+  for (s32 i = 0; i < 4; ++i) {
+    if (m_fileHandleTh[i] != nullptr) {
+      ml::DevFileTh::cancel(m_fileHandleTh[i], false);
+    }
+
+    m_fileHandleTh[i] = nullptr;
+  }
+
+  if (unknown48 != nullptr) {
+    delete unknown48;
+    unknown48 = nullptr;
+  }
+
+  if (unknown16a8 != nullptr) {
+    mtl::MemManager::deallocate(unknown16a8, 0, false);
+    unknown16a8 = nullptr;
+  }
+}
 
 // Cancels the four pending reads, releases the 26 resource data blocks and marks the resource as released.
 void NvmshResMan::releaseResource() {

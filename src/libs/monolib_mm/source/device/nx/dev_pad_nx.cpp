@@ -21,6 +21,12 @@ static CriticalSection &unknown005() {
   return sect;
 }
 
+template <typename Set, typename Button> static inline void unknown006(u32 &btn, const Set &buttons, Button button, u32 flag) {
+  if (buttons.Test(static_cast<int>(button))) {
+    btn |= flag;
+  }
+}
+
 } // namespace pad_detail
 
 inline DevPadNx::Impl::Impl() : unknown4538(0), unknown453c(0), unknown4540(-1), unknown4544(-1), unknown4548(-1), unknown454c(0), unknown4550(0) {
@@ -89,90 +95,34 @@ template <typename T> void DevPadNx::Impl::updateTpad(PadData &data, const T &st
   data.m_localARY = 0.0f;
   data.m_localConnect = true;
   using nn::hid::NpadButton;
-  if (state.mButtons.Test(static_cast<int>(NpadButton::A))) {
-    data.m_localBtn |= UNKNOWN001_UNKNOWN_2;
-  }
-  if (state.mButtons.Test(static_cast<int>(NpadButton::B))) {
-    data.m_localBtn |= UNKNOWN001_UNKNOWN_1;
-  }
-  if (state.mButtons.Test(static_cast<int>(NpadButton::X))) {
-    data.m_localBtn |= UNKNOWN001_UNKNOWN_3;
-  }
-  if (state.mButtons.Test(static_cast<int>(NpadButton::Y))) {
-    data.m_localBtn |= UNKNOWN001_UNKNOWN_0;
-  }
-  if (state.mButtons.Test(static_cast<int>(NpadButton::L))) {
-    data.m_localBtn |= UNKNOWN001_UNKNOWN_4;
-  }
-  if (state.mButtons.Test(static_cast<int>(NpadButton::R))) {
-    data.m_localBtn |= UNKNOWN001_UNKNOWN_5;
-  }
-  if (state.mButtons.Test(static_cast<int>(NpadButton::ZL))) {
-    data.m_localBtn |= UNKNOWN001_UNKNOWN_6;
-  }
-  if (state.mButtons.Test(static_cast<int>(NpadButton::ZR))) {
-    data.m_localBtn |= UNKNOWN001_UNKNOWN_7;
-  }
-  if (state.mButtons.Test(static_cast<int>(NpadButton::Right))) {
-    data.m_localBtn |= UNKNOWN001_UNKNOWN_13;
-  }
-  if (state.mButtons.Test(static_cast<int>(NpadButton::Left))) {
-    data.m_localBtn |= UNKNOWN001_UNKNOWN_15;
-  }
-  if (state.mButtons.Test(static_cast<int>(NpadButton::Up))) {
-    data.m_localBtn |= UNKNOWN001_UNKNOWN_12;
-  }
-  if (state.mButtons.Test(static_cast<int>(NpadButton::Down))) {
-    data.m_localBtn |= UNKNOWN001_UNKNOWN_14;
-  }
-  if (state.mButtons.Test(static_cast<int>(NpadButton::StickL))) {
-    data.m_localBtn |= UNKNOWN001_UNKNOWN_10;
-  }
-  if (state.mButtons.Test(static_cast<int>(NpadButton::StickR))) {
-    data.m_localBtn |= UNKNOWN001_UNKNOWN_11;
-  }
-  if (state.mButtons.Test(static_cast<int>(NpadButton::Plus))) {
-    data.m_localBtn |= UNKNOWN001_UNKNOWN_9;
-  }
-  if (state.mButtons.Test(static_cast<int>(NpadButton::Minus))) {
-    data.m_localBtn |= UNKNOWN001_UNKNOWN_8;
-  }
-  if (state.mButtons.Test(static_cast<int>(NpadButton::LeftSL))) {
-    data.m_localBtn |= UNKNOWN001_UNKNOWN_19;
-  }
-  if (state.mButtons.Test(static_cast<int>(NpadButton::LeftSR))) {
-    data.m_localBtn |= UNKNOWN001_UNKNOWN_20;
-  }
-  if (state.mButtons.Test(static_cast<int>(NpadButton::RightSL))) {
-    data.m_localBtn |= UNKNOWN001_UNKNOWN_21;
-  }
-  if (state.mButtons.Test(static_cast<int>(NpadButton::RightSR))) {
-    data.m_localBtn |= UNKNOWN001_UNKNOWN_22;
-  }
-  if (state.mButtons.Test(static_cast<int>(NpadButton::StickLRight))) {
-    data.m_localBtn |= UNKNOWN001_UNKNOWN_24;
-  }
-  if (state.mButtons.Test(static_cast<int>(NpadButton::StickLUp))) {
-    data.m_localBtn |= UNKNOWN001_UNKNOWN_23;
-  }
-  if (state.mButtons.Test(static_cast<int>(NpadButton::StickLLeft))) {
-    data.m_localBtn |= UNKNOWN001_UNKNOWN_26;
-  }
-  if (state.mButtons.Test(static_cast<int>(NpadButton::StickLDown))) {
-    data.m_localBtn |= UNKNOWN001_UNKNOWN_25;
-  }
-  if (state.mButtons.Test(static_cast<int>(NpadButton::StickRRight))) {
-    data.m_localBtn |= UNKNOWN001_UNKNOWN_28;
-  }
-  if (state.mButtons.Test(static_cast<int>(NpadButton::StickRUp))) {
-    data.m_localBtn |= UNKNOWN001_UNKNOWN_27;
-  }
-  if (state.mButtons.Test(static_cast<int>(NpadButton::StickRLeft))) {
-    data.m_localBtn |= UNKNOWN001_UNKNOWN_30;
-  }
-  if (state.mButtons.Test(static_cast<int>(NpadButton::StickRDown))) {
-    data.m_localBtn |= UNKNOWN001_UNKNOWN_29;
-  }
+  pad_detail::unknown006(data.m_localBtn, state.mButtons, NpadButton::A, UNKNOWN001_UNKNOWN_2);
+  pad_detail::unknown006(data.m_localBtn, state.mButtons, NpadButton::B, UNKNOWN001_UNKNOWN_1);
+  pad_detail::unknown006(data.m_localBtn, state.mButtons, NpadButton::X, UNKNOWN001_UNKNOWN_3);
+  pad_detail::unknown006(data.m_localBtn, state.mButtons, NpadButton::Y, UNKNOWN001_UNKNOWN_0);
+  pad_detail::unknown006(data.m_localBtn, state.mButtons, NpadButton::L, UNKNOWN001_UNKNOWN_4);
+  pad_detail::unknown006(data.m_localBtn, state.mButtons, NpadButton::R, UNKNOWN001_UNKNOWN_5);
+  pad_detail::unknown006(data.m_localBtn, state.mButtons, NpadButton::ZL, UNKNOWN001_UNKNOWN_6);
+  pad_detail::unknown006(data.m_localBtn, state.mButtons, NpadButton::ZR, UNKNOWN001_UNKNOWN_7);
+  pad_detail::unknown006(data.m_localBtn, state.mButtons, NpadButton::Right, UNKNOWN001_UNKNOWN_13);
+  pad_detail::unknown006(data.m_localBtn, state.mButtons, NpadButton::Left, UNKNOWN001_UNKNOWN_15);
+  pad_detail::unknown006(data.m_localBtn, state.mButtons, NpadButton::Up, UNKNOWN001_UNKNOWN_12);
+  pad_detail::unknown006(data.m_localBtn, state.mButtons, NpadButton::Down, UNKNOWN001_UNKNOWN_14);
+  pad_detail::unknown006(data.m_localBtn, state.mButtons, NpadButton::StickL, UNKNOWN001_UNKNOWN_10);
+  pad_detail::unknown006(data.m_localBtn, state.mButtons, NpadButton::StickR, UNKNOWN001_UNKNOWN_11);
+  pad_detail::unknown006(data.m_localBtn, state.mButtons, NpadButton::Plus, UNKNOWN001_UNKNOWN_9);
+  pad_detail::unknown006(data.m_localBtn, state.mButtons, NpadButton::Minus, UNKNOWN001_UNKNOWN_8);
+  pad_detail::unknown006(data.m_localBtn, state.mButtons, NpadButton::LeftSL, UNKNOWN001_UNKNOWN_19);
+  pad_detail::unknown006(data.m_localBtn, state.mButtons, NpadButton::LeftSR, UNKNOWN001_UNKNOWN_20);
+  pad_detail::unknown006(data.m_localBtn, state.mButtons, NpadButton::RightSL, UNKNOWN001_UNKNOWN_21);
+  pad_detail::unknown006(data.m_localBtn, state.mButtons, NpadButton::RightSR, UNKNOWN001_UNKNOWN_22);
+  pad_detail::unknown006(data.m_localBtn, state.mButtons, NpadButton::StickLRight, UNKNOWN001_UNKNOWN_24);
+  pad_detail::unknown006(data.m_localBtn, state.mButtons, NpadButton::StickLUp, UNKNOWN001_UNKNOWN_23);
+  pad_detail::unknown006(data.m_localBtn, state.mButtons, NpadButton::StickLLeft, UNKNOWN001_UNKNOWN_26);
+  pad_detail::unknown006(data.m_localBtn, state.mButtons, NpadButton::StickLDown, UNKNOWN001_UNKNOWN_25);
+  pad_detail::unknown006(data.m_localBtn, state.mButtons, NpadButton::StickRRight, UNKNOWN001_UNKNOWN_28);
+  pad_detail::unknown006(data.m_localBtn, state.mButtons, NpadButton::StickRUp, UNKNOWN001_UNKNOWN_27);
+  pad_detail::unknown006(data.m_localBtn, state.mButtons, NpadButton::StickRLeft, UNKNOWN001_UNKNOWN_30);
+  pad_detail::unknown006(data.m_localBtn, state.mButtons, NpadButton::StickRDown, UNKNOWN001_UNKNOWN_29);
   data.m_localALX = state.mAnalogStickL.mX * (1.0f / 32767.0f);
   data.m_localALY = state.mAnalogStickL.mY * (1.0f / 32767.0f);
   data.m_localARX = state.mAnalogStickR.mX * (1.0f / 32767.0f);
@@ -197,48 +147,21 @@ void DevPadNx::Impl::updateDebugPad(PadData &data) {
   nn::hid::GetDebugPadState(&state);
   data.m_localConnect = (state.mAttributes & 1) != 0;
   data.m_localStyle = 4;
-  if (state.mButtons & (1 << 0)) {
-    data.m_localBtn |= UNKNOWN001_UNKNOWN_2;
-  }
-  if (state.mButtons & (1 << 1)) {
-    data.m_localBtn |= UNKNOWN001_UNKNOWN_1;
-  }
-  if (state.mButtons & (1 << 2)) {
-    data.m_localBtn |= UNKNOWN001_UNKNOWN_3;
-  }
-  if (state.mButtons & (1 << 3)) {
-    data.m_localBtn |= UNKNOWN001_UNKNOWN_0;
-  }
-  if (state.mButtons & (1 << 4)) {
-    data.m_localBtn |= UNKNOWN001_UNKNOWN_4;
-  }
-  if (state.mButtons & (1 << 5)) {
-    data.m_localBtn |= UNKNOWN001_UNKNOWN_5;
-  }
-  if (state.mButtons & (1 << 6)) {
-    data.m_localBtn |= UNKNOWN001_UNKNOWN_6;
-  }
-  if (state.mButtons & (1 << 7)) {
-    data.m_localBtn |= UNKNOWN001_UNKNOWN_7;
-  }
-  if (state.mButtons & (1 << 12)) {
-    data.m_localBtn |= UNKNOWN001_UNKNOWN_13;
-  }
-  if (state.mButtons & (1 << 10)) {
-    data.m_localBtn |= UNKNOWN001_UNKNOWN_15;
-  }
-  if (state.mButtons & (1 << 11)) {
-    data.m_localBtn |= UNKNOWN001_UNKNOWN_12;
-  }
-  if (state.mButtons & (1 << 13)) {
-    data.m_localBtn |= UNKNOWN001_UNKNOWN_14;
-  }
-  if (state.mButtons & (1 << 8)) {
-    data.m_localBtn |= UNKNOWN001_UNKNOWN_9;
-  }
-  if (state.mButtons & (1 << 9)) {
-    data.m_localBtn |= UNKNOWN001_UNKNOWN_8;
-  }
+  using nn::hid::DebugPadButton;
+  pad_detail::unknown006(data.m_localBtn, state.mButtons, DebugPadButton::A, UNKNOWN001_UNKNOWN_2);
+  pad_detail::unknown006(data.m_localBtn, state.mButtons, DebugPadButton::B, UNKNOWN001_UNKNOWN_1);
+  pad_detail::unknown006(data.m_localBtn, state.mButtons, DebugPadButton::X, UNKNOWN001_UNKNOWN_3);
+  pad_detail::unknown006(data.m_localBtn, state.mButtons, DebugPadButton::Y, UNKNOWN001_UNKNOWN_0);
+  pad_detail::unknown006(data.m_localBtn, state.mButtons, DebugPadButton::L, UNKNOWN001_UNKNOWN_4);
+  pad_detail::unknown006(data.m_localBtn, state.mButtons, DebugPadButton::R, UNKNOWN001_UNKNOWN_5);
+  pad_detail::unknown006(data.m_localBtn, state.mButtons, DebugPadButton::ZL, UNKNOWN001_UNKNOWN_6);
+  pad_detail::unknown006(data.m_localBtn, state.mButtons, DebugPadButton::ZR, UNKNOWN001_UNKNOWN_7);
+  pad_detail::unknown006(data.m_localBtn, state.mButtons, DebugPadButton::Right, UNKNOWN001_UNKNOWN_13);
+  pad_detail::unknown006(data.m_localBtn, state.mButtons, DebugPadButton::Left, UNKNOWN001_UNKNOWN_15);
+  pad_detail::unknown006(data.m_localBtn, state.mButtons, DebugPadButton::Up, UNKNOWN001_UNKNOWN_12);
+  pad_detail::unknown006(data.m_localBtn, state.mButtons, DebugPadButton::Down, UNKNOWN001_UNKNOWN_14);
+  pad_detail::unknown006(data.m_localBtn, state.mButtons, DebugPadButton::Start, UNKNOWN001_UNKNOWN_9);
+  pad_detail::unknown006(data.m_localBtn, state.mButtons, DebugPadButton::Select, UNKNOWN001_UNKNOWN_8);
   data.m_localALX = state.mAnalogStickL.mX * (1.0f / 32767.0f);
   data.m_localALY = state.mAnalogStickL.mY * (1.0f / 32767.0f);
   data.m_localARX = state.mAnalogStickR.mX * (1.0f / 32767.0f);

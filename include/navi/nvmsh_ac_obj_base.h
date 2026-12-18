@@ -8,6 +8,7 @@
 namespace navi {
 
 class NvmshResMan;
+class NvmshResObj;
 struct _NaviTempColiResl;
 struct _NvMhWayPointTree;
 
@@ -24,9 +25,8 @@ static_assert(offsetof(_NaviStMeshId, unknown02) == 0x02, "");
 static_assert(offsetof(_NaviStMeshId, unknown03) == 0x03, "");
 static_assert(sizeof(_NaviStMeshId) == 0x04, "");
 
-// Cell of the 5x5 cache grid of _NaviCalcResTbl; checkChacheRoot only null-checks it. Its members are visible in
-// getGblConectId (0x71008ea564) and isRootToWayPoint (0x71008ed114); the original type name is unknown.
-struct unknown002;
+// Cells of the 5x5 cache grid of _NaviCalcResTbl are NvmshResObj: getGblConectId (0x71008ea564) reads the member at
+// 0x48 of the one it selects.
 
 // Header of one navigation mesh layer, reached through _NaviCalcResTbl::unknown1b8 and through
 // NvmshResMan::unknown16c8, which point to the same object: notResCall (0x71008ef780) stores that pointer into the
@@ -96,7 +96,7 @@ static_assert(sizeof(unknown006) == 0x28, "");
 // 0x150, 0x158, 0x180 and 0x188 are visible in getGblConectId (0x71008ea564) and stay opaque here.
 struct _NaviCalcResTbl {
   u8 _00[0x08];
-  const unknown002 *unknown08[25]; // Inferred role: 5x5 grid cell cache; original member name unknown.
+  const NvmshResObj *unknown08[25]; // Inferred role: 5x5 grid cell cache; original member name unknown.
   u8 _d0[0x190 - 0xd0];
   unknown006 unknown190;        // Inferred role: way point tables; original member name unknown.
   const unknown003 *unknown1b8; // Inferred role: grid header; original member name unknown.
@@ -124,6 +124,8 @@ public:
   void setMeshNum(int num) override;
   int getMeshNum() const override;
   void setMoveSpd(f32 speed) override;
+  virtual void release() = 0;
+  virtual bool update(bool &unknown, NvmshResMan *resMan, bool param3) = 0;
 
   void workReset();
   void rootReset();
@@ -224,20 +226,21 @@ static_assert(offsetof(NvmshAcObjBase, m_moveVec) == 0x150, "");
 static_assert(offsetof(NvmshAcObjBase, m_moveSpd) == 0x160, "");
 static_assert(sizeof(NvmshAcObjBase) == 0x170, "");
 
-// Both classes only override the destructor: their vtables (0x71011b7560 and 0x71011b75f0) hold the
-// NvmshAcObjBase slots after it. The class names come from the game symbols, their role is unknown.
+// The vtables of the three classes (0x71011b74d0, 0x71011b7560 and 0x71011b75f0) end with the release and update slots,
+// which NvmshAcObjBase leaves pure and the two derived classes define. The class names come from the game symbols,
+// their role is unknown.
 class NvmshAcObjBaseDef : public NvmshAcObjBase {
 public:
   ~NvmshAcObjBaseDef();
-  void release();
-  bool update(bool &unknown, NvmshResMan *resMan, bool param3);
+  void release() override;
+  bool update(bool &unknown, NvmshResMan *resMan, bool param3) override;
 };
 
 class NvmshAcObjBaseGbl : public NvmshAcObjBase {
 public:
   ~NvmshAcObjBaseGbl();
-  void release();
-  bool update(bool &unknown, NvmshResMan *resMan, bool param3);
+  void release() override;
+  bool update(bool &unknown, NvmshResMan *resMan, bool param3) override;
 };
 
 static_assert(sizeof(NvmshAcObjBaseDef) == 0x170, "");

@@ -58,6 +58,71 @@ bool NvmshUtil::getLineToLine(mm::Vec3 &result, const mm::Vec3 &begin1, const mm
   return true;
 }
 
+bool NvmshUtil::getSubLineToLine(mm::Vec3 &result, const mm::Vec3 &origin, const mm::Vec3 &direction, const mm::Vec3 &begin, const mm::Vec3 &end) {
+  f32 ex = end.x - begin.x;
+  f32 ez = end.z - begin.z;
+  f32 denom = direction.x * ez - ex * direction.z;
+  if (denom <= 1e-4f && denom >= -1e-4f) {
+    return false;
+  }
+
+  f32 bx = origin.x - begin.x;
+  f32 bz = origin.z - begin.z;
+  f32 t = (ex * bz - ez * bx) / denom;
+  if (t < 0.0f || t > 1.0f) {
+    return false;
+  }
+
+  f32 u = (direction.x * bz - direction.z * bx) / denom;
+  if (u < 0.0f || u > 1.0f) {
+    return false;
+  }
+
+  result.x = direction.x * t;
+  result.y = direction.y * t;
+  result.z = direction.z * t;
+  result += origin;
+  return true;
+}
+
+bool NvmshUtil::getSubLineToLine(const mm::Vec3 &origin, const mm::Vec3 &direction, const mm::Vec3 &begin, const mm::Vec3 &end) {
+  f32 ex = end.x - begin.x;
+  f32 ez = end.z - begin.z;
+  f32 denom = direction.x * ez - ex * direction.z;
+  if (denom <= 1e-4f && denom >= -1e-4f) {
+    return false;
+  }
+
+  f32 bx = origin.x - begin.x;
+  f32 bz = origin.z - begin.z;
+  f32 t = (ex * bz - ez * bx) / denom;
+  if (t < 0.0f || t > 1.0f) {
+    return false;
+  }
+
+  f32 u = (direction.x * bz - direction.z * bx) / denom;
+  return !(u < 0.0f) && !(u > 1.0f);
+}
+
+bool NvmshUtil::getSubLineToLine(const mm::Vec3 &origin, const mm::Vec3 &direction, const mm::Vec3 &begin, const mm::Vec3 &end, f32 minRatio, f32 maxRatio) {
+  f32 ex = end.x - begin.x;
+  f32 ez = end.z - begin.z;
+  f32 denom = direction.x * ez - ex * direction.z;
+  if (denom <= 1e-4f && denom >= -1e-4f) {
+    return false;
+  }
+
+  f32 bx = origin.x - begin.x;
+  f32 bz = origin.z - begin.z;
+  f32 t = (ex * bz - ez * bx) / denom;
+  if (t < minRatio || t > maxRatio) {
+    return false;
+  }
+
+  f32 u = (direction.x * bz - direction.z * bx) / denom;
+  return !(u < minRatio) && !(u > maxRatio);
+}
+
 NvmshUtilConect::NvmshUtilConect() { unknown09 = false; }
 
 void NvmshUtilConect::seachConectAStar(NvmshConectResult *result, bool unknown) {
