@@ -1,6 +1,7 @@
 #include "navi/nvmsh_util.h"
 
 #include "navi/nvmsh_ac_obj_base.h"
+#include "navi/nvmsh_res_man.h"
 #include "navi/nvmsh_res_obj.h"
 
 namespace navi {
@@ -203,6 +204,21 @@ bool NvmshUtilSeach::stockResult(const _NaviClcMeshId *param1, const _NaviClcMes
   return true;
 }
 
+void NvmshUtilSeach::stockGridTbl(const u32 *mask) {
+  for (int y = 0; y < 5; y++) {
+    for (int x = 0; x < 5; x++) {
+      int bit = y * 5 + x;
+      if ((mask[bit >> 5] & (1 << (bit & 0x1f))) != 0) {
+        NvmshAStarResult *result = unknown00;
+        unknown008 *cell = result->unknown40 + result->unknown48;
+        result->unknown48++;
+        cell->unknown00 = unknown20->unknown48_s16.unknown00 + x;
+        cell->unknown01 = unknown20->unknown48_s16.unknown02 + y;
+      }
+    }
+  }
+}
+
 // Ruling 8: stockEndGoalResult (0x71008f6fa0) repeats this body with the two stored ids swapped, 46 instructions each. A
 // file-local helper holding the clamp, the id store and the duplicate search gives 49 instructions (the result becomes a
 // phi of the false exits and the final compare), for both functions.
@@ -340,6 +356,45 @@ bool NvmshUtilColi::treeWayPoint(const _NvMhWayPointTree *tree) {
         }
         i++;
       } while ((int)i < (int)childCount);
+    }
+  }
+  return false;
+}
+
+void NvmshUtilColi::setupGrpInfo() {
+  if (unknown84 != 0) {
+    const _NaviCalcResTbl *resTable = m_nvmshColiResult->m_naviCalcResTbl;
+    int width = resTable->unknown1b8->unknown00->unknown00;
+    u32 cell = unknown10->unknown10->unknown08;
+    int index = (cell >> 16) * width + (cell & 0xffff);
+    u16 offset = resTable->unknown158[resTable->unknown150[index] * 2 - 1];
+    unknown30 = resTable->unknown188 + offset;
+    unknown28 = unknown10->unknown48;
+  }
+}
+
+// Ruling 8: the body of setupGrpInfo (0x71008f2a08, 22 instructions) is written out; the inlined call gives 46 instructions with the two
+// operands of the `mul` swapped (1 row), because the game's copy reads the grid header before the cell word.
+bool NvmshUtilColi::testWideAreaOldMeshPointRay(NvmshColiResult *result, const _NaviStMeshId *meshId) {
+  m_nvmshColiResult = result;
+  unknown78 = -1;
+  const NvmshResObj *object = result->m_naviCalcResTbl->unknown140;
+  if (object != nullptr) {
+    s32 cell = result->m_naviCalcResTbl->unknown1b8->unknown4c;
+    if (static_cast<s16>(cell) == meshId->unknown02 && (cell >> 16) == meshId->unknown03) {
+      unknown10 = object;
+      if (unknown84 != 0) {
+        const _NaviCalcResTbl *resTable = result->m_naviCalcResTbl;
+        const unknown003 *header = resTable->unknown1b8;
+        u32 gridCell = unknown10->unknown10->unknown08;
+        int index = header->unknown00->unknown00 * (gridCell >> 16) + (gridCell & 0xffff);
+        u16 offset = resTable->unknown158[resTable->unknown150[index] * 2 - 1];
+        unknown30 = resTable->unknown188 + offset;
+        unknown28 = unknown10->unknown48;
+      }
+      if (coliMeshPointRay(meshId->unknown00)) {
+        return true;
+      }
     }
   }
   return false;

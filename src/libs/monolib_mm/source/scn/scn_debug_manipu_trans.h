@@ -1,13 +1,11 @@
 #pragma once
 #include <stddef.h>
 
-#include "ml/scn_util.h"
 #include "scn/scn_debug_manipu_obj.h"
 #include "types.h"
 
 namespace mm {
 struct Mat44;
-template <typename T> struct Rect;
 struct Vec3;
 } // namespace mm
 
@@ -28,8 +26,6 @@ public:
   void render(DebDraw *debDraw) override;
   int getSelectedAxisArrowPick(EventView *event, const mm::Vec3 &position);
   int getSelectedAxisPlanePick(EventView *event, const mm::Vec3 &position);
-  // Inferred role: the screen line from the origin to an axis end hits the pick rectangle and the axis is not locked; original name unknown.
-  bool unknown006(const mm::Vec3 &axis, const mm::Vec3 &origin, const mm::Rect<int> &rect, int mask) const { return ScnUtil::checkLineRect(axis, origin, rect) && (unknown14 & mask) == 0; }
 
   u8 _360[0x380 - 0x360];
   u64 unknown380; // Inferred role: unknown, cleared by the constructor; original member name unknown.

@@ -111,6 +111,15 @@ bool NvmshAcObjBase::checkChacheRoot(const _NaviCalcResTbl *resTable, const mm::
   return calcChacheRoot(resTable, beginPos, endPos, beginId, endId, param6, param7, flag);
 }
 
+void NvmshAcObjBase::calcCenterMeshVec(const _NaviCalcResTbl *resTable, const _NaviTempColiResl &res) {
+  const unknown003 *header = resTable->unknown1b8;
+  int x = res.unknown30.unknown02 - header->unknown48_s16.unknown00;
+  int y = res.unknown30.unknown03 - header->unknown48_s16.unknown02;
+  mm::Vec3 center;
+  NvmshUtil::getPoliCenter(center, resTable->unknown08[y * 5 + x], res.unknown30.unknown00);
+  calcTargetVecLine(unknown110, center);
+}
+
 bool NvmshAcObjBase::checkPosRootReadInfo(const _NaviCalcResTbl *resTable) const {
   for (int i = 0; i < unknown5e; i++) {
     int x = unknown66[i].unknown00 - static_cast<s16>(resTable->unknown1b8->unknown48);

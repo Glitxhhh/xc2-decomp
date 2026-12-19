@@ -152,8 +152,8 @@ static_assert(sizeof(ResConstraint) == 0x10, "");
 // applyStickConstraints calls with the member at 0x10 of each ResStickConstraint. The 8-byte copy at 0x20 in
 // Vector<ResHingeConstraint>::push_back shows the hinge constraint holds one too.
 struct ResConeLimit {
-  f32 unknown00;  // Inferred role: limit angle in radians ("angle"); original member name unknown.
-  bool unknown04; // Inferred role: limit enabled ("use_limit"); original member name unknown.
+  f32 unknown00; // Inferred role: limit angle in radians ("angle"); original member name unknown.
+  u8 unknown04;  // Inferred role: flag word, bit 0 is limit enabled ("use_limit"); the game tests the bit with tbz where a bool gives cbz; original member name unknown.
 };
 
 static_assert(offsetof(ResConeLimit, unknown04) == 0x04, "");

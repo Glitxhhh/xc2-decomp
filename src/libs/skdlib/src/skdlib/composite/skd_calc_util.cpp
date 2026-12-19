@@ -211,6 +211,78 @@ void CalcUtil::addForceSpring(const NodeArray &nodes, const anm::Array<ResSpring
   }
 }
 
+// Inferred role: rotation about an axis, normalised here, by an angle; original name unknown. Used by limitCone (0x710097f70c) and limitHinge (0x7100980478); the
+// normalisation is written out because Vec3::unknown001, unknown002 and unknown006 each swap the operands of one component product (measured).
+static mm::Quat unknown003(mm::Vec3 axis, f32 angle) {
+  f32 length = sqrtf(axis.x * axis.x + axis.y * axis.y + axis.z * axis.z);
+  mm::Vec3 unit;
+  if (length <= 0.000001f) {
+    unit = mm::Vec3::zero;
+  } else {
+    unit.x = axis.x * (1.0f / length);
+    unit.y = axis.y * (1.0f / length);
+    unit.z = axis.z * (1.0f / length);
+  }
+  f32 sine = sinf(angle * 0.5f);
+  f32 cosine = cosf(angle * 0.5f);
+  mm::Quat rotation = {unit.x * sine, unit.y * sine, unit.z * sine, cosine};
+  return rotation;
+}
+
+void limitCone(const ResConstraint &constraint, const ResConeLimit &limit, NodeArray *nodes) {
+  if ((limit.unknown04 & 1) != 0) {
+    MM_VERIFY((*nodes->unknown00)[constraint.unknown0c]);
+    if (((*nodes->unknown00)[constraint.unknown0e].unknown24 & 1) == 0) {
+      Node &node0 = nodes->unknown10[constraint.unknown0c];
+      Node &node1 = nodes->unknown10[constraint.unknown0e];
+      mm::Vec3 direction = node1.unknown50 - node0.unknown50;
+      f32 length = sqrtf(direction.x * direction.x + direction.y * direction.y + direction.z * direction.z);
+      if (length > FLT_EPSILON) {
+        direction *= 1.0f / length;
+      }
+      f32 limitCosine = cosf(limit.unknown00);
+      mm::Vec3 rest = node1.unknown90;
+      if (direction.unknown005(rest) < limitCosine) {
+        mm::Vec3 axis;
+        axis.unknown004(rest, direction);
+        if (axis.unknown003()) {
+          axis.unknown004(rest, mm::Vec3::unitZ);
+          if (axis.unknown003()) {
+            axis.unknown004(rest, mm::Vec3::unitX);
+          }
+        }
+        axis.unknown001();
+        mm::Quat rotation = unknown003(axis, limit.unknown00);
+        node1.unknown50 = node0.unknown50 + rotation.rotate(rest) * length;
+      }
+    }
+  }
+}
+
+void limitHinge(const ResHingeConstraint &constraint, NodeArray *nodes) {
+  MM_VERIFY((*nodes->unknown00)[constraint.unknown0c]);
+  if (((*nodes->unknown00)[constraint.unknown0e].unknown24 & 1) == 0) {
+    Node &node0 = nodes->unknown10[constraint.unknown0c];
+    Node &node1 = nodes->unknown10[constraint.unknown0e];
+    mm::Vec3 axis = node1.unknown40.rotate(mm::Vec3(constraint.unknown10.x, constraint.unknown10.y, constraint.unknown10.z));
+    f32 distance = (node1.unknown50 - node0.unknown50).unknown005(axis);
+    node1.unknown50 -= axis * distance;
+    if ((constraint.unknown20.unknown04 & 1) != 0) {
+      mm::Vec3 direction = node1.unknown50 - node0.unknown50;
+      f32 length = sqrtf(direction.x * direction.x + direction.y * direction.y + direction.z * direction.z);
+      if (length > FLT_EPSILON) {
+        direction *= 1.0f / length;
+      }
+      f32 limitCosine = cosf(constraint.unknown20.unknown00);
+      mm::Vec3 rest = node1.unknown90;
+      if (direction.unknown005(rest) < limitCosine) {
+        mm::Quat rotation = unknown003(axis, constraint.unknown20.unknown00);
+        node1.unknown50 = node0.unknown50 + rotation.rotate(rest) * length;
+      }
+    }
+  }
+}
+
 void CalcUtil::applyStickConstraints(const anm::Array<ResStickConstraint> &constraints, NodeArray *nodes) {
   u32 count = constraints.size();
   for (u32 i = 0; i < count; i++) {

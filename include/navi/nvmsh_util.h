@@ -36,11 +36,13 @@ public:
 struct NvmshAStarResult {
   u8 _00[0x38];
   u32 unknown38; // Inferred role: number of results stored by NvmshUtilSeach::stockResult; original member name unknown.
-  u8 _3c[0x48 - 0x3c];
-  u32 unknown48; // Inferred role: cleared by NvmshUtilSeach::seachAStar; original member name unknown.
+  u8 _3c[0x40 - 0x3c];
+  unknown008 *unknown40; // Inferred role: cells of the grid reached by the search; original member name unknown.
+  s32 unknown48;         // Inferred role: number of cells stored in unknown40, cleared by NvmshUtilSeach::seachAStar; original member name unknown.
 };
 
 static_assert(offsetof(NvmshAStarResult, unknown38) == 0x38, "");
+static_assert(offsetof(NvmshAStarResult, unknown40) == 0x40, "");
 static_assert(offsetof(NvmshAStarResult, unknown48) == 0x48, "");
 
 // Work area of an NvmshUtilConect search, reached through NvmshConectResult::unknown08; only the two tables read by
@@ -116,7 +118,9 @@ public:
 
   NvmshAStarResult *unknown00; // Inferred role: search result; original member name unknown.
   u16 unknown08;               // Inferred role: cleared by the constructor; original member name unknown.
-  u8 _0a[0x38 - 0x0a];
+  u8 _0a[0x20 - 0x0a];
+  const unknown003 *unknown20; // Inferred role: grid header whose origin the stored cells are relative to; original member name unknown.
+  u8 _28[0x38 - 0x28];
   s32 unknown38;            // Inferred role: clamped to 4 by the two goal stores; original member name unknown.
   unknown014 unknown3c[10]; // Inferred role: goal entries; original member name unknown.
   s32 unknown12c;           // Inferred role: number of goal entries; original member name unknown.
@@ -124,6 +128,7 @@ public:
 
 static_assert(offsetof(NvmshUtilSeach, unknown00) == 0x00, "");
 static_assert(offsetof(NvmshUtilSeach, unknown08) == 0x08, "");
+static_assert(offsetof(NvmshUtilSeach, unknown20) == 0x20, "");
 static_assert(offsetof(NvmshUtilSeach, unknown38) == 0x38, "");
 static_assert(offsetof(NvmshUtilSeach, unknown3c) == 0x3c, "");
 static_assert(offsetof(NvmshUtilSeach, unknown12c) == 0x12c, "");
@@ -166,6 +171,8 @@ public:
   bool coliWayPoint(bool flag);
   bool treeWayPoint(const _NvMhWayPointTree *tree);
   bool checkWayPoint(int index);
+  void setupGrpInfo();
+  bool testWideAreaOldMeshPointRay(NvmshColiResult *result, const _NaviStMeshId *meshId);
   bool treePointRay(const _NvMhMeshTree *tree);
   bool coliMeshPointRay(int index);
   bool treeRadiusRay(const _NvMhMeshTree *tree);
@@ -178,11 +185,12 @@ public:
   const NvmshResObj *unknown10;       // Inferred role: mesh resource of the result's cell; original member name unknown.
   const unknown001 *unknown18;        // Inferred role: header of that resource; original member name unknown.
   const unknown006 *unknown20;        // Inferred role: way point tables of the result's calculation table; original member name unknown.
-  u8 _28[0x38 - 0x28];
-  _NaviStMeshId unknown38; // Inferred role: mesh id of the previous result, its cell is compared with the one read by the tests; original member name unknown.
-  _NaviStMeshId unknown3c; // Inferred role: compared with the result's mesh id; original member name unknown.
-  mm::Vec3 unknown40;      // Inferred role: corner of the way point box; original member name unknown.
-  mm::Vec3 unknown50;      // Inferred role: opposite corner of the way point box; original member name unknown.
+  const u8 *unknown28;                // Inferred role: copy of NvmshResObj::unknown48 made by setupGrpInfo; original member name unknown.
+  const u16 *unknown30;               // Inferred role: connect table of the result's cell, chosen by setupGrpInfo; original member name unknown.
+  _NaviStMeshId unknown38;            // Inferred role: mesh id of the previous result, its cell is compared with the one read by the tests; original member name unknown.
+  _NaviStMeshId unknown3c;            // Inferred role: compared with the result's mesh id; original member name unknown.
+  mm::Vec3 unknown40;                 // Inferred role: corner of the way point box; original member name unknown.
+  mm::Vec3 unknown50;                 // Inferred role: opposite corner of the way point box; original member name unknown.
   u8 _60[0x70 - 0x60];
   f32 unknown70; // Inferred role: 3.0f; original member name unknown.
   f32 unknown74; // Inferred role: unknown70 squared; original member name unknown.
