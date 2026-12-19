@@ -7,6 +7,8 @@
 
 namespace navi {
 
+struct _NaviCalcResInfo;
+class NvmshColiResult;
 class NvmshResMan;
 class NvmshResObj;
 
@@ -14,9 +16,14 @@ class NvmshResObj;
 // from getGblConectId (0x71008ea564), which takes it by value and reads bytes 2 and 3, and isRootToWayPoint
 // (0x71008ed114).
 struct _NaviStMeshId {
-  u16 unknown00; // Inferred role: mesh index; stockWayPointMesh (0x71008e9720) also uses it as the connect table index. Original member name unknown.
-  u8 unknown02;  // Inferred role: cache grid x; original member name unknown.
-  u8 unknown03;  // Inferred role: cache grid y; original member name unknown.
+  union {
+    struct {
+      u16 unknown00; // Inferred role: mesh index; stockWayPointMesh (0x71008e9720) also uses it as the connect table index. Original member name unknown.
+      u8 unknown02;  // Inferred role: cache grid x; original member name unknown.
+      u8 unknown03;  // Inferred role: cache grid y; original member name unknown.
+    };
+    u32 unknown00_u32; // Inferred role: whole id, compared by NvmshUtilColi::coliWayPoint; original member name unknown.
+  };
 };
 
 static_assert(offsetof(_NaviStMeshId, unknown02) == 0x02, "");
@@ -291,6 +298,11 @@ public:
   void createPosRootReadInfo(const _NaviCalcResTbl *resTable);
   bool checkPosRootReadInfo(const _NaviCalcResTbl *resTable) const;
   void createColiParmsInfo(const _NaviTempColiResl &res);
+  int seachNaviMesh(_NaviTempColiResl &res, _NaviCalcResTbl *resTable, _NaviCalcResInfo *info);
+  bool seachNaviMesh(NvmshColiResult &result, int index);
+  int seachWideAreaNaviMesh(_NaviTempColiResl &res, _NaviCalcResTbl *resTable, _NaviCalcResInfo *info);
+  bool seachWideAreaNaviMesh(NvmshColiResult &result, int index);
+  bool stockWayPointMesh(_NaviTempColiResl &res, _NaviCalcResTbl *resTable);
 
   u32 unknown14;                 // Inferred role: never written by the constructor; original member name unknown.
   NvmshAcObjBase *unknown18;     // Inferred role: previous object in the update list; original member name unknown.
@@ -393,6 +405,7 @@ public:
   ~NvmshAcObjBaseDef();
   void release() override;
   bool update(bool &unknown, NvmshResMan *resMan, bool param3) override;
+  void stateUpdate();
 };
 
 class NvmshAcObjBaseGbl : public NvmshAcObjBase {

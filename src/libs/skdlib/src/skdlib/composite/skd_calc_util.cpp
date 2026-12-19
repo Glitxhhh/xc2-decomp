@@ -9,6 +9,7 @@
 #include "anm/anm_skeleton.h"
 #include "mm/mm_std_base.h"
 #include "mm_math/mm_quat.h"
+#include "mm_math/mm_quat_impl_nx.h"
 #include "mm_math/mm_vec3.h"
 #include "mm_math/mm_vec4.h"
 #include "mm_mtl/vector.h"
@@ -77,6 +78,26 @@ bool CalcUtil::initNodes(anm::Pose &pose, NodeArray *nodes) {
     node.unknowna0 = bone;
   }
   return result;
+}
+
+void CalcUtil::addForceTransform(const NodeArray &nodes, mm::mtl::Vector<mm::Vec3> *forces) {
+  u32 count = nodes.unknown10.size();
+  for (u32 i = 0; i < count; i++) {
+    const ResNode &resNode = (*nodes.unknown00)[i];
+    const Node &node = nodes.unknown10[i];
+    mm::Vec3 offset = node.unknown00 - node.unknown30;
+    mm::Quat inverse = mm::Quat::unknown002(mm::Quat(node.unknown40));
+    mm::Vec3 local = inverse.rotate(offset);
+    mm::Vec3 delta = (node.unknown80 - local) * resNode.unknown14;
+    mm::Vec3 force = node.unknown40.rotate(delta);
+    (*forces)[i] += force;
+  }
+  for (u32 i = 0; i < count; i++) {
+    const ResNode &resNode = (*nodes.unknown00)[i];
+    const Node &node = nodes.unknown10[i];
+    mm::Vec3 delta = (node.unknown70 - node.unknown00) * resNode.unknown10;
+    (*forces)[i] += delta;
+  }
 }
 
 void CalcUtil::applyAccel(mm::mtl::Vector<mm::Vec3> &forces, NodeArray *nodes) {

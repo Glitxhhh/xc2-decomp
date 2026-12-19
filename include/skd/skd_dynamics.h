@@ -96,24 +96,18 @@ struct ResCollisionPlane : ResCollision {};
 
 static_assert(sizeof(ResCollisionPlane) == 0x40, "");
 
-// Layout evidence: CollionArray::CollionArray (0x710097bb08) reads three pointer/count pairs from this object:
-// spheres at 0x0/0x8, capsules at 0x10/0x18 and planes at 0x20/0x28. The arrays are indexed with the element sizes
-// (sphere 0x50 at 0x710097bc94, capsule 0x50 at 0x710097bfb4, plane 0x40 at 0x710097c344). No field beyond +0x28 is
-// evidenced; 0x30 is the aligned extent of the declared prefix.
+// Layout evidence: CollionArray::CollionArray (0x710097bb08) reads three anm::Array members from this object through
+// the array asserts: spheres at 0x0, capsules at 0x10 and planes at 0x20 (element sizes sphere 0x50 at 0x710097bc94,
+// capsule 0x50 at 0x710097bfb4, plane 0x40 at 0x710097c344). No field beyond +0x2f is evidenced; 0x30 is the aligned
+// extent of the declared prefix.
 struct ResCollisionArray {
-  const ResCollisionShpere *unknown00;  // Inferred role: sphere array; original member name unknown.
-  u32 unknown08;                        // Inferred role: sphere count; original member name unknown.
-  const ResCollisionCapsule *unknown10; // Inferred role: capsule array; original member name unknown.
-  u32 unknown18;                        // Inferred role: capsule count; original member name unknown.
-  const ResCollisionPlane *unknown20;   // Inferred role: plane array; original member name unknown.
-  u32 unknown28;                        // Inferred role: plane count; original member name unknown.
+  anm::Array<ResCollisionShpere> unknown00;  // Inferred role: spheres; original member name unknown.
+  anm::Array<ResCollisionCapsule> unknown10; // Inferred role: capsules; original member name unknown.
+  anm::Array<ResCollisionPlane> unknown20;   // Inferred role: planes; original member name unknown.
 };
 
-static_assert(offsetof(ResCollisionArray, unknown08) == 0x08, "");
 static_assert(offsetof(ResCollisionArray, unknown10) == 0x10, "");
-static_assert(offsetof(ResCollisionArray, unknown18) == 0x18, "");
 static_assert(offsetof(ResCollisionArray, unknown20) == 0x20, "");
-static_assert(offsetof(ResCollisionArray, unknown28) == 0x28, "");
 static_assert(sizeof(ResCollisionArray) == 0x30, "");
 
 struct ResNode {

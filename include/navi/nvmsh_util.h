@@ -2,17 +2,14 @@
 #include <stddef.h>
 
 #include "mm_math/mm_vec3.h"
+#include "navi/nvmsh_ac_obj_base.h"
 #include "types.h"
 
 namespace navi {
 
-struct _NaviCalcResTbl;
-struct _NaviStMeshId;
-struct _NvMhWayPointTree;
 class NvmshResObj;
-struct _NvMhMeshTree;
 struct unknown001;
-struct unknown006;
+struct _NaviCalcResInfo;
 
 // Adjacency entry of a navigation mesh; only the field read by NvmshUtil is known.
 struct _NvMhMeshAdjacency {
@@ -23,6 +20,7 @@ struct _NvMhMeshAdjacency {
 // Navigation mesh geometry helpers.
 class NvmshUtil {
 public:
+  static void getPoliCenter(mm::Vec3 &result, const NvmshResObj *obj, int index);
   static void getConectDirXY(int &x, int &y, const _NvMhMeshAdjacency *adjacency);
   static int getConectPriIdx(int x, int y, int z, const u8 *table);
   static bool getLineToLine(mm::Vec3 &result, const mm::Vec3 &begin1, const mm::Vec3 &end1, const mm::Vec3 &begin2, const mm::Vec3 &end2);
@@ -136,14 +134,26 @@ static_assert(offsetof(NvmshUtilSeach, unknown12c) == 0x12c, "");
 class NvmshColiResult {
 public:
   mm::Vec3 unknown00; // Inferred role: position expanded and shrunk by the radius in coliWayPoint; original member name unknown.
-  u8 _10[0x70 - 0x10];
-  u32 unknown70; // Inferred role: compared with NvmshUtilColi::unknown3c; original member name unknown.
-  u8 _74[0xa0 - 0x74];
+  u8 _10[0x20 - 0x10];
+  mm::Vec3 unknown20; // Inferred role: hit position copied by NvmshAcObjBase::seachNaviMesh; original member name unknown.
+  u8 _30[0x70 - 0x30];
+  _NaviStMeshId unknown70; // Inferred role: mesh id compared with NvmshUtilColi::unknown3c; original member name unknown.
+  u8 _74[0x8c - 0x74];
+  u32 unknown8c; // Inferred role: copied by NvmshAcObjBase::seachNaviMesh; original member name unknown.
+  u8 _90[0x9c - 0x90];
+  u8 unknown9c; // Inferred role: hit flag, bit 0 of the flags of seachNaviMesh; original member name unknown.
+  u8 unknown9d; // Inferred role: bit 2 of the flags of seachNaviMesh; original member name unknown.
+  u8 _9e[0xa0 - 0x9e];
   const _NaviCalcResTbl *m_naviCalcResTbl; // Inferred role: per-layer navigation calculation table. Named after the game type (decision 58).
+  _NaviCalcResInfo *m_naviCalcResInfo;     // Inferred role: calculation info of the search. Named after the game type (decision 58).
 };
 
+static_assert(offsetof(NvmshColiResult, unknown20) == 0x20, "");
 static_assert(offsetof(NvmshColiResult, unknown70) == 0x70, "");
+static_assert(offsetof(NvmshColiResult, unknown8c) == 0x8c, "");
+static_assert(offsetof(NvmshColiResult, unknown9c) == 0x9c, "");
 static_assert(offsetof(NvmshColiResult, m_naviCalcResTbl) == 0xa0, "");
+static_assert(offsetof(NvmshColiResult, m_naviCalcResInfo) == 0xa8, "");
 // NvmshAccUtil::testNaviColiRange (0x71008f0b78) keeps one at sp+0x90 in a 0x160 frame whose saved registers start at
 // sp+0x140, so the result is 0xb0 bytes and 16-byte aligned.
 static_assert(sizeof(NvmshColiResult) == 0xb0, "");
@@ -168,10 +178,11 @@ public:
   const NvmshResObj *unknown10;       // Inferred role: mesh resource of the result's cell; original member name unknown.
   const unknown001 *unknown18;        // Inferred role: header of that resource; original member name unknown.
   const unknown006 *unknown20;        // Inferred role: way point tables of the result's calculation table; original member name unknown.
-  u8 _28[0x3c - 0x28];
-  u32 unknown3c;      // Inferred role: compared with the result's mesh id; original member name unknown.
-  mm::Vec3 unknown40; // Inferred role: corner of the way point box; original member name unknown.
-  mm::Vec3 unknown50; // Inferred role: opposite corner of the way point box; original member name unknown.
+  u8 _28[0x38 - 0x28];
+  _NaviStMeshId unknown38; // Inferred role: mesh id of the previous result, its cell is compared with the one read by the tests; original member name unknown.
+  _NaviStMeshId unknown3c; // Inferred role: compared with the result's mesh id; original member name unknown.
+  mm::Vec3 unknown40;      // Inferred role: corner of the way point box; original member name unknown.
+  mm::Vec3 unknown50;      // Inferred role: opposite corner of the way point box; original member name unknown.
   u8 _60[0x70 - 0x60];
   f32 unknown70; // Inferred role: 3.0f; original member name unknown.
   f32 unknown74; // Inferred role: unknown70 squared; original member name unknown.

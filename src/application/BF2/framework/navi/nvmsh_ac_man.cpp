@@ -8,7 +8,7 @@
 namespace navi {
 
 // Inferred helper: appends an object to the tail of a list; original name unknown.
-static inline void unknown001(TNaviListMan<NvmshAcObjBase> &list, NvmshAcObjBase *object) {
+static inline void unknown022(TNaviListMan<NvmshAcObjBase> &list, NvmshAcObjBase *object) {
   if (list.unknown08 != nullptr) {
     list.unknown08->unknown20 = object;
     object->unknown18 = list.unknown08;
@@ -43,7 +43,7 @@ NvmshAcObjBase *NvmshAcMan::createObj(mtl::ALLOC_HANDLE handle, NvmshResMan *res
     if ((object->unknown10 & 1) == 0) {
       object->workReset();
       object->unknown10 = 0x19;
-      unknown001(unknown818[unknown842], object);
+      unknown022(unknown818[unknown842], object);
       return unknown08[i];
     }
   }
@@ -76,7 +76,7 @@ void NvmshAcMan::addUpdate() {
   NvmshAcObjBase *object = unknown818[unknown840].unknown00;
   while (object != nullptr) {
     NvmshAcObjBase *next = object->unknown20;
-    unknown001(unknown808, object);
+    unknown022(unknown808, object);
     object = next;
   }
 

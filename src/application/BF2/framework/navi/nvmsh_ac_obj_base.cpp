@@ -1,5 +1,7 @@
 #include "navi/nvmsh_ac_obj_base.h"
 
+#include "navi/nvmsh_util.h"
+
 namespace navi {
 
 const mm::Vec3 &NvmshAcObjBase::getMoveVec() const { return m_moveVec; }
@@ -184,9 +186,144 @@ void NvmshAcObjBase::calcWayPointOptimization(_NaviCalcResTbl *resTable) {
   createPosRootReadInfo(resTable);
 }
 
+int NvmshAcObjBase::seachNaviMesh(_NaviTempColiResl &res, _NaviCalcResTbl *resTable, _NaviCalcResInfo *info) {
+  NvmshColiResult result;
+  res.unknown00 = 0;
+  result.m_naviCalcResTbl = resTable;
+  result.m_naviCalcResInfo = info;
+  if (!seachNaviMesh(result, 0)) {
+    return 2;
+  }
+
+  res.unknown30 = result.unknown70;
+  res.unknown10 = result.unknown20;
+  res.unknown38 = result.unknown8c;
+  if (result.unknown9c != 0) {
+    res.unknown00 |= 1;
+  }
+  if (result.unknown9d != 0) {
+    res.unknown00 |= 4;
+  }
+
+  if (!seachNaviMesh(result, 1)) {
+    return 3;
+  }
+
+  res.unknown34 = result.unknown70;
+  res.unknown20 = result.unknown20;
+  res.unknown3c = result.unknown8c;
+  if (result.unknown9c != 0) {
+    res.unknown00 |= 2;
+  }
+  if ((res.unknown00 & 4) != 0 && !stockWayPointMesh(res, resTable)) {
+    return 2;
+  }
+  return 6;
+}
+
+int NvmshAcObjBase::seachWideAreaNaviMesh(_NaviTempColiResl &res, _NaviCalcResTbl *resTable, _NaviCalcResInfo *info) {
+  NvmshColiResult result;
+  res.unknown00 = 0;
+  result.m_naviCalcResTbl = resTable;
+  result.m_naviCalcResInfo = info;
+  if (!seachNaviMesh(result, 0)) {
+    return 2;
+  }
+
+  res.unknown30 = result.unknown70;
+  res.unknown10 = result.unknown20;
+  res.unknown38 = result.unknown8c;
+  if (result.unknown9c != 0) {
+    res.unknown00 |= 1;
+  }
+  if (result.unknown9d != 0) {
+    res.unknown00 |= 4;
+  }
+
+  if (!seachWideAreaNaviMesh(result, 1)) {
+    return 3;
+  }
+
+  res.unknown34 = result.unknown70;
+  res.unknown20 = result.unknown20;
+  res.unknown3c = result.unknown8c;
+  if (result.unknown9c != 0) {
+    res.unknown00 |= 2;
+  }
+  if ((res.unknown00 & 4) != 0 && !stockWayPointMesh(res, resTable)) {
+    return 2;
+  }
+  return 6;
+}
+
+bool NvmshAcObjBase::stockWayPointMesh(_NaviTempColiResl &res, _NaviCalcResTbl *resTable) {
+  const unknown007 *cell = resTable->unknown190.unknown10 + res.unknown30.unknown00;
+  const unknown003 *header = resTable->unknown1b8;
+  const _NaviStMeshId &end = res.unknown34;
+  if (cell->unknown00 != end.unknown02 || cell->unknown01 != end.unknown03 || cell->unknown02 != end.unknown00) {
+    int x = cell->unknown00 - static_cast<s16>(header->unknown48);
+    int y = cell->unknown01 - (header->unknown48 >> 16);
+    if (y <= 4 && x <= 4 && (y | x) >= 0 && resTable->unknown08[y * 5 + x] != nullptr) {
+      unknown5a = res.unknown30.unknown00;
+      res.unknown30.unknown00 = cell->unknown02;
+      res.unknown30.unknown02 = cell->unknown00;
+      res.unknown30.unknown03 = cell->unknown01;
+      NvmshUtil::getPoliCenter(res.unknown10, resTable->unknown08[y * 5 + x], cell->unknown02);
+      return true;
+    }
+  }
+
+  if (cell->unknown04 == end.unknown02 && cell->unknown05 == end.unknown03 && cell->unknown06 == end.unknown00) {
+    return false;
+  }
+  int x = cell->unknown04 - static_cast<s16>(header->unknown48);
+  int y = cell->unknown05 - (header->unknown48 >> 16);
+  if (y <= 4 && x <= 4 && (y | x) >= 0 && resTable->unknown08[y * 5 + x] != nullptr) {
+    unknown5a = res.unknown30.unknown00;
+    res.unknown30.unknown00 = cell->unknown06;
+    res.unknown30.unknown02 = cell->unknown04;
+    res.unknown30.unknown03 = cell->unknown05;
+    NvmshUtil::getPoliCenter(res.unknown10, resTable->unknown08[y * 5 + x], cell->unknown06);
+    return true;
+  }
+  return false;
+}
+
 void NvmshAcObjBaseDef::release() { unknown10 = 0; }
 
 NvmshAcObjBaseDef::~NvmshAcObjBaseDef() { release(); }
+
+// Inferred helper: sets or clears one state bit of the flags and clears the dependent bits with the mask; original name unknown.
+static inline void unknown023(u32 &flags, bool set, u32 bit, u32 mask) {
+  if (set) {
+    if ((flags & bit) == 0) {
+      flags = (flags & mask) | bit;
+    }
+  } else if ((flags & bit) != 0) {
+    flags &= mask;
+  }
+}
+
+// Each mask is the one of resetCache with the bit of the state it sets cleared as well.
+void NvmshAcObjBaseDef::stateUpdate() {
+  if (m_meshNum != unknown64) {
+    m_meshNum = unknown64;
+    resetCache();
+  }
+
+  unknown023(unknown28, (unknown10 & 8) != 0, 0x8000, 0xff4f63e0);
+  unknown023(unknown28, (unknown10 & 4) != 0, 0x10000, 0xff4ee3e0);
+  unknown023(unknown28, (unknown10 & 0x20) != 0, 0x20000, 0xff4de3e0);
+  unknown023(unknown28, (unknown10 & 0x40) != 0, 0x40000, 0xff4be3e0);
+
+  if ((unknown28 & 4) != 0) {
+    mm::Vec3 diff = unknown130 - unknown110;
+    if (diff.x * diff.x + diff.y * diff.y + diff.z * diff.z >= 16.0f) {
+      unknown28 &= 0xff6fe3ff;
+      unknown5f = 0;
+    }
+  }
+}
 
 NvmshAcObjBaseGbl::~NvmshAcObjBaseGbl() {}
 

@@ -299,7 +299,7 @@ bool NvmshUtilColi::coliWayPoint(bool flag) {
 
   f32 radius = unknown70;
   unknown74 = radius * radius;
-  if (flag && unknown8a != 0 && unknown3c == m_nvmshColiResult->unknown70) {
+  if (flag && unknown8a != 0 && unknown3c.unknown00_u32 == m_nvmshColiResult->unknown70.unknown00_u32) {
     return false;
   }
 

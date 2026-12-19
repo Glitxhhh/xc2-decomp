@@ -934,3 +934,11 @@ About fifty commits of undefined functions in classes that otherwise matched. Mo
 - **A member-function-pointer template shares a walk whose bodies differ only by the callee.** `navi::NvmshUtilColi::treePointRay`, `treeRadiusRay` and `treeRangeRay` (0x71008f2a60, 0x71008f3b20, 0x71008f3d18, 126 instructions each) match through one inlined template taking the mesh test and the recursive member.
 - **`check <name>` compiles the file alone, not its unity root.** `GmkRoutedFootPrint::getNearestPos` schedules differently in `gmk_manager.cpp`; pass the root file (`check <name> <root.cpp>`) for any file a unity includes.
 - **A body call of a member's reset removes the member constructor's dead stores.** `ml::DrEnvColiMan::DrEnvColiMan` (0x71007d094c): `m_drEnvColiResult.unknown001()` in the body places the result stores at the call; the order search still plateaus at 3 rows.
+
+## File resources, navi mesh searches and skd collisions (2026-12-19)
+
+- **A frame that is 16 bytes too small can be an alignment, not a missing member.** `ml::FileResTh::loadBlock` (0x710073813c, 60 instructions) passes the two words at `+0xe0` as one `mm::VAL64`, so the type is 16 bytes; `fw::CommonResource::updateBlock` keeps its 480-byte frame only with `alignas(16)` on it (464 without).
+- **A partly redundant value across an assert is a temporary copy for one use and the original for the other.** `skd::CalcUtil::addForceTransform` (0x710097ea34, 346 instructions): `Quat::unknown002(mm::Quat(node.unknown40))` then `node.unknown40.rotate(...)` gives the game's preload and the reload on the assert path.
+- **`(*v)[i] += expr` runs the `operator[]` asserts before `expr`.** A local for `expr` first restores the game's order (the rotate before the force asserts).
+- **`mm::max(8u, n)` gives `csel ... hi`; `mm::max(n, 8u)` gives `lo`.** `skd::CollionArray::CollionArray` (0x710097bb08, 657 instructions).
+- **`y <= 4 && x <= 4 && (y | x) >= 0` with `y` first gives `cmp; ccmp`.** `navi::NvmshAcObjBaseDef::stateUpdate` (0x71008eddac); `x` first gives two branches.
