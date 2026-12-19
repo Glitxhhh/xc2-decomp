@@ -24,7 +24,8 @@ static_assert(sizeof(_NvMhAllReadObj) == 0x10, "");
 // Prefix of the .nvmh resource image. NvmshResObj::createNavi reads these offsets from the image, not from the
 // _NvMhAllReadObj entries; the original type name is unknown.
 struct unknown001 {
-  u8 _00[0x28];
+  u8 _00[0x24];
+  f32 unknown24; // Inferred role: scale applied to the 16-bit coordinates of the mesh tree nodes; original member name unknown.
   u32 unknown28; // Inferred role: header offset; original member name unknown.
   u8 _2c[0x30 - 0x2c];
   u32 unknown30; // Inferred role: header offset; original member name unknown.
@@ -42,6 +43,7 @@ struct unknown001 {
 };
 
 static_assert(offsetof(unknown001, unknown28) == 0x28, "");
+static_assert(offsetof(unknown001, unknown24) == 0x24, "");
 static_assert(offsetof(unknown001, unknown30) == 0x30, "");
 static_assert(offsetof(unknown001, unknown40) == 0x40, "");
 static_assert(offsetof(unknown001, unknown48) == 0x48, "");

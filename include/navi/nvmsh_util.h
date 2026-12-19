@@ -9,6 +9,9 @@ namespace navi {
 struct _NaviCalcResTbl;
 struct _NaviStMeshId;
 struct _NvMhWayPointTree;
+class NvmshResObj;
+struct _NvMhMeshTree;
+struct unknown001;
 struct unknown006;
 
 // Adjacency entry of a navigation mesh; only the field read by NvmshUtil is known.
@@ -153,11 +156,18 @@ public:
   bool coliWayPoint(bool flag);
   bool treeWayPoint(const _NvMhWayPointTree *tree);
   bool checkWayPoint(int index);
+  bool treePointRay(const _NvMhMeshTree *tree);
+  bool coliMeshPointRay(int index);
+  bool treeRadiusRay(const _NvMhMeshTree *tree);
+  bool treeRangeRay(const _NvMhMeshTree *tree);
+  bool coliMeshRangeAddRay(int index);
+  bool coliMeshRangeRay(int index);
 
-  u8 _00[0x08];
+  u32 *unknown00;                     // Inferred role: bit table of the meshes already tested; original member name unknown.
   NvmshColiResult *m_nvmshColiResult; // Inferred role: result of the collision tests. Named after the game type (decision 58).
-  u8 _10[0x20 - 0x10];
-  const unknown006 *unknown20; // Inferred role: way point tables of the result's calculation table; original member name unknown.
+  const NvmshResObj *unknown10;       // Inferred role: mesh resource of the result's cell; original member name unknown.
+  const unknown001 *unknown18;        // Inferred role: header of that resource; original member name unknown.
+  const unknown006 *unknown20;        // Inferred role: way point tables of the result's calculation table; original member name unknown.
   u8 _28[0x3c - 0x28];
   u32 unknown3c;      // Inferred role: compared with the result's mesh id; original member name unknown.
   mm::Vec3 unknown40; // Inferred role: corner of the way point box; original member name unknown.

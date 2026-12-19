@@ -88,6 +88,23 @@ void CalcUtil::applyAccel(mm::mtl::Vector<mm::Vec3> &forces, NodeArray *nodes) {
   }
 }
 
+#line 229
+void CalcUtil::integrate(f32 prevDeltaTime, f32 deltaTime, NodeArray *nodes) {
+  MM_ASSERT(prevDeltaTime > 1.1920928955078125e-07F);
+  u32 count = nodes->unknown10.size();
+  f32 deltaTimeSquared = deltaTime * deltaTime;
+  f32 ratio = deltaTime / prevDeltaTime;
+  for (u32 i = 0; i < count; i++) {
+    const ResNode &resNode = (*nodes->unknown00)[i];
+    Node &node = nodes->unknown10[i];
+    if ((resNode.unknown24 & 1) == 0) {
+      node.unknown50 = node.unknown00 + (node.unknown00 - node.unknown20) * (1.0f - resNode.unknown18) * ratio + node.unknown60 * deltaTimeSquared;
+    } else {
+      node.unknown50 = node.unknown70;
+    }
+  }
+}
+
 void CalcUtil::detectCollision(const CollionArray &collisions, NodeArray *nodes) {
   const anm::Array<ResNodeCollision> &nodeCollisions = *nodes->unknown08;
   const ResNodeCollision *end = nodeCollisions.m_pElements + nodeCollisions.size();

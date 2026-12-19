@@ -1,6 +1,7 @@
 #include "navi/nvmsh_util.h"
 
 #include "navi/nvmsh_ac_obj_base.h"
+#include "navi/nvmsh_res_obj.h"
 
 namespace navi {
 
@@ -343,5 +344,64 @@ bool NvmshUtilColi::treeWayPoint(const _NvMhWayPointTree *tree) {
   }
   return false;
 }
+
+// Inferred helper: the mesh tree walk shared by treePointRay, treeRadiusRay and treeRangeRay, which differ only in the mesh test; original name unknown.
+template <bool (NvmshUtilColi::*Mesh)(int), bool (NvmshUtilColi::*Tree)(const _NvMhMeshTree *)> static inline bool unknown021(NvmshUtilColi *coli, const _NvMhMeshTree *tree) {
+  const unknown001 *header = coli->unknown18;
+  f32 scale = header->unknown24;
+  if (scale * tree->unknown00 < coli->unknown50.x) {
+    return false;
+  }
+  if (scale * tree->unknown06 > coli->unknown40.x) {
+    return false;
+  }
+  if (scale * tree->unknown04 < coli->unknown50.z) {
+    return false;
+  }
+  if (scale * tree->unknown0a > coli->unknown40.z) {
+    return false;
+  }
+  if (scale * tree->unknown02 < coli->unknown50.y) {
+    return false;
+  }
+  if (scale * tree->unknown08 > coli->unknown40.y) {
+    return false;
+  }
+
+  const u16 *indices = reinterpret_cast<const u16 *>(coli->unknown10->unknown08 + (static_cast<u64>(tree->unknown0c) * 2 + header->unknown50));
+  bool found = false;
+  u32 count = tree->unknown0e;
+  u32 childCount;
+  if (count == 0) {
+    childCount = tree->unknown0f;
+  } else {
+    int i = 0;
+    do {
+      u32 index = *indices;
+      if ((coli->unknown00[index >> 5] & (1u << (index & 0x1f))) == 0) {
+        found |= (coli->*Mesh)(index);
+        index = *indices;
+        coli->unknown00[index >> 5] |= 1u << (index & 0x1f);
+      }
+      i++;
+      indices++;
+    } while (i < static_cast<int>(count));
+    childCount = tree->unknown0f;
+  }
+  if (childCount != 0) {
+    int i = 0;
+    do {
+      found |= (coli->*Tree)(reinterpret_cast<const _NvMhMeshTree *>(coli->unknown10->unknown30) + *indices++);
+      i++;
+    } while (i < static_cast<int>(childCount));
+  }
+  return found;
+}
+
+bool NvmshUtilColi::treePointRay(const _NvMhMeshTree *tree) { return unknown021<&NvmshUtilColi::coliMeshPointRay, &NvmshUtilColi::treePointRay>(this, tree); }
+
+bool NvmshUtilColi::treeRadiusRay(const _NvMhMeshTree *tree) { return unknown021<&NvmshUtilColi::coliMeshRangeAddRay, &NvmshUtilColi::treeRadiusRay>(this, tree); }
+
+bool NvmshUtilColi::treeRangeRay(const _NvMhMeshTree *tree) { return unknown021<&NvmshUtilColi::coliMeshRangeRay, &NvmshUtilColi::treeRangeRay>(this, tree); }
 
 } // namespace navi

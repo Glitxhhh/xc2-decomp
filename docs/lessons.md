@@ -927,3 +927,10 @@ About fifty commits of undefined functions in classes that otherwise matched. Mo
 - **A precomputed `long slot = i - 1;` keeps the game's separate `sub` and `cmp`.** In `NvmshUtilConect` loops, `index-- < 2` or `--index` fuses them into `subs`.
 - **Adjacent `u16`, `u8`, `u8` members already load as one word.** `NvmshUtilColi::treeWayPoint` (0x71008f48b8, 85 instructions) reads them with `ldr` plus `uxth`/`ubfx`/`lsr` without a bit-field or union.
 - **A stale blocker record can hide a missing member.** `ml::DevFileTh::Impl::releaseRequest` (0x7100731408, 47 instructions) matched with the plain call form once `Impl` held its `FixedObjectAllocator<FileHandleTh, 640>` at +0x8850, whose size fills the old padding exactly.
+
+## Saved events, mesh tree walks and blocker retries (2026-12-19)
+
+- **A struct copy split into `memcpy`, one word and a short tail means a member with a user-provided assignment.** `gf::GfGameUtil::setWatchedEvent` (0x710034fcb8, 151 instructions) copies its saved-event entry that way because `GameTime` assigns its four bit-fields in a by-value `operator=`; trivial members copy as one `memcpy`.
+- **A member-function-pointer template shares a walk whose bodies differ only by the callee.** `navi::NvmshUtilColi::treePointRay`, `treeRadiusRay` and `treeRangeRay` (0x71008f2a60, 0x71008f3b20, 0x71008f3d18, 126 instructions each) match through one inlined template taking the mesh test and the recursive member.
+- **`check <name>` compiles the file alone, not its unity root.** `GmkRoutedFootPrint::getNearestPos` schedules differently in `gmk_manager.cpp`; pass the root file (`check <name> <root.cpp>`) for any file a unity includes.
+- **A body call of a member's reset removes the member constructor's dead stores.** `ml::DrEnvColiMan::DrEnvColiMan` (0x71007d094c): `m_drEnvColiResult.unknown001()` in the body places the result stores at the call; the order search still plateaus at 3 rows.

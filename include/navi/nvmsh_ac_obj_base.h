@@ -145,6 +145,23 @@ struct _NvMhWayPointTree {
 static_assert(offsetof(_NvMhWayPointTree, unknown14) == 0x14, "");
 static_assert(sizeof(_NvMhWayPointTree) == 0x1c, "");
 
+// Node of the mesh tree walked by NvmshUtilColi::treePointRay (0x71008f2a60): a box of 16-bit coordinates scaled by
+// unknown001::unknown24 (minimum corner, then maximum corner), the offset of its mesh indices, their count and the
+// count of child nodes, which are 0x10-byte entries of NvmshResObj::unknown30. The original member names are unknown.
+struct _NvMhMeshTree {
+  s16 unknown00; // Inferred role: minimum x of the box; original member name unknown.
+  s16 unknown02; // Inferred role: minimum y of the box; original member name unknown.
+  s16 unknown04; // Inferred role: minimum z of the box; original member name unknown.
+  s16 unknown06; // Inferred role: maximum x of the box; original member name unknown.
+  s16 unknown08; // Inferred role: maximum y of the box; original member name unknown.
+  s16 unknown0a; // Inferred role: maximum z of the box; original member name unknown.
+  u16 unknown0c; // Inferred role: offset of the mesh indices; original member name unknown.
+  u8 unknown0e;  // Inferred role: number of mesh indices; original member name unknown.
+  u8 unknown0f;  // Inferred role: number of child nodes; original member name unknown.
+};
+
+static_assert(sizeof(_NvMhMeshTree) == 0x10, "");
+
 // Way point entry of unknown006::unknown08, read by NvmshUtilColi::checkWayPoint (0x71008f4a0c): a flag word whose bits 0
 // to 2 tell, per axis, which of the two points is the minimum, then the two end points of the segment. The original type
 // name is unknown.
