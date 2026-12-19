@@ -102,6 +102,7 @@ static_assert(sizeof(NvmshColiResult) == 0xb0, "");
 // Collision tests against the navigation mesh.
 class NvmshUtilColi {
 public:
+  NvmshUtilColi();
   void setAttr(bool enable, u32 attr);
   bool coliWayPoint(bool flag);
   bool treeWayPoint(const _NvMhWayPointTree *tree);

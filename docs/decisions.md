@@ -374,6 +374,7 @@ The seven `mm::mtl::Queue<T>::erase` instantiations of the `GfMenuObj...Info` cl
 - **Why.** One template body matches the `GmkEnemy`, `GmkMob` and `GmkRoutedMob` instances, but defining the template also emits the `GmkRoutedEnemy` instance (0x71005e0d5c), which does not match. The unmatched instance stays a target listed by `check` (nothing is hidden), and the three matched instances share the single original body.
 - **Scope.** Not a licence for other templates, unless one shared body matches and the excluded instance stays listed.
 - **Evidence.** Commit `3c1d94104`.
+- **Status.** The `GmkRoutedEnemy` instance now matches with the shared body (helpers that fold the `+0x50` offset into each access), so the undefined specialisation is removed; the device is no longer used.
 
 ### 52. The `s64 / 1000` of the movie and ssd code
 

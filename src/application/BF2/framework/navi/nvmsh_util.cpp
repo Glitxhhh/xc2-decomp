@@ -162,6 +162,20 @@ bool NvmshUtilSeach::stockResult(const _NaviClcMeshId *param1, const _NaviClcMes
   return true;
 }
 
+// Only the orders with unknown8a (or unknown8b) first, then the three constants, then the other flags and last the attribute pair give the game's stores: 18 of the 5040 orders of the member groups
+// match.
+NvmshUtilColi::NvmshUtilColi() {
+  unknown8a = 0;
+  unknown70 = 3.0f;
+  unknown78 = -1;
+  unknown7c = 0xffff;
+  unknown88 = 0;
+  unknown89 = 0;
+  unknown8b = 0;
+  m_attr = 0x80;
+  unknown84 = 0;
+}
+
 void NvmshUtilColi::setAttr(bool enable, u32 attr) {
   if (!enable) {
     m_attr |= attr;

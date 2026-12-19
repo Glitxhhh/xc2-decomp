@@ -109,6 +109,64 @@ bool NvmshAcObjBase::checkChacheRoot(const _NaviCalcResTbl *resTable, const mm::
   return calcChacheRoot(resTable, beginPos, endPos, beginId, endId, param6, param7, flag);
 }
 
+bool NvmshAcObjBase::checkPosRootReadInfo(const _NaviCalcResTbl *resTable) const {
+  for (int i = 0; i < unknown5e; i++) {
+    int x = unknown66[i].unknown00 - static_cast<s16>(resTable->unknown1b8->unknown48);
+    int y = unknown66[i].unknown01 - (resTable->unknown1b8->unknown48 >> 16);
+    if (y > 4 || x > 4 || (y | x) < 0 || resTable->unknown08[y * 5 + x] == nullptr) {
+      return false;
+    }
+  }
+
+  return true;
+}
+
+void NvmshAcObjBase::createColiParmsInfo(const _NaviTempColiResl &res) {
+  unknown28 = (res.unknown00 & 4) == 0 ? unknown28 & ~0x1000 : unknown28 | 0x1000;
+
+  bool reset = (unknown28 & 0x1000) != 0;
+  if (!reset) {
+    if ((unknown28 & 2) == 0) {
+      unknown28 |= 2;
+      unknown60 = 0;
+    } else {
+      unknown60++;
+      reset = unknown60 >= 0x3d;
+    }
+  }
+
+  if (reset) {
+    unknown60 = 0;
+    unknown28 &= ~2;
+  }
+
+  unknown28 |= 1;
+  unknown28 = (res.unknown00 & 1) == 0 ? unknown28 & ~0x400 : unknown28 | 0x400;
+  unknown28 = (res.unknown00 & 2) == 0 ? unknown28 & ~0x800 : unknown28 | 0x800;
+  unknowna0 = res.unknown30;
+  unknownd0 = res.unknown34;
+}
+
+void NvmshAcObjBase::createPosRootReadInfo(const _NaviCalcResTbl *resTable) {
+  const unknown003 *header = resTable->unknown1b8;
+  u32 cells = 0;
+  const _NaviStMeshId *id = &m_naviStMeshId[unknown52];
+  for (int i = unknown52; i < unknown50; i++, id++) {
+    cells |= 1 << ((id->unknown02 - static_cast<s16>(header->unknown48)) + (id->unknown03 - (header->unknown48 >> 16)) * 5);
+  }
+  int count = 0;
+  for (int y = 0; y < 5; y++) {
+    for (int x = 0; x < 5; x++) {
+      if ((cells & (1 << (y * 5 + x))) != 0) {
+        unknown66[count].unknown00 = header->unknown48_s16.unknown00 + x;
+        unknown66[count].unknown01 = header->unknown48_s16.unknown02 + y;
+        count++;
+      }
+    }
+  }
+  unknown5e = count;
+}
+
 // Marks the read info for a rebuild when the first root mesh starts at a connect cell, or when the first two roots
 // match the two cells of one connect entry.
 void NvmshAcObjBase::calcWayPointOptimization(_NaviCalcResTbl *resTable) {

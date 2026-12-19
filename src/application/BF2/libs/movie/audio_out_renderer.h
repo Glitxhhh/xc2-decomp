@@ -25,6 +25,7 @@ public:
 
   AudioOutRenderer();
   ~AudioOutRenderer();
+  movie::Status Initialize(MediaClock *clock);
   movie::Status Open(movie::Decoder *decoder, u32 unknown01, int unknown02, bool unknown03);
   movie::Status Finalize();
   movie::Status Start();

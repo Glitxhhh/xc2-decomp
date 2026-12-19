@@ -9,7 +9,6 @@ namespace navi {
 
 class NvmshResMan;
 class NvmshResObj;
-struct _NaviTempColiResl;
 struct _NvMhWayPointTree;
 
 // Mesh id of a navigation mesh cell: the row index, then the cell's x and y in the 5x5 cache grid. The offsets come
@@ -25,8 +24,45 @@ static_assert(offsetof(_NaviStMeshId, unknown02) == 0x02, "");
 static_assert(offsetof(_NaviStMeshId, unknown03) == 0x03, "");
 static_assert(sizeof(_NaviStMeshId) == 0x04, "");
 
+// Pair of cell coordinates, x then y, as createPosRootReadInfo (0x71008ebd1c) stores them in NvmshAcObjBase::unknown66. The original type name is unknown.
+struct unknown008 {
+  u8 unknown00; // Inferred role: cell x; original member name unknown.
+  u8 unknown01; // Inferred role: cell y; original member name unknown.
+};
+
+static_assert(sizeof(unknown008) == 0x02, "");
+
+// Result of the two collision tests of seachNaviMesh (0x71008e914c): flags in bits 0 to 2, then the hit position, mesh id
+// and cell of the begin point at 0x10, 0x30 and 0x38 and of the end point at 0x20, 0x34 and 0x3c. The original type name is
+// unknown.
+struct _NaviTempColiResl {
+  u32 unknown00; // Inferred role: flags, bits 0, 1 and 2 are read by createColiParmsInfo (0x71008ebe98); original member name unknown.
+  u8 _04[0x10 - 0x04];
+  mm::Vec3 unknown10;      // Inferred role: begin hit position; original member name unknown.
+  mm::Vec3 unknown20;      // Inferred role: end hit position; original member name unknown.
+  _NaviStMeshId unknown30; // Inferred role: begin mesh id; original member name unknown.
+  _NaviStMeshId unknown34; // Inferred role: end mesh id; original member name unknown.
+  u32 unknown38;           // Inferred role: unknown; original member name unknown.
+  u32 unknown3c;           // Inferred role: unknown; original member name unknown.
+};
+
+static_assert(offsetof(_NaviTempColiResl, unknown10) == 0x10, "");
+static_assert(offsetof(_NaviTempColiResl, unknown20) == 0x20, "");
+static_assert(offsetof(_NaviTempColiResl, unknown30) == 0x30, "");
+static_assert(offsetof(_NaviTempColiResl, unknown34) == 0x34, "");
+static_assert(offsetof(_NaviTempColiResl, unknown38) == 0x38, "");
+static_assert(sizeof(_NaviTempColiResl) == 0x40, "");
+
 // Cells of the 5x5 cache grid of _NaviCalcResTbl are NvmshResObj: getGblConectId (0x71008ea564) reads the member at
 // 0x48 of the one it selects.
+
+// Grid origin of the read range, two halves of the word unknown003::unknown48.
+struct unknown013 {
+  s16 unknown00; // Inferred role: grid origin x; original member name unknown.
+  s16 unknown02; // Inferred role: grid origin y; original member name unknown.
+};
+
+static_assert(sizeof(unknown013) == 0x04, "");
 
 // Header of one navigation mesh layer, reached through _NaviCalcResTbl::unknown1b8 and through
 // NvmshResMan::unknown16c8, which point to the same object: notResCall (0x71008ef780) stores that pointer into the
@@ -35,7 +71,8 @@ static_assert(sizeof(_NaviStMeshId) == 0x04, "");
 // the 0x4c and 0x4e cells and reads unknown48; getGblConectId (0x71008ea564) reads the pointer at 0x00 and unknown48.
 // The original type name is unknown.
 struct unknown003 {
-  u8 _00[0x20];
+  const s32 *unknown00; // Inferred role: row stride of the grid; original member name unknown.
+  u8 _08[0x20 - 0x08];
   f32 unknown20; // Inferred role: maximum x of the range; original member name unknown.
   u8 _24[4];
   f32 unknown28; // Inferred role: maximum z of the range; original member name unknown.
@@ -45,7 +82,12 @@ struct unknown003 {
   f32 unknown38; // Inferred role: minimum z of the range; original member name unknown.
   u8 _3c[0x44 - 0x3c];
   f32 unknown44; // Inferred role: scale applied to the position offsets by calcNaviInfoUpdate; original member name unknown.
-  s32 unknown48; // Inferred role: packed grid origin, x in the low s16 and y in the high s16; original member name unknown.
+  // Inferred role: grid origin, x in the low s16 and y in the high s16. checkChacheRoot reads the packed word and
+  // createPosRootReadInfo (0x71008ebd1c) reads each half; original member names unknown.
+  union {
+    s32 unknown48;
+    unknown013 unknown48_s16;
+  };
   s16 unknown4c; // Inferred role: grid cell x written by calcNaviInfoUpdate; original member name unknown.
   s16 unknown4e; // Inferred role: grid cell y written by calcNaviInfoUpdate; original member name unknown.
 };
@@ -58,6 +100,7 @@ static_assert(offsetof(unknown003, unknown44) == 0x44, "");
 static_assert(offsetof(unknown003, unknown48) == 0x48, "");
 static_assert(offsetof(unknown003, unknown4c) == 0x4c, "");
 static_assert(offsetof(unknown003, unknown4e) == 0x4e, "");
+static_assert(offsetof(unknown003, unknown00) == 0x00, "");
 
 // Element of _NaviCalcResTbl::unknown190.unknown10: two connect cells of 4 bytes. NvmshAcObjBase::stockWayPointMesh
 // (0x71008e9720) compares the three fields of one cell with three different fields of a mesh id, unknown00 with
@@ -139,6 +182,8 @@ public:
   bool calcChacheRoot(const _NaviCalcResTbl *resTable, const mm::Vec3 &beginPos, const mm::Vec3 &endPos, const _NaviStMeshId &beginId, const _NaviStMeshId &endId, f32 param6, f32 param7, bool flag);
   void calcWayPointOptimization(_NaviCalcResTbl *resTable);
   void createPosRootReadInfo(const _NaviCalcResTbl *resTable);
+  bool checkPosRootReadInfo(const _NaviCalcResTbl *resTable) const;
+  void createColiParmsInfo(const _NaviTempColiResl &res);
 
   u32 unknown14;                 // Inferred role: never written by the constructor; original member name unknown.
   NvmshAcObjBase *unknown18;     // Inferred role: previous object in the update list; original member name unknown.
@@ -150,8 +195,8 @@ public:
   u32 unknown3c;                 // Inferred role: unknown; original member name unknown.
   _NaviStMeshId *m_naviStMeshId; // Inferred role: root list of mesh ids, read by createPosRootReadInfo (0x71008ebd30). Named after the game type (decision 58).
   u8 *unknown48;                 // Inferred role: root list buffer; original member name unknown.
-  u16 unknown50;                 // Inferred role: unknown; original member name unknown.
-  u16 unknown52;                 // Inferred role: compared with unknown50 by calcNextVec; original member name unknown.
+  s16 unknown50;                 // Inferred role: end of the root list; original member name unknown.
+  s16 unknown52;                 // Inferred role: current index in the root list, compared with unknown50 by calcNextVec; original member name unknown.
   u16 unknown54;                 // Inferred role: unknown; original member name unknown.
   u16 unknown56;                 // Inferred role: unknown; original member name unknown.
   u16 unknown58;                 // Inferred role: unknown; original member name unknown.
@@ -163,15 +208,19 @@ public:
   u8 unknown61;                  // Inferred role: unknown; original member name unknown.
   u8 unknown62;                  // Inferred role: unknown; original member name unknown.
   s8 m_meshNum;
-  u8 unknown64; // Inferred role: set from setMeshNum's argument being positive; original member name unknown.
-  u8 unknown65; // Inferred role: bit 0 requests a release; original member name unknown.
-  u8 _66[0xb0 - 0x66];
+  u8 unknown64;             // Inferred role: set from setMeshNum's argument being positive; original member name unknown.
+  u8 unknown65;             // Inferred role: bit 0 requests a release; original member name unknown.
+  unknown008 unknown66[25]; // Inferred role: cells read by the current root list, built by createPosRootReadInfo (0x71008ebd1c); original member name unknown.
+  u8 _98[0xa0 - 0x98];
+  _NaviStMeshId unknowna0; // Inferred role: begin mesh id of the last collision result, stored by createColiParmsInfo; original member name unknown.
+  u8 _a4[0xb0 - 0xa4];
   mm::Vec3 m_beginPos;
   // Two floats because setBeginHeight takes two values and the game stores them adjacently.
   f32 m_beginHeight[2];
   f32 m_beginRadius;
   f32 m_beginSeachRadius;
-  u8 _d0[0xe0 - 0xd0];
+  _NaviStMeshId unknownd0; // Inferred role: end mesh id of the last collision result, stored by createColiParmsInfo; original member name unknown.
+  u8 _d4[0xe0 - 0xd4];
   mm::Vec3 m_endPos;
   // Two floats because setEndHeight takes two values and the game stores them adjacently.
   f32 m_endHeight[2];
@@ -211,10 +260,13 @@ static_assert(offsetof(NvmshAcObjBase, unknown62) == 0x62, "");
 static_assert(offsetof(NvmshAcObjBase, m_meshNum) == 0x63, "");
 static_assert(offsetof(NvmshAcObjBase, unknown64) == 0x64, "");
 static_assert(offsetof(NvmshAcObjBase, unknown65) == 0x65, "");
+static_assert(offsetof(NvmshAcObjBase, unknown66) == 0x66, "");
+static_assert(offsetof(NvmshAcObjBase, unknowna0) == 0xa0, "");
 static_assert(offsetof(NvmshAcObjBase, m_beginPos) == 0xb0, "");
 static_assert(offsetof(NvmshAcObjBase, m_beginHeight) == 0xc0, "");
 static_assert(offsetof(NvmshAcObjBase, m_beginRadius) == 0xc8, "");
 static_assert(offsetof(NvmshAcObjBase, m_beginSeachRadius) == 0xcc, "");
+static_assert(offsetof(NvmshAcObjBase, unknownd0) == 0xd0, "");
 static_assert(offsetof(NvmshAcObjBase, m_endPos) == 0xe0, "");
 static_assert(offsetof(NvmshAcObjBase, m_endHeight) == 0xf0, "");
 static_assert(offsetof(NvmshAcObjBase, m_endRadius) == 0xf8, "");

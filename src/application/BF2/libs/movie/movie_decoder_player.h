@@ -9,6 +9,9 @@
 class AudioOutRenderer;
 class MediaClock;
 class VideoRenderer;
+namespace movie {
+class ClientStreamReader;
+} // namespace movie
 
 class MovieDecoderPlayer {
 public:
@@ -33,6 +36,8 @@ public:
   bool IsPlaybackComplete();
   bool StartPlayback();
   movie::Status AudioFormatChangedEvent();
+  void Reset();
+  movie::Status ReadInputDataFromExtractorSendTodecoder(int index, movie::Decoder *decoder);
   movie::Status SendEosToDecoder();
   movie::Status Initialize(u64 coreMask);
   void Finalize();
@@ -40,8 +45,10 @@ public:
   movie::Status VideoFormatChangedEvent();
   movie::Status AudioOutputBufferAvailableEvent();
   movie::Status VideoOutputBufferAvailableEvent();
+  movie::Status CreateDecoders(movie::Extractor *extractor);
   movie::Status VideoInputBufferAvailableEvent();
   movie::Status AudioInputBufferAvailableEvent();
+  movie::Status CreateExtractor(const char *path, movie::ContainerType type, movie::Extractor **extractor, movie::ClientStreamReader **reader);
   movie::Status CreateDecoder(movie::Decoder **decoder, movie::DecoderType type, movie::DecoderOutputFormat format);
   movie::Status ConfigureDecoder(movie::Decoder *decoder, movie::DecoderEvents *events, movie::MediaData *format);
   movie::Status StartDecoder(movie::Decoder *decoder);
@@ -114,11 +121,11 @@ public:
   bool unknownb09; // Inferred role: set by CreateDecoders; original member name unknown.
   bool unknownb0a; // Inferred role: tested when the extractor reaches the end of the stream; original member name unknown.
   u8 _b0b[0xb0c - 0xb0b];
-  int unknownb0c;                 // Inferred role: count of the times the extractor went back to the start; original member name unknown.
-  movie::MediaData unknownb10[2]; // Inferred role: format of the tracks; original member name unknown.
-  u64 unknownb20;                 // Cleared by the constructor; role unknown, original member name unknown.
-  MediaClock *unknownb28;         // Inferred role: media clock, allocated by Initialize and deleted by Finalize; original member name unknown.
-  bool unknownb30;                // Inferred role: playback finished; original member name unknown.
+  int unknownb0c;                        // Inferred role: count of the times the extractor went back to the start; original member name unknown.
+  movie::MediaData unknownb10[2];        // Inferred role: format of the tracks; original member name unknown.
+  movie::ClientStreamReader *unknownb20; // Inferred role: stream reader of the extractor, set by CreateExtractor; original member name unknown.
+  MediaClock *unknownb28;                // Inferred role: media clock, allocated by Initialize and deleted by Finalize; original member name unknown.
+  bool unknownb30;                       // Inferred role: playback finished; original member name unknown.
   u8 _b31[0xb38 - 0xb31];
   u64 unknownb38;  // Cleared by the constructor and Initialize; role unknown, original member name unknown.
   u64 unknownb40;  // Cleared by the constructor and Initialize; role unknown, original member name unknown.

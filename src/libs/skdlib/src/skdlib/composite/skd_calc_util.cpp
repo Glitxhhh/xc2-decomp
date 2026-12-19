@@ -3,6 +3,7 @@
 #include <math.h>
 
 #include "anm/anm_array-inl.h"
+#include "anm/anm_array.h"
 #include "anm/anm_pose.h"
 #include "anm/anm_qs_transform.h"
 #include "anm/anm_skeleton.h"
@@ -15,6 +16,10 @@
 #include "skd/skd_dynamics.h"
 #include "types.h"
 
+namespace anm {
+class JobQueue;
+} // namespace anm
+
 namespace mm {
 namespace mtl {
 class IAllocator;
@@ -22,6 +27,57 @@ class IAllocator;
 } // namespace mm
 
 namespace skd {
+struct DetectInfoBuffer;
+
+bool CalcUtil::initNodes(anm::Pose &pose, NodeArray *nodes) {
+  const anm::Skeleton *skeleton = pose.unknown18;
+  bool result = true;
+  u32 count = nodes->unknown10.size();
+  for (u32 i = 0; i < count; i++) {
+    const ResNode &resNode = (*nodes->unknown00)[i];
+    Node &node = nodes->unknown10[i];
+    const char *name = resNode.unknown08;
+    u16 bone = anm::Skeleton::INVALID_BONE;
+    if (name != nullptr) {
+      bone = skeleton->getBoneID(name);
+    }
+    if (bone == anm::Skeleton::INVALID_BONE) {
+      result = false;
+      node.unknown00 = mm::Vec3::zero;
+      node.unknown10 = mm::Quat::identity;
+      node.unknown50 = mm::Vec3::zero;
+      node.unknown20 = mm::Vec3::zero;
+      node.unknown60 = mm::Vec3::zero;
+      node.unknown70 = mm::Vec3::zero;
+      node.unknown80 = mm::Vec3::zero;
+      node.unknown90 = mm::Vec3::zero;
+      node.unknown30 = mm::Vec3::zero;
+      node.unknown40 = mm::Quat::identity;
+      node.unknowna0 = anm::Skeleton::INVALID_BONE;
+      continue;
+    }
+    const anm::QsTransform &transform = pose.getBoneModelSpace(bone);
+    const anm::QsTransform &localTransform = pose.getBoneLocalSpace(bone);
+    node.unknown00 = mm::Vec3(transform.unknown00.x, transform.unknown00.y, transform.unknown00.z);
+    node.unknown10 = transform.unknown10;
+    node.unknown70 = mm::Vec3(transform.unknown00.x, transform.unknown00.y, transform.unknown00.z);
+    node.unknown80 = mm::Vec3(localTransform.unknown00.x, localTransform.unknown00.y, localTransform.unknown00.z);
+    node.unknown50 = mm::Vec3(transform.unknown00.x, transform.unknown00.y, transform.unknown00.z);
+    node.unknown20 = mm::Vec3(transform.unknown00.x, transform.unknown00.y, transform.unknown00.z);
+    u16 parent = skeleton->unknown20[bone];
+    if (parent == anm::Skeleton::INVALID_BONE) {
+      node.unknown30 = mm::Vec3::zero;
+      node.unknown40 = mm::Quat::identity;
+    } else {
+      const anm::QsTransform &parentTransform = pose.getBoneModelSpace(parent);
+      node.unknown30 = mm::Vec3(parentTransform.unknown00.x, parentTransform.unknown00.y, parentTransform.unknown00.z);
+      node.unknown40 = parentTransform.unknown10;
+    }
+    node.unknown60 = mm::Vec3::zero;
+    node.unknowna0 = bone;
+  }
+  return result;
+}
 
 void CalcUtil::applyAccel(mm::mtl::Vector<mm::Vec3> &forces, NodeArray *nodes) {
   u32 count = nodes->unknown10.size();
@@ -135,6 +191,25 @@ void CalcUtil::applyHingeConstraints(const anm::Array<ResHingeConstraint> &const
   }
   for (u32 i = 0; i < count; i++) {
     limitDistance(constraints[i], nodes);
+  }
+}
+
+void CalcUtil::buildDetectCollisionJobs(const CollionArray &collisions, const NodeArray &nodes, DetectInfoBuffer *buffer, anm::JobQueue *queue) {
+  anm::ArrayIterartor<const ResNodeCollision> end = nodes.unknown08->end();
+  for (anm::ArrayIterartor<const ResNodeCollision> it = nodes.unknown08->begin(); it != end; ++it) {
+    const ResNodeCollision &nodeCollision = *it;
+    const Node &node0 = nodes.unknown10[nodeCollision.unknown00];
+    const Node &node1 = nodes.unknown10[nodeCollision.unknown02];
+    mm::Vec3 position = node0.unknown50 * (1.0f - nodeCollision.unknown04) + node1.unknown50 * nodeCollision.unknown04;
+    for (const ShpereCollObj &sphere : collisions.unknown08) {
+      addDetectSphereJob(&sphere, &*it, &nodes, position, buffer, queue);
+    }
+    for (const CapsuleCollObj &capsule : collisions.unknown30) {
+      addDetectCapsuleJob(&capsule, &*it, &nodes, position, buffer, queue);
+    }
+    for (const PlaneCollObj &plane : collisions.unknown58) {
+      addDetectPlaneJob(&plane, &*it, &nodes, position, buffer, queue);
+    }
   }
 }
 

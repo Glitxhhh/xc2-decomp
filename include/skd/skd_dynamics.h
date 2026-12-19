@@ -7,6 +7,7 @@
 #include "mm_math/mm_quat.h"
 #include "mm_math/mm_vec3.h"
 #include "mm_math/mm_vec4.h"
+#include "mm_mtl/fixed_vector.h"
 #include "mm_mtl/vector.h"
 #include "skd/skd_packet.h"
 #include "types.h"
@@ -234,7 +235,7 @@ static_assert(sizeof(NodeArray) == 0x38, "");
 class DynamicsSolver {
 public:
   DynamicsSolver(mm::mtl::IAllocator *allocator, const ResSolver &resSolver, u32 index);
-  // Inline default; D2 and D0 match in a scratch instantiation.
+  // Inline default; the vtable, D2 and D0 are emitted in skd_solver.cpp with solve (the first out-of-line virtual).
   virtual ~DynamicsSolver() = default;
   virtual void solve(f32 deltaTime, const CollionArray &collisions, const Packet &packet);
   virtual void solveMT(f32 deltaTime, const CollionArray &collisions, const Packet &packet, anm::ThreadPool &threadPool);
@@ -261,6 +262,7 @@ static_assert(offsetof(DynamicsSolver, m_solverBlendWeight) == 0x7c, "");
 static_assert(offsetof(DynamicsSolver, unknown80) == 0x80, "");
 static_assert(sizeof(DynamicsSolver) == 0x88, "");
 
+// The hit list is a FixedVector of 32 pointers: the destructor of a local job clears its size (addApplyDetectJobs, 0x710097def4).
 class ApplyDetectJob : public anm::Job {
 public:
   static const char *_TYPE_NAME;
@@ -269,14 +271,12 @@ public:
 
   u16 unknown10; // Inferred role: node index; original member name unknown.
   u8 _12[0x06];
-  DetectInfo *unknown18[0x20]; // Inferred role: hits of the node; original member name unknown.
-  size_t unknown118;           // Inferred role: hit count; original member name unknown.
-  NodeArray *unknown120;       // Inferred role: simulated nodes; original member name unknown.
+  mm::mtl::FixedVector<DetectInfo *, 0x20> unknown18; // Inferred role: hits of the node; original member name unknown.
+  NodeArray *unknown120;                              // Inferred role: simulated nodes; original member name unknown.
 };
 
 static_assert(offsetof(ApplyDetectJob, unknown10) == 0x10, "");
 static_assert(offsetof(ApplyDetectJob, unknown18) == 0x18, "");
-static_assert(offsetof(ApplyDetectJob, unknown118) == 0x118, "");
 static_assert(offsetof(ApplyDetectJob, unknown120) == 0x120, "");
 static_assert(sizeof(ApplyDetectJob) == 0x128, "");
 
@@ -404,7 +404,7 @@ public:
   static void addForceTransform(const NodeArray &nodes, mm::mtl::Vector<mm::Vec3> *forces);
   static void addForceSpring(const NodeArray &nodes, const anm::Array<ResSpringConstraint> &constraints, mm::mtl::Vector<mm::Vec3> *forces);
   static void applyAccel(mm::mtl::Vector<mm::Vec3> &forces, NodeArray *nodes);
-  static void integrate(f32 deltaTime, f32 step, NodeArray *nodes);
+  static void integrate(f32 prevDeltaTime, f32 deltaTime, NodeArray *nodes);
   static void applyStickConstraints(const anm::Array<ResStickConstraint> &constraints, NodeArray *nodes);
   static void applySpringConstraints(const anm::Array<ResSpringConstraint> &constraints, NodeArray *nodes);
   static void applyHingeConstraints(const anm::Array<ResHingeConstraint> &constraints, NodeArray *nodes);

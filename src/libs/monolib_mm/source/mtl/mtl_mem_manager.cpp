@@ -524,12 +524,7 @@ void MemManager::terminate() {
   _region->clear();
   unknown003.deallocate(_region);
   _region = nullptr;
-  // Evidence: game 0x710077f158 unrolls by 4 with a 64-bit byte offset; an index loop alone unrolls by 2 (47 insns), a pointer-only loop by 4 but with another shape.
-  unknown002 *slot = s_ptrMap.unknown00;
-  for (size_t i = 0; i < 512; i++, slot++) {
-    slot->m_region = nullptr;
-    slot->unknown08 = 0;
-  }
+  unknown026();
   unknown003.destroy(true);
 }
 
@@ -1206,6 +1201,17 @@ void CallStackManager::initialize() {
     m_allocator.create(m_buffer, size, "CallStackAllocator");
     m_bufferSize = size;
   }
+}
+
+// Inferred role: backing store of unknown003, the heap of the memory manager records (0x71014c7900); original name unknown.
+static u8 unknown025[0x700000];
+
+void MemManager::initialize() {
+  CallStackManager::initialize();
+  unknown003.create(unknown025, sizeof(unknown025), "MemManagerHeap");
+  unknown026();
+  _region = new (unknown003.allocate(sizeof(mm::mtl::FixedObjectAllocator<Region, 512>), 8)) mm::mtl::FixedObjectAllocator<Region, 512>;
+  s_bInitialize = true;
 }
 
 void CallStackManager::finalize() {
