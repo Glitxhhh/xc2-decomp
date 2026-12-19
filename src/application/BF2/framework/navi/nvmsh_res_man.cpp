@@ -3,6 +3,7 @@
 #include <string.h>
 
 #include "ml/dev_file_th.h"
+#include "mm_math/mm_vec3.h"
 #include "mtl/mem_manager.h"
 #include "navi/nvmsh_ac_obj_base.h"
 #include "navi/nvmsh_res_mem_man.h"
@@ -93,6 +94,222 @@ void NvmshResMan::updateMemMove(const mm::Vec3 &position, bool unknown, const mm
     return;
   }
   notResCall(index);
+}
+
+void NvmshResMan::resInfoUpdate(const mm::Vec3 &position, bool unknown, const mm::Vec3 &previous, int index) {
+  for (s32 i = 0; i < 4; ++i) {
+    if ((unknown16a4 & (0x110000 << i)) == (0x100000 << i)) {
+      if (unknown28[i] != nullptr) {
+        unknown28[i]->createNavi();
+        unknown28[i] = nullptr;
+      }
+      unknown16a4 &= ~(0x100000 << i);
+    }
+  }
+
+  unknown16a4 &= ~4;
+  unknown58 = nullptr;
+  unknown60 = nullptr;
+  if ((unknown16a4 & 8) != 0) {
+    unknown16a4 = (unknown16a4 & ~0xc) | 4;
+  }
+
+  if (unknown16e8 != index) {
+    unknown16e8 = index;
+    unknown16a4 |= 4;
+  }
+
+  const unknown024 *head = reinterpret_cast<const unknown024 *>(unknown50);
+  const _NvMhAllWorldHead *worlds = reinterpret_cast<const _NvMhAllWorldHead *>(unknown50 + head->unknown10);
+  s32 found = -1;
+  for (s32 i = 0; i < head->unknown14; ++i) {
+    if (worlds[i].unknown2c == unknown16e8) {
+      found = i;
+      break;
+    }
+  }
+
+  if ((unknown16a4 & 4) != 0) {
+    for (s32 i = 0; i < 26; ++i) {
+      m_nvmshResData[i].unknown00 |= 4;
+      m_nvmshResData[i].unknown04 = 0;
+    }
+  }
+
+  memset(m_naviCalcResTbl, 0, sizeof(_NaviCalcResTbl) * 2);
+  m_naviCalcResTbl[0].unknown1b8 = unknown16c8;
+  m_naviCalcResTbl[1].unknown1b8 = unknown16c8;
+  if (found == -1) {
+    unknown16a4 &= ~0x04000002;
+    unknown16a0 = 0;
+    for (s32 i = 0; i < 26; ++i) {
+      m_nvmshResData[i].update(unknown48);
+    }
+    return;
+  }
+
+  unknown58 = &worlds[found];
+  calcNaviInfoUpdate(position, unknown58, unknown, previous);
+  if (head->unknown18 != 0) {
+    unknown60 = reinterpret_cast<const _NvMhAllWrdConectHead *>(unknown50 + head->unknown18) + found;
+    calcConectInfoUpdate(unknown58, unknown60);
+  }
+  unknown16c8->unknown00 = unknown58;
+  calcNaviObjUpdate();
+}
+
+void NvmshResMan::calcNaviInfoUpdate(const mm::Vec3 &position, const _NvMhAllWorldHead *world, bool unknown, const mm::Vec3 &previous) {
+  unknown16a4 |= 2;
+  memset(unknown16c8, 0, sizeof(unknown003));
+  f32 offsetX = position.x - world->unknown18;
+  f32 offsetZ = position.z - world->unknown20;
+  unknown16c8->unknown10 = position;
+  unknown16c8->unknown30 = position;
+  unknown16c8->unknown40 = world->unknown08;
+  unknown16c8->unknown44 = 1.0f / unknown16c8->unknown40;
+  unknown16c8->unknown48_s16.unknown00 = static_cast<s16>(static_cast<int>(offsetX * unknown16c8->unknown44)) - 2;
+  unknown16c8->unknown48_s16.unknown02 = static_cast<s16>(static_cast<int>(offsetZ * unknown16c8->unknown44)) - 2;
+  unknown16c8->unknown30.x = world->unknown08 * unknown16c8->unknown48_s16.unknown00 + world->unknown18;
+  unknown16c8->unknown30.z = world->unknown08 * unknown16c8->unknown48_s16.unknown02 + world->unknown20;
+  unknown16c8->unknown20 = unknown16c8->unknown30;
+  unknown16c8->unknown20.x = world->unknown08 * 5.0f + unknown16c8->unknown20.x;
+  unknown16c8->unknown20.z = world->unknown08 * 5.0f + unknown16c8->unknown20.z;
+  unknown16c8->unknown54 = unknown16c8->unknown48_s16.unknown00 < 0 ? 0 : unknown16c8->unknown48_s16.unknown00;
+  unknown16c8->unknown56 = unknown16c8->unknown48_s16.unknown02 < 0 ? 0 : unknown16c8->unknown48_s16.unknown02;
+  unknown16c8->unknown50 = unknown16c8->unknown48_s16.unknown00 + 5;
+  if (unknown16c8->unknown50 > world->unknown00) {
+    unknown16c8->unknown50 = world->unknown00;
+  }
+  unknown16c8->unknown52 = unknown16c8->unknown48_s16.unknown02 + 5;
+  if (unknown16c8->unknown52 > world->unknown04) {
+    unknown16c8->unknown52 = world->unknown04;
+  }
+  unknown16a0 = 0;
+  if (unknown) {
+    f32 previousX = previous.x - world->unknown18;
+    f32 previousZ = previous.z - world->unknown20;
+    unknown16c8->unknown4c_s16.unknown00 = static_cast<s16>(static_cast<int>(previousX * unknown16c8->unknown44));
+    unknown16c8->unknown4c_s16.unknown02 = static_cast<s16>(static_cast<int>(previousZ * unknown16c8->unknown44));
+    if (unknown16c8->unknown4c_s16.unknown00 >= 0 && unknown16c8->unknown4c_s16.unknown02 >= 0 && unknown16c8->unknown4c_s16.unknown00 < world->unknown00 &&
+        unknown16c8->unknown4c_s16.unknown02 < world->unknown04) {
+      unknown16a4 |= 0x04000000;
+    } else {
+      unknown16a4 &= ~0x04000000;
+    }
+  } else {
+    unknown16a4 &= ~0x04000000;
+  }
+
+  if (unknown58->unknown30 != 0) {
+    const u8 *resource = unknown50 + unknown58->unknown30;
+    const unknown025 *wayPoint = reinterpret_cast<const unknown025 *>(resource);
+    unknown006 &first = m_naviCalcResTbl[0].unknown190;
+    first.unknown00 = resource;
+    first.unknown08 = reinterpret_cast<const unknown016 *>(resource + wayPoint->unknown04);
+    first.unknown10 = reinterpret_cast<const unknown007 *>(resource + wayPoint->unknown1c);
+    first.m_nvMhWayPointTree = reinterpret_cast<const _NvMhWayPointTree *>(resource + wayPoint->unknown08);
+    first.unknown20 = reinterpret_cast<const u16 *>(resource + wayPoint->unknown10);
+    unknown006 &second = m_naviCalcResTbl[1].unknown190;
+    second.unknown00 = resource;
+    second.unknown08 = reinterpret_cast<const unknown016 *>(resource + wayPoint->unknown04);
+    second.unknown10 = reinterpret_cast<const unknown007 *>(resource + wayPoint->unknown20);
+    second.m_nvMhWayPointTree = reinterpret_cast<const _NvMhWayPointTree *>(resource + wayPoint->unknown08);
+    second.unknown20 = reinterpret_cast<const u16 *>(resource + wayPoint->unknown10);
+  }
+}
+
+// Inferred helper: picks the free read slot of the cell, -1 when every slot is taken or a slot already reads it;
+// original name unknown. Used twice by resourceNaviUpdate.
+static inline s32 unknown026(NvmshResMan *resMan, s32 cell) {
+  s32 slot = -1;
+  for (s32 i = 0; i < 4; ++i) {
+    if (resMan->unknown28[i] == nullptr) {
+      if (slot == -1 && (resMan->unknown16a4 & (0x100000 << i)) == 0) {
+        slot = i;
+      }
+    } else if (cell == resMan->unknown28[i]->unknownc0) {
+      return -1;
+    }
+  }
+  return slot;
+}
+
+void NvmshResMan::resourceNaviUpdate() {
+  const _NvMhAllWorldHead *world = unknown58;
+  if (world == nullptr) {
+    return;
+  }
+
+  s32 free = 0;
+  for (s32 i = 0; i < 4; ++i) {
+    if ((unknown16a4 & (0x100000 << i)) == 0) {
+      ++free;
+    }
+  }
+  if (free == 0) {
+    return;
+  }
+
+  const u8 *resource = unknown50;
+  const unknown024 *head = reinterpret_cast<const unknown024 *>(resource);
+  const u16 *cells = reinterpret_cast<const u16 *>(resource + world->unknown24);
+  for (s32 y = 0; y < 5; ++y) {
+    for (s32 x = 0; x < 5; ++x) {
+      if (m_naviCalcResTbl->unknown08[y * 5 + x] != nullptr) {
+        continue;
+      }
+
+      s32 cellX = x + static_cast<s16>(unknown16c8->unknown48);
+      if (cellX < 0 || cellX >= world->unknown00) {
+        continue;
+      }
+      s32 cellY = y + (unknown16c8->unknown48 >> 16);
+      if (cellY < 0 || cellY >= world->unknown04) {
+        continue;
+      }
+
+      s32 cell = cellX + world->unknown00 * cellY;
+      u32 readIndex = cells[cell];
+      if (readIndex == 0) {
+        continue;
+      }
+
+      s32 slot = unknown026(this, cell);
+      if (slot != -1) {
+        unknown28[slot] = createNaviDataRead(reinterpret_cast<const _NvMhAllReadObj *>(unknown50 + head->unknown08) + readIndex - 1, slot, cell);
+        if (unknown28[slot] == nullptr) {
+          return;
+        }
+        if (free-- < 2) {
+          return;
+        }
+      }
+    }
+  }
+
+  if ((unknown16a4 & 0x04000000) == 0 || m_naviCalcResTbl->unknown140 != nullptr) {
+    return;
+  }
+
+  s32 cellX = unknown16c8->unknown4c_s16.unknown00;
+  if (cellX < 0 || cellX >= world->unknown00) {
+    return;
+  }
+  s32 cellY = unknown16c8->unknown4c_s16.unknown02;
+  if (cellY < 0 || cellY >= world->unknown04) {
+    return;
+  }
+
+  s32 cell = world->unknown00 * cellY + cellX;
+  u32 readIndex = cells[cell];
+  if (readIndex == 0) {
+    return;
+  }
+
+  s32 slot = unknown026(this, cell);
+  if (slot != -1) {
+    unknown28[slot] = createNaviDataRead(reinterpret_cast<const _NvMhAllReadObj *>(unknown50 + head->unknown08) + readIndex - 1, slot, cell);
+  }
 }
 
 // Inferred helper: fills the connect tables of one layer from its connect resource; original name unknown. The names

@@ -942,3 +942,11 @@ About fifty commits of undefined functions in classes that otherwise matched. Mo
 - **`(*v)[i] += expr` runs the `operator[]` asserts before `expr`.** A local for `expr` first restores the game's order (the rotate before the force asserts).
 - **`mm::max(8u, n)` gives `csel ... hi`; `mm::max(n, 8u)` gives `lo`.** `skd::CollionArray::CollionArray` (0x710097bb08, 657 instructions).
 - **`y <= 4 && x <= 4 && (y | x) >= 0` with `y` first gives `cmp; ccmp`.** `navi::NvmshAcObjBaseDef::stateUpdate` (0x71008eddac); `x` first gives two branches.
+
+## Error viewer, navi resource updates, light lists and PC movement (2026-12-19)
+
+- **A wide text member built as `str wzr` heads and a zero length is a small class with a constructor.** `ml::ErrViewer::reqError(const wchar_t *, ...)` (0x710073e7c8, 199 instructions): plain arrays cannot give the store order.
+- **Reading an `s16` member gives `sxth; tbnz w, #31`.** `navi::NvmshResMan::resourceNaviUpdate` (0x71008f01e4, 205 instructions) and `calcNaviInfoUpdate` (0x71008efb00, 198); `(s16)word`, shifts or a bit-field give `tbnz #15` or `lsl; cmp`. Reading both halves into locals before `x >= 0 && y >= 0` folds them into `(x | y) >= 0`.
+- **The flag test before the float compare gives `ccmp`.** `ml::DrLightMan::stockDirList` (0x71007e5c94, 140 instructions): `if (!f1 && (flags & 1) != 0 && strength > 0.0f)` gives `fcmp; and; ccmp`; the float compare first gives `ldrb; tbnz`.
+- **A 12-byte copy plus a separate 4-byte alpha means a `Col3` and an `f32`, not a `Col4`.** `DrLightObjDir` color at `+0x80`.
+- **The arm order of a three-way state picks the block layout.** `gf::GfComBehaviorPc::warpNormal` (0x710056711c, 397 instructions) matches only as `if (navi != 0) { if (navi != 2) return false; ... } else { ... }`; a switch gives the same count with 116 differing rows.

@@ -8,6 +8,7 @@
 namespace navi {
 
 struct _NaviCalcResInfo;
+struct _NvMhAllWorldHead;
 class NvmshColiResult;
 class NvmshResMan;
 class NvmshResObj;
@@ -77,46 +78,47 @@ static_assert(sizeof(unknown013) == 0x04, "");
 // the 0x4c and 0x4e cells and reads unknown48; getGblConectId (0x71008ea564) reads the pointer at 0x00 and unknown48.
 // The original type name is unknown.
 struct unknown003 {
-  const s32 *unknown00; // Inferred role: row stride of the grid; original member name unknown.
-  u8 _08[0x20 - 0x08];
-  f32 unknown20; // Inferred role: maximum x of the range; original member name unknown.
-  u8 _24[4];
-  f32 unknown28; // Inferred role: maximum z of the range; original member name unknown.
-  u8 _2c[4];
-  f32 unknown30; // Inferred role: minimum x of the range; original member name unknown.
-  u8 _34[4];
-  f32 unknown38; // Inferred role: minimum z of the range; original member name unknown.
-  u8 _3c[0x44 - 0x3c];
-  f32 unknown44; // Inferred role: scale applied to the position offsets by calcNaviInfoUpdate; original member name unknown.
+  const _NvMhAllWorldHead *unknown00; // Inferred role: world of the resource, stored by resInfoUpdate (0x71008ef86c); original member name unknown.
+  u8 _08[0x10 - 0x08];
+  mm::Vec3 unknown10; // Inferred role: position the layer was built for, stored by calcNaviInfoUpdate; original member name unknown.
+  mm::Vec3 unknown20; // Inferred role: maximum corner of the range; original member name unknown.
+  mm::Vec3 unknown30; // Inferred role: minimum corner of the range; original member name unknown.
+  f32 unknown40;      // Inferred role: cell size of the world; original member name unknown.
+  f32 unknown44;      // Inferred role: scale applied to the position offsets by calcNaviInfoUpdate, the inverse of unknown40; original member name unknown.
   // Inferred role: grid origin, x in the low s16 and y in the high s16. checkChacheRoot reads the packed word and
   // createPosRootReadInfo (0x71008ebd1c) reads each half; original member names unknown.
   union {
     s32 unknown48;
     unknown013 unknown48_s16;
   };
-  s16 unknown4c; // Inferred role: grid cell x written by calcNaviInfoUpdate; original member name unknown.
-  s16 unknown4e; // Inferred role: grid cell y written by calcNaviInfoUpdate; original member name unknown.
+  // Inferred role: grid cell of the previous position, x in the low s16 and y in the high s16; calcNaviInfoUpdate
+  // stores each half and reads the packed word; original member names unknown.
+  union {
+    s32 unknown4c;
+    unknown013 unknown4c_s16;
+  };
   // Cell window read by NvmshUtilSeach::isCheckInMesh (0x71008f7b48): x in [unknown54, unknown50), y in [unknown56,
   // unknown52). The original member names are unknown.
   s16 unknown50;
   s16 unknown52;
   s16 unknown54;
   s16 unknown56;
+  u8 _58[0x60 - 0x58];
 };
 
+static_assert(offsetof(unknown003, unknown10) == 0x10, "");
 static_assert(offsetof(unknown003, unknown20) == 0x20, "");
-static_assert(offsetof(unknown003, unknown28) == 0x28, "");
 static_assert(offsetof(unknown003, unknown30) == 0x30, "");
-static_assert(offsetof(unknown003, unknown38) == 0x38, "");
+static_assert(offsetof(unknown003, unknown40) == 0x40, "");
 static_assert(offsetof(unknown003, unknown44) == 0x44, "");
 static_assert(offsetof(unknown003, unknown48) == 0x48, "");
 static_assert(offsetof(unknown003, unknown4c) == 0x4c, "");
-static_assert(offsetof(unknown003, unknown4e) == 0x4e, "");
 static_assert(offsetof(unknown003, unknown50) == 0x50, "");
 static_assert(offsetof(unknown003, unknown52) == 0x52, "");
 static_assert(offsetof(unknown003, unknown54) == 0x54, "");
 static_assert(offsetof(unknown003, unknown56) == 0x56, "");
 static_assert(offsetof(unknown003, unknown00) == 0x00, "");
+static_assert(sizeof(unknown003) == 0x60, "");
 
 // Element of _NaviCalcResTbl::unknown190.unknown10: two connect cells of 4 bytes. NvmshAcObjBase::stockWayPointMesh
 // (0x71008e9720) compares the three fields of one cell with three different fields of a mesh id, unknown00 with
@@ -241,23 +243,25 @@ struct _NaviCalcResTbl {
   u8 _00[0x08];
   const NvmshResObj *unknown08[25]; // Inferred role: 5x5 grid cell cache; original member name unknown.
   u8 _d0[0x13c - 0xd0];
-  u32 unknown13c; // Inferred role: byte size of the connect bit table rounded up to 32; original member name unknown.
-  u8 _140[0x148 - 0x140];
-  const u8 *unknown148;         // Inferred role: connect resource; original member name unknown.
-  const u16 *unknown150;        // Inferred role: connect table of u16 values; original member name unknown.
-  const u16 *unknown158;        // Inferred role: connect table of u16 values; original member name unknown.
-  const unknown017 *unknown160; // Inferred role: connect table, one entry per mesh; original member name unknown.
-  const u32 *unknown168;        // Inferred role: connect table, one word per connection; original member name unknown.
-  const unknown019 *unknown170; // Inferred role: connect table, two connection halves per element; original member name unknown.
-  const u8 *unknown178;         // Inferred role: connect table; original member name unknown.
-  const u8 *unknown180;         // Inferred role: optional connect table; original member name unknown.
-  const u16 *unknown188;        // Inferred role: optional connect table; original member name unknown.
-  unknown006 unknown190;        // Inferred role: way point tables; original member name unknown.
-  const unknown003 *unknown1b8; // Inferred role: grid header; original member name unknown.
+  u32 unknown13c;                // Inferred role: byte size of the connect bit table rounded up to 32; original member name unknown.
+  const NvmshResObj *unknown140; // Inferred role: first data block of the cell holding the previous position, tested by resourceNaviUpdate (0x71008f01e4) and stored by calcNaviObjUpdate
+                                 // (0x71008effa4); original member name unknown.
+  const u8 *unknown148;          // Inferred role: connect resource; original member name unknown.
+  const u16 *unknown150;         // Inferred role: connect table of u16 values; original member name unknown.
+  const u16 *unknown158;         // Inferred role: connect table of u16 values; original member name unknown.
+  const unknown017 *unknown160;  // Inferred role: connect table, one entry per mesh; original member name unknown.
+  const u32 *unknown168;         // Inferred role: connect table, one word per connection; original member name unknown.
+  const unknown019 *unknown170;  // Inferred role: connect table, two connection halves per element; original member name unknown.
+  const u8 *unknown178;          // Inferred role: connect table; original member name unknown.
+  const u8 *unknown180;          // Inferred role: optional connect table; original member name unknown.
+  const u16 *unknown188;         // Inferred role: optional connect table; original member name unknown.
+  unknown006 unknown190;         // Inferred role: way point tables; original member name unknown.
+  const unknown003 *unknown1b8;  // Inferred role: grid header; original member name unknown.
 };
 
 static_assert(offsetof(_NaviCalcResTbl, unknown08) == 0x08, "");
 static_assert(offsetof(_NaviCalcResTbl, unknown13c) == 0x13c, "");
+static_assert(offsetof(_NaviCalcResTbl, unknown140) == 0x140, "");
 static_assert(offsetof(_NaviCalcResTbl, unknown148) == 0x148, "");
 static_assert(offsetof(_NaviCalcResTbl, unknown188) == 0x188, "");
 static_assert(offsetof(_NaviCalcResTbl, unknown190) == 0x190, "");
