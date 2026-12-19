@@ -950,3 +950,12 @@ About fifty commits of undefined functions in classes that otherwise matched. Mo
 - **The flag test before the float compare gives `ccmp`.** `ml::DrLightMan::stockDirList` (0x71007e5c94, 140 instructions): `if (!f1 && (flags & 1) != 0 && strength > 0.0f)` gives `fcmp; and; ccmp`; the float compare first gives `ldrb; tbnz`.
 - **A 12-byte copy plus a separate 4-byte alpha means a `Col3` and an `f32`, not a `Col4`.** `DrLightObjDir` color at `+0x80`.
 - **The arm order of a three-way state picks the block layout.** `gf::GfComBehaviorPc::warpNormal` (0x710056711c, 397 instructions) matches only as `if (navi != 0) { if (navi != 2) return false; ... } else { ... }`; a switch gives the same count with 116 differing rows.
+
+## Menu listeners, work messages and seam render lists (2026-12-19)
+
+- **A raw array subscript evaluates the index before the owner.** `p->arr[idx]` loads `idx` first; when the game loads the owner first, the member is a class with `operator[]` such as `FixedArray` (`GfMenuObjFieldSkill`, 0x71004671ec, 661 instructions).
+- **A nested `switch` keeps the game's compare order where an `if` chain on one value does not.** `switch (type) { case 3: ... case 0: ... default: ... }` gave the game's `cbz` first; `if (type == 0)` first gave `cmp #3` first.
+- **Copying a queued entry to a local before the send loads every field before the next call.** `GfMenuObjExpGet::ListListener::reciveEvent` (0x71004641bc, 369 instructions): `ExpGetInfo info = queue->front(); sendOpen(handle, info);`.
+- **A by-value struct return from an inlined function gives a 64-bit entry load.** `GfMenuObjMercenaryForm::ListListener::reciveEvent` (0x7100493728, 752 instructions) reads the selected blade through a single-user `copyContents` helper (ruling 9); struct copies and field reads give 32-bit loads (753 instructions).
+- **Two `switch` cases that set the same value keep two compares; the equivalent `||` folds to `(x | 1) == 3`.** `ml::WorkCpu::updateMessage` (0x7100775464, 282 instructions); the exit-request case must also come last, or SimplifyCFG hoists the shared `this + 0x2040` above the loop guard.
+- **Branch folding merges a common tail only from three instructions.** A two-instruction `mov; b` tail stays duplicated (`GfMenuObjMainMenu2::openChrChangeSub`, 589 against 588).

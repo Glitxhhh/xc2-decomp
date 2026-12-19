@@ -642,6 +642,62 @@ void DrResMdoSeamWrkInst::seachShadowCheck(DrResMdoInstAnmObj *anm) {
   }
 }
 
+void DrResMdoSeamWrkInst::seachRenderMdlList(MdoArgSeamUpdate &update) {
+  MdoArgSeamInst arg;
+  arg.unknown04 = true;
+  arg.unknown00 = 0;
+  arg.unknown08 = 999999.0f;
+  DrMan *man = DrMan::getIns();
+  f32 range = man->unknown1cd0[man->unknown1ccc];
+  arg.unknown0c = range * range;
+  arg.m_drResMdoInstAnmObj = update.m_drResMdoInstAnmObj;
+  arg.m_drCalcClipMan = update.m_drCalcClipMan;
+  unknown128 = unknown120[0];
+  const unknown404 *data = unknown28;
+  for (int i = 0; i < data->unknown2c; i++) {
+    chankRenderMdl(unknown128->m_mdsPosRangeTreeData + i, arg);
+  }
+  for (int i = 1; i < unknown140; i++) {
+    unknown128 = unknown120[i];
+    const unknown405 *etcData = reinterpret_cast<const unknown405 *>(unknown128->unknown00);
+    for (int j = 0; j < etcData->unknown18; j++) {
+      chankRenderMdl(unknown128->m_mdsPosRangeTreeData + j, arg);
+    }
+  }
+  for (int i = 0; i < unknown140; i++) {
+    unknown128 = unknown120[i];
+    int count = unknown128->unknown68;
+    u32 index = unknown128->unknown64;
+    if (count > 0) {
+      for (; count != 0; index++, count--) {
+        DrResMdoInstAnmObj *anm = update.m_drResMdoInstAnmObj;
+        DrResMdoInstPartsAnm *parts = nullptr;
+        if (anm->unknown00 != nullptr) {
+          parts = &anm->m_drResMdoInstPartsAnm[index];
+        }
+        if (parts->m_drResMdoPosInstAnm == nullptr || (parts->m_drResMdoPosInstAnm->unknown150 & 4) != 0) {
+          DrResMdoPos *pos = parts->m_drResMdoPos;
+          u32 gbl = pos->m_mdsPosKeepData->unknown62;
+          if (gbl == 0 || (unknown40[gbl >> 5] & (1 << (gbl & 0x1f))) == 0) {
+            f32 objAlpha = 1.0f;
+            if (anm->unknown00 != nullptr) {
+              objAlpha = anm->getObj(pos->unknown18)->m_alpha;
+            }
+            if (objAlpha > 0.0f) {
+              if (objAlpha < 1.0f) {
+                arg.unknown00 = objAlpha * 255.0f;
+              } else {
+                arg.unknown00 = 0;
+              }
+              objPartsRenderMdl(pos->m_mdsPosKeepData, pos, arg);
+            }
+          }
+        }
+      }
+    }
+  }
+}
+
 void DrResMdoSeamWrkInst::seachReadMdlList(u16 *vertexTbl, u16 *textureTbl, DrResMdoSeamVertex *seamVertex, DrResMdoSeamTexture *seamTexture, DrMdoCtlSeamInstMap *ctl) {
   unknown128 = unknown120[0];
   DrResMdoSeamWrkPosInst::seachCalcTbl(vertexTbl, textureTbl, seamVertex, seamTexture, &ctl->m_drResMdoSeamParmRead);
