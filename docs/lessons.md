@@ -959,3 +959,13 @@ About fifty commits of undefined functions in classes that otherwise matched. Mo
 - **A by-value struct return from an inlined function gives a 64-bit entry load.** `GfMenuObjMercenaryForm::ListListener::reciveEvent` (0x7100493728, 752 instructions) reads the selected blade through a single-user `copyContents` helper (ruling 9); struct copies and field reads give 32-bit loads (753 instructions).
 - **Two `switch` cases that set the same value keep two compares; the equivalent `||` folds to `(x | 1) == 3`.** `ml::WorkCpu::updateMessage` (0x7100775464, 282 instructions); the exit-request case must also come last, or SimplifyCFG hoists the shared `this + 0x2040` above the loop guard.
 - **Branch folding merges a common tail only from three instructions.** A two-instruction `mov; b` tail stays duplicated (`GfMenuObjMainMenu2::openChrChangeSub`, 589 against 588).
+
+## Menu initialisers, line parsers, party hierarchy and shadow caches (2026-12-19)
+
+- **A loop written `while (data[position] != 0)` with the classifier inside fixes the tail layout of the line readers.** `CsvReader::getLine` (0x7100695d58, 80 instructions) and `ml::IniParser::getLine` (0x71007584bc, 79): a `current` pointer local gave 82 and 81.
+- **A negated Shift-JIS pair test gives `cmp #253; b.hs`.** `ml::IniParser::splitToken` (0x7100757dcc, 80 instructions): `if (!(lead && trail)) { ... } else { pair }`; written positively it gives `cmp #252; b.hi`.
+- **A reference result makes the caller load the member after the call.** `gf::GfGameParty::getHierarchyByHandle` (0x7100327b64, 57 instructions) needs `GfDataParty::getPartyMember` to return `unknown123 &`; `u32 h = member.x; if (type != 4) h = 0;` then gives `csel wzr, w8, ne`.
+- **`UniquePtr::operator->` asserts; `.get()->` does not.** `gf::GfFieldEnemySensor::update` (0x710051164c, 357 instructions).
+- **Adding a pointer member makes a struct 8-aligned, and GVN then merges two adjacent `int` loads.** `ml::WinViewFrame::evtMousePickOn` (0x710076a8e4) kept the game's two loads only through a reference to the 4-aligned `Pnt` after `EventView` gained `WinView *unknown18`.
+- **`static const char *const` tables are read with `adrp`/`add`; a non-const table goes through the GOT.** `GfMenuObjNameSelect::MainListener::reciveEvent` (0x710049f814, 323 instructions).
+- **A helper that reads the owner's member inside keeps the game's reload before each call.** `GfMenuObjEnBook::initialize` (0x710045e184, 836 instructions): passing the member to the helper gives 855, a table loop 680.

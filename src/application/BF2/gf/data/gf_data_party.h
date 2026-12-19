@@ -44,7 +44,7 @@ public:
   static bool setDriver(u32 member, u32 driver);
   static unknown124 *getSDataParty();
   static bool isExistDriver(u32 driver);
-  static unknown123 *getPartyMember(u32 member);
+  static unknown123 &getPartyMember(u32 member);
   static mm::Vec3 *getSavePos(u32 member, bool isDriver);
   static mm::Vec3 *getSaveRot(u32 member, bool isDriver);
   static bool isEmptyDriver();

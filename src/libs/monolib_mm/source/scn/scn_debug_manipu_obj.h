@@ -4,11 +4,8 @@
 #include "ml/attr_transform.h"
 #include "ml/threadval.h"
 #include "mm_math/mm_mat44.h"
+#include "mm_math/mm_vec3.h"
 #include "types.h"
-
-namespace mm {
-struct Vec3;
-} // namespace mm
 
 namespace ml {
 
@@ -34,6 +31,12 @@ public:
   };
 
   void getGblMat(mm::Mat44 &matrix, bool isBack);
+  // Inferred role: vector rotated by the upper 3x3 of a matrix, without the translation row; original name unknown.
+  static mm::Vec3 unknown005(const mm::Mat44 &matrix, const mm::Vec3 &vector) {
+    return mm::Vec3(vector.x * matrix.rows[0][0] + vector.y * matrix.rows[1][0] + vector.z * matrix.rows[2][0],
+                    vector.x * matrix.rows[0][1] + vector.y * matrix.rows[1][1] + vector.z * matrix.rows[2][1],
+                    vector.x * matrix.rows[0][2] + vector.y * matrix.rows[1][2] + vector.z * matrix.rows[2][2]);
+  }
   ScnDebugManipuObj(SCNMANIPU type, Scn *scn, const mm::Mat44 *matrix, const mm::Vec3 *scale);
   virtual ~ScnDebugManipuObj() {}
   virtual bool checkMouseButtonDown(EventView *event) = 0;

@@ -69,7 +69,7 @@ bool GfDataParty::isExistDriver(u32 driver) {
   return false;
 }
 
-unknown123 *GfDataParty::getPartyMember(u32 member) { return &GfDataManager::getDataGame()->m_sDataParty.m_partyMember[member]; }
+unknown123 &GfDataParty::getPartyMember(u32 member) { return GfDataManager::getDataGame()->m_sDataParty.m_partyMember[member]; }
 
 mm::Vec3 *GfDataParty::getSavePos(u32 member, bool isDriver) {
   SDataGame *dataGame = GfDataManager::getDataGame();

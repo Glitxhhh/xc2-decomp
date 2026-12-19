@@ -223,14 +223,16 @@ void WinViewFrame::renderTitle(DebDraw *draw) const {
 // Forms measured: the flags test written first (`!(unknown3bc & 0x400) && !isChild`) is what keeps the game's `tbnz` on the child flag and the full word load of
 // unknown3bc (the child test first gives `cbnz` and `ldrb`); `isChild` as the `|` of two booleans, each read through the parent again (the game reloads the parent after
 // every call), gives the game's cset/orr.
+// The position is read through a reference to the Pnt: through the 8-aligned EventView GVN merges the two int loads into one 64-bit load, which the game does not have.
 bool WinViewFrame::evtMousePickOn(EventView *event) {
   if (event->unknown20 != 1) {
     return false;
   }
   unknown38 = getFramePick(event->pos);
   mm::Rect<int> frameRect = m_info->getFrameAbsRect(true);
-  int dx = event->pos.x - frameRect.x;
-  int dy = event->pos.y - frameRect.y;
+  const mm::Pnt<int> &pos = event->pos;
+  int dx = pos.x - frameRect.x;
+  int dy = pos.y - frameRect.y;
   unknown40 = static_cast<f32>(dx);
   unknown44 = static_cast<f32>(dy);
   unknown3c = static_cast<f32>(dx - m_info->getFrameRect(true).width);
