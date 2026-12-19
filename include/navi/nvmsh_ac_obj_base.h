@@ -9,7 +9,6 @@ namespace navi {
 
 class NvmshResMan;
 class NvmshResObj;
-struct _NvMhWayPointTree;
 
 // Mesh id of a navigation mesh cell: the row index, then the cell's x and y in the 5x5 cache grid. The offsets come
 // from getGblConectId (0x71008ea564), which takes it by value and reads bytes 2 and 3, and isRootToWayPoint
@@ -90,6 +89,12 @@ struct unknown003 {
   };
   s16 unknown4c; // Inferred role: grid cell x written by calcNaviInfoUpdate; original member name unknown.
   s16 unknown4e; // Inferred role: grid cell y written by calcNaviInfoUpdate; original member name unknown.
+  // Cell window read by NvmshUtilSeach::isCheckInMesh (0x71008f7b48): x in [unknown54, unknown50), y in [unknown56,
+  // unknown52). The original member names are unknown.
+  s16 unknown50;
+  s16 unknown52;
+  s16 unknown54;
+  s16 unknown56;
 };
 
 static_assert(offsetof(unknown003, unknown20) == 0x20, "");
@@ -100,6 +105,10 @@ static_assert(offsetof(unknown003, unknown44) == 0x44, "");
 static_assert(offsetof(unknown003, unknown48) == 0x48, "");
 static_assert(offsetof(unknown003, unknown4c) == 0x4c, "");
 static_assert(offsetof(unknown003, unknown4e) == 0x4e, "");
+static_assert(offsetof(unknown003, unknown50) == 0x50, "");
+static_assert(offsetof(unknown003, unknown52) == 0x52, "");
+static_assert(offsetof(unknown003, unknown54) == 0x54, "");
+static_assert(offsetof(unknown003, unknown56) == 0x56, "");
 static_assert(offsetof(unknown003, unknown00) == 0x00, "");
 
 // Element of _NaviCalcResTbl::unknown190.unknown10: two connect cells of 4 bytes. NvmshAcObjBase::stockWayPointMesh
@@ -118,11 +127,77 @@ struct unknown007 {
 
 static_assert(sizeof(unknown007) == 0x08, "");
 
+// Node of the way point tree walked by NvmshUtilColi::treeWayPoint (0x71008f48b8): a box (minimum corner, then maximum
+// corner), then the offset of its way point indices in unknown006::unknown20, their count and the count of child nodes;
+// the children are entries of unknown006::m_nvMhWayPointTree, 0x1c bytes each. The original member names are unknown.
+struct _NvMhWayPointTree {
+  f32 unknown00; // Inferred role: minimum x of the box; original member name unknown.
+  f32 unknown04; // Inferred role: minimum y of the box; original member name unknown.
+  f32 unknown08; // Inferred role: minimum z of the box; original member name unknown.
+  f32 unknown0c; // Inferred role: maximum x of the box; original member name unknown.
+  f32 unknown10; // Inferred role: maximum y of the box; original member name unknown.
+  f32 unknown14; // Inferred role: maximum z of the box; original member name unknown.
+  u16 unknown18; // Inferred role: offset of the way point indices in unknown006::unknown20; original member name unknown.
+  u8 unknown1a;  // Inferred role: number of way point indices; original member name unknown.
+  u8 unknown1b;  // Inferred role: number of child nodes; original member name unknown.
+};
+
+static_assert(offsetof(_NvMhWayPointTree, unknown14) == 0x14, "");
+static_assert(sizeof(_NvMhWayPointTree) == 0x1c, "");
+
+// Way point entry of unknown006::unknown08, read by NvmshUtilColi::checkWayPoint (0x71008f4a0c): a flag word whose bits 0
+// to 2 tell, per axis, which of the two points is the minimum, then the two end points of the segment. The original type
+// name is unknown.
+struct unknown016 {
+  u16 unknown00; // Inferred role: bit n set when the first point holds the maximum of axis n; original member name unknown.
+  u8 _02[2];
+  f32 unknown04; // Inferred role: first point x; original member name unknown.
+  f32 unknown08; // Inferred role: first point y; original member name unknown.
+  f32 unknown0c; // Inferred role: first point z; original member name unknown.
+  f32 unknown10; // Inferred role: second point x; original member name unknown.
+  f32 unknown14; // Inferred role: second point y; original member name unknown.
+  f32 unknown18; // Inferred role: second point z; original member name unknown.
+};
+
+static_assert(sizeof(unknown016) == 0x1c, "");
+
+// Entry of the connect mesh table _NaviCalcResTbl::unknown160, read by NvmshUtilConect::stockFastResult (0x71008f5e18)
+// and calcConectAStar (0x71008f4d6c): the number of connections of a mesh, the index of its first one in
+// _NaviCalcResTbl::unknown168 and an offset into _NaviCalcResTbl::unknown178. The original type name is unknown.
+struct unknown017 {
+  u16 unknown00; // Inferred role: unknown; original member name unknown.
+  u8 unknown02;  // Inferred role: number of connections; original member name unknown.
+  u8 _03;
+  u32 unknown04; // Inferred role: index of the first connection in _NaviCalcResTbl::unknown168; original member name unknown.
+  u32 unknown08; // Inferred role: offset into _NaviCalcResTbl::unknown178; original member name unknown.
+};
+
+static_assert(offsetof(unknown017, unknown02) == 0x02, "");
+static_assert(offsetof(unknown017, unknown04) == 0x04, "");
+static_assert(offsetof(unknown017, unknown08) == 0x08, "");
+static_assert(sizeof(unknown017) == 0x0c, "");
+
+// Half of an unknown019: the game reads the second u16 of it as a mesh index. The original type name is unknown.
+struct unknown018 {
+  u16 unknown00; // Inferred role: unknown; original member name unknown.
+  u16 unknown02; // Inferred role: target mesh index of a connection; original member name unknown.
+};
+
+static_assert(sizeof(unknown018) == 0x04, "");
+
+// Element of _NaviCalcResTbl::unknown170: a connection word of _NaviCalcResTbl::unknown168 selects the element by its
+// low 28 bits and the half by its bit 31. The original type name is unknown.
+struct unknown019 {
+  unknown018 unknown00[2]; // Inferred role: the two halves of a connection; original member name unknown.
+};
+
+static_assert(sizeof(unknown019) == 0x08, "");
+
 // Way point tables of one _NaviCalcResTbl layer. NvmshResMan::calcNaviInfoUpdate (0x71008efd94) fills the pointers
 // from the offsets 0x04, 0x1c, 0x08 and 0x10 of the world header; NvmshUtilColi::unknown20 points at their start.
 struct unknown006 {
   const u8 *unknown00;                         // Inferred role: world header base; original member name unknown.
-  const u8 *unknown08;                         // Inferred role: way point entries of 0x1c bytes; original member name unknown.
+  const unknown016 *unknown08;                 // Inferred role: way point entries; original member name unknown.
   const unknown007 *unknown10;                 // Inferred role: connect cells; original member name unknown.
   const _NvMhWayPointTree *m_nvMhWayPointTree; // Inferred role: root way point tree. Named after the game type (decision 58).
   const u16 *unknown20;                        // Inferred role: way point indices; original member name unknown.
@@ -136,16 +211,31 @@ static_assert(sizeof(unknown006) == 0x28, "");
 
 // Per-agent navigation calculation table. The 5x5 cell cache at 0x08 and the grid header at 0x1b8 are the members
 // checkChacheRoot reads; calcNaviInfoUpdate (0x71008efd94) fills the way point tables at 0x190. The offsets at 0x140,
-// 0x150, 0x158, 0x180 and 0x188 are visible in getGblConectId (0x71008ea564) and stay opaque here.
+// 0x150, 0x158, 0x180 and 0x188 are visible in getGblConectId (0x71008ea564) and stay opaque here; calcConectInfoUpdate
+// (0x71008efe18) fills the connect tables at 0x13c to 0x188.
 struct _NaviCalcResTbl {
   u8 _00[0x08];
   const NvmshResObj *unknown08[25]; // Inferred role: 5x5 grid cell cache; original member name unknown.
-  u8 _d0[0x190 - 0xd0];
+  u8 _d0[0x13c - 0xd0];
+  u32 unknown13c; // Inferred role: byte size of the connect bit table rounded up to 32; original member name unknown.
+  u8 _140[0x148 - 0x140];
+  const u8 *unknown148;         // Inferred role: connect resource; original member name unknown.
+  const u16 *unknown150;        // Inferred role: connect table of u16 values; original member name unknown.
+  const u16 *unknown158;        // Inferred role: connect table of u16 values; original member name unknown.
+  const unknown017 *unknown160; // Inferred role: connect table, one entry per mesh; original member name unknown.
+  const u32 *unknown168;        // Inferred role: connect table, one word per connection; original member name unknown.
+  const unknown019 *unknown170; // Inferred role: connect table, two connection halves per element; original member name unknown.
+  const u8 *unknown178;         // Inferred role: connect table; original member name unknown.
+  const u8 *unknown180;         // Inferred role: optional connect table; original member name unknown.
+  const u16 *unknown188;        // Inferred role: optional connect table; original member name unknown.
   unknown006 unknown190;        // Inferred role: way point tables; original member name unknown.
   const unknown003 *unknown1b8; // Inferred role: grid header; original member name unknown.
 };
 
 static_assert(offsetof(_NaviCalcResTbl, unknown08) == 0x08, "");
+static_assert(offsetof(_NaviCalcResTbl, unknown13c) == 0x13c, "");
+static_assert(offsetof(_NaviCalcResTbl, unknown148) == 0x148, "");
+static_assert(offsetof(_NaviCalcResTbl, unknown188) == 0x188, "");
 static_assert(offsetof(_NaviCalcResTbl, unknown190) == 0x190, "");
 static_assert(offsetof(_NaviCalcResTbl, unknown1b8) == 0x1b8, "");
 // The stride of the per-layer array in NvmshAccUtil::testNaviColiRange (0x71008f0c68) and NvmshResMan::calcNaviInfoUpdate.

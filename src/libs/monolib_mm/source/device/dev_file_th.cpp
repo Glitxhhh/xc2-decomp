@@ -620,6 +620,13 @@ bool DevFileTh::Impl::isLoadingBusy() {
   return false;
 }
 
+void DevFileTh::Impl::releaseRequest(DevFileJobTh *job) {
+  FileHandleTh *handle = job->m_fileHandleTh;
+  handle->releaseBuffer();
+  delete job;
+  unknown08850.deallocate(handle);
+}
+
 void DevFileTh::Impl::updateCancel() {
   for (unknown003::iterator it = unknown00000.begin(); it != unknown00000.end();) {
     DevFileJobTh *job = *it;

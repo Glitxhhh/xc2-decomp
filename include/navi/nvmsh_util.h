@@ -6,9 +6,8 @@
 
 namespace navi {
 
-class NvmshConectResult;
 struct _NaviCalcResTbl;
-struct _NaviClcMeshId;
+struct _NaviStMeshId;
 struct _NvMhWayPointTree;
 struct unknown006;
 
@@ -43,6 +42,26 @@ struct NvmshAStarResult {
 static_assert(offsetof(NvmshAStarResult, unknown38) == 0x38, "");
 static_assert(offsetof(NvmshAStarResult, unknown48) == 0x48, "");
 
+// Work area of an NvmshUtilConect search, reached through NvmshConectResult::unknown08; only the two tables read by
+// stockFastResult are known. The original type name is unknown.
+struct unknown020 {
+  u8 _00[0x18];
+  u32 *unknown18; // Inferred role: bit table of the visited meshes; original member name unknown.
+  u16 *unknown20; // Inferred role: cost of each mesh, bit 15 marking the search that reached it; original member name unknown.
+};
+
+static_assert(offsetof(unknown020, unknown18) == 0x18, "");
+static_assert(offsetof(unknown020, unknown20) == 0x20, "");
+
+// Result of a connection search. Only the members read by NvmshUtilConect::stockFastResult (0x71008f5e18) are known.
+class NvmshConectResult {
+public:
+  const _NaviCalcResTbl *unknown00; // Inferred role: calculation table searched; original member name unknown.
+  unknown020 *unknown08;            // Inferred role: work area; original member name unknown.
+};
+
+static_assert(offsetof(NvmshConectResult, unknown08) == 0x08, "");
+
 // Runs the connection A* searches over the navigation mesh.
 class NvmshUtilConect {
 public:
@@ -51,6 +70,7 @@ public:
   void seachSeamConectAStar(NvmshConectResult *result, bool unknown);
   void calcConectAStar();
   void calcSeamAStar();
+  int stockFastResult(u16 *route, int mesh, int count);
 
   NvmshConectResult *unknown00; // Inferred role: search result; original member name unknown.
   bool unknown08;               // Inferred role: search parameter; original member name unknown.
@@ -62,6 +82,23 @@ static_assert(offsetof(NvmshUtilConect, unknown08) == 0x08, "");
 static_assert(offsetof(NvmshUtilConect, unknown09) == 0x09, "");
 static_assert(sizeof(NvmshUtilConect) == 0x10, "");
 
+// Mesh id of the A* search; only the first word is known from NvmshUtilSeach::stockFastGoalResult (0x71008f6ee8), which
+// copies the whole 12 bytes as a unit.
+struct _NaviClcMeshId {
+  s32 unknown00; // Inferred role: mesh id compared by the goal tables; original member name unknown.
+  u8 _04[8];
+};
+
+static_assert(sizeof(_NaviClcMeshId) == 0x0c, "");
+
+// Pair of mesh ids of one goal entry of NvmshUtilSeach; the original type name is unknown.
+struct unknown014 {
+  _NaviClcMeshId unknown00; // Inferred role: first mesh id; original member name unknown.
+  _NaviClcMeshId unknown0c; // Inferred role: second mesh id; original member name unknown.
+};
+
+static_assert(sizeof(unknown014) == 0x18, "");
+
 // Runs the mesh A* search.
 class NvmshUtilSeach {
 public:
@@ -72,14 +109,23 @@ public:
   int stockFastResult(u32 *unknown, const _NaviClcMeshId *param2);
   int stockEndResult(u32 *unknown, const _NaviClcMeshId *param2, int param3);
   void stockGridTbl(const u32 *unknown);
+  bool stockFastGoalResult(_NaviClcMeshId &first, _NaviClcMeshId &second, int id);
+  bool stockEndGoalResult(_NaviClcMeshId &first, _NaviClcMeshId &second, int id);
+  static bool isCheckInMesh(const _NaviCalcResTbl *resTable, const _NaviStMeshId &meshId);
 
   NvmshAStarResult *unknown00; // Inferred role: search result; original member name unknown.
   u16 unknown08;               // Inferred role: cleared by the constructor; original member name unknown.
+  u8 _0a[0x38 - 0x0a];
+  s32 unknown38;            // Inferred role: clamped to 4 by the two goal stores; original member name unknown.
+  unknown014 unknown3c[10]; // Inferred role: goal entries; original member name unknown.
+  s32 unknown12c;           // Inferred role: number of goal entries; original member name unknown.
 };
 
 static_assert(offsetof(NvmshUtilSeach, unknown00) == 0x00, "");
 static_assert(offsetof(NvmshUtilSeach, unknown08) == 0x08, "");
-static_assert(sizeof(NvmshUtilSeach) == 0x10, "");
+static_assert(offsetof(NvmshUtilSeach, unknown38) == 0x38, "");
+static_assert(offsetof(NvmshUtilSeach, unknown3c) == 0x3c, "");
+static_assert(offsetof(NvmshUtilSeach, unknown12c) == 0x12c, "");
 
 // Collision result passed to the NvmshUtilColi tests. Only the members read by NvmshUtilColi::coliWayPoint
 // (0x71008f2c58) are known; the layout comes from that function and from NvmshUtilColi::testPointRadius
@@ -106,6 +152,7 @@ public:
   void setAttr(bool enable, u32 attr);
   bool coliWayPoint(bool flag);
   bool treeWayPoint(const _NvMhWayPointTree *tree);
+  bool checkWayPoint(int index);
 
   u8 _00[0x08];
   NvmshColiResult *m_nvmshColiResult; // Inferred role: result of the collision tests. Named after the game type (decision 58).

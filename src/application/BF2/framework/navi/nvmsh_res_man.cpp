@@ -79,6 +79,57 @@ void NvmshResMan::notResCall(int unknown) {
   }
 }
 
+// The game inlines calcMemMove and notResCall here (same unit).
+void NvmshResMan::updateMemMove(const mm::Vec3 &position, bool unknown, const mm::Vec3 &previous, int index) {
+  if ((unknown16a4 & 0x10) != 0) {
+    if ((unknown16a4 & 0xf0000) == 0) {
+      unknown48->calcMemMove();
+    }
+    unknown16a4 = (unknown16a4 & ~0x30) | 0x20;
+  }
+
+  if (unknown50 != nullptr && (unknown16a4 & 1) == 0) {
+    resInfoUpdate(position, unknown, previous, index);
+    return;
+  }
+  notResCall(index);
+}
+
+// Inferred helper: fills the connect tables of one layer from its connect resource; original name unknown. The names
+// unknown001 to unknown003 are taken in the unit (nvmsh_res_obj.cpp), so this one is the next free name.
+static void unknown004(NvmshResMan *resMan, int layer, const u8 *resource) {
+  const unknown015 *connect = reinterpret_cast<const unknown015 *>(resource);
+  u32 size = (connect->unknown1c / 32) * 4 + 4;
+  u32 padding = 0;
+  if ((size & 0x1c) != 0) {
+    padding = 0x20 - (size & 0x1c);
+  }
+  resMan->m_naviCalcResTbl[layer].unknown13c = padding + size;
+  _NaviCalcResTbl *table = &resMan->m_naviCalcResTbl[layer];
+  table->unknown148 = resource;
+  table->unknown150 = reinterpret_cast<const u16 *>(resource + connect->unknown08);
+  table->unknown158 = reinterpret_cast<const u16 *>(resource + connect->unknown10);
+  table->unknown160 = reinterpret_cast<const unknown017 *>(resource + connect->unknown18);
+  table->unknown168 = reinterpret_cast<const u32 *>(resource + connect->unknown20);
+  table->unknown170 = reinterpret_cast<const unknown019 *>(resource + connect->unknown28);
+  table->unknown178 = resource + connect->unknown48;
+  if (connect->unknown34 != 0) {
+    table->unknown180 = resource + connect->unknown30;
+  }
+  if (connect->unknown3c != 0) {
+    table->unknown188 = reinterpret_cast<const u16 *>(resource + connect->unknown38);
+  }
+}
+
+void NvmshResMan::calcConectInfoUpdate(const _NvMhAllWorldHead *world, const _NvMhAllWrdConectHead *conect) {
+  if (conect->unknown00 != 0) {
+    unknown004(this, 0, unknown50 + conect->unknown00);
+  }
+  if (conect->unknown04 != 0) {
+    unknown004(this, 1, unknown50 + conect->unknown04);
+  }
+}
+
 // Ruling 8: the game inlines calcPieceMem here because the two files share a unit (nvmsh_res_obj.cpp includes both), so
 // this calls it instead of repeating the loop; the call form gives the game's 20 instructions.
 void NvmshResMan::calcCheckPiece() {

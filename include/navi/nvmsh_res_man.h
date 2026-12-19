@@ -21,7 +21,43 @@ namespace navi {
 
 class NvmshResMemMan;
 struct _NaviCalcResTbl;
+struct _NvMhAllWorldHead;
 struct unknown003;
+
+// Offsets of the connect resources of the world, read by calcConectInfoUpdate (0x71008efe18); the second layer's is
+// the second word.
+struct _NvMhAllWrdConectHead {
+  u32 unknown00; // Inferred role: offset of the first layer's connect resource, 0 when absent; original member name unknown.
+  u32 unknown04; // Inferred role: offset of the second layer's connect resource, 0 when absent; original member name unknown.
+};
+
+static_assert(sizeof(_NvMhAllWrdConectHead) == 0x08, "");
+
+// Header of a connect resource, with the offsets calcConectInfoUpdate reads; the original type name is unknown.
+struct unknown015 {
+  u8 _00[0x08];
+  u32 unknown08;
+  u8 _0c[4];
+  u32 unknown10;
+  u8 _14[4];
+  u32 unknown18;
+  s32 unknown1c; // Inferred role: element count of the bit table; original member name unknown.
+  u32 unknown20;
+  u8 _24[4];
+  u32 unknown28;
+  u8 _2c[4];
+  u32 unknown30;
+  s32 unknown34;
+  u32 unknown38;
+  s32 unknown3c;
+  u8 _40[8];
+  u32 unknown48;
+};
+
+static_assert(offsetof(unknown015, unknown08) == 0x08, "");
+static_assert(offsetof(unknown015, unknown1c) == 0x1c, "");
+static_assert(offsetof(unknown015, unknown3c) == 0x3c, "");
+static_assert(offsetof(unknown015, unknown48) == 0x48, "");
 
 // Loads and updates the navigation mesh resources and their memory.
 class NvmshResMan : public ml::IWorkEvent {
@@ -36,6 +72,8 @@ public:
   void resourceUpdate();
   void resourceNaviUpdate();
   void update();
+  void resInfoUpdate(const mm::Vec3 &position, bool unknown, const mm::Vec3 &previous, int index);
+  void calcConectInfoUpdate(const _NvMhAllWorldHead *world, const _NvMhAllWrdConectHead *conect);
   void updateMemMove(const mm::Vec3 &position, bool unknown, const mm::Vec3 &previous, int index);
   bool OnFileEvent(ml::EventFileTh *event) override;
 

@@ -5,6 +5,7 @@
 #include "navi/nvmsh_ac_obj_base.h"
 #include "navi/nvmsh_manager.h"
 #include "navi/nvmsh_res_man.h"
+#include "types.h"
 
 namespace navi {
 
@@ -39,6 +40,27 @@ bool NvmshAccUtil::isNaviMeshReadRange(const mm::Vec3 &position) {
     return false;
   }
   return true;
+}
+
+bool NvmshAccUtil::isNaviMeshReadCheck(const mm::Vec3 &position) {
+  NvmshResMan *resMan = unknown00->unknown50;
+  if ((resMan->unknown16a4 & 2) == 0) {
+    return true;
+  }
+
+  const unknown003 *range = resMan->unknown16c8;
+  if (!(range->unknown20 < position.x) && !(range->unknown30 > position.x) && !(range->unknown28 < position.z) && !(range->unknown38 > position.z)) {
+    f32 scaledX = (position.x - range->unknown30) * range->unknown44;
+    f32 scaledZ = (position.z - range->unknown38) * range->unknown44;
+    int x = static_cast<int>(scaledX);
+    int y = static_cast<int>(scaledZ);
+    if (x >= 0 && y >= 0) {
+      if (x < 5 && y < 5 && resMan->m_naviCalcResTbl->unknown08[y * 5 + x] != nullptr) {
+        return true;
+      }
+    }
+  }
+  return false;
 }
 
 } // namespace navi

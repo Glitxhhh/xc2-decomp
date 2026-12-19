@@ -5,10 +5,12 @@
 #include "ml/critical_section.h"
 #include "ml/dev_base.h"
 #include "ml/error_cb.h"
+#include "ml/file_handle_th.h"
 #include "mm_mtl/bitflag.h"
 #include "mm_mtl/fixed_list.h"
 #include "mm_mtl/fixed_vector.h"
 #include "mm_mtl/fixstr.h"
+#include "mm_mtl/internal/fixed_object_allocator.h"
 #include "mm_mtl/singleton.h"
 #include "mm_mtl/unique_ptr.h"
 #include "mtl/alloc_handle.h"
@@ -41,7 +43,6 @@ class WorkObj;
 class DevFileAccessor;
 class DevFileJobTh;
 class DevFileJob;
-class FileHandleTh;
 class IDevFileEvent;
 class IWorkEvent;
 
@@ -211,11 +212,11 @@ public:
     mm::mtl::FixedList<DevFileJobTh *, 640> unknown02d20; // Inferred role: loading jobs; original member name unknown.
     mm::mtl::FixedList<DevFileJobTh *, 640> unknown05a40; // Inferred role: finished jobs; original member name unknown.
     u8 _08760[0x8808 - 0x8760];
-    mm::mtl::FixedVector<Thread *, 8> unknown08808; // Inferred role: file loader threads; original member name unknown.
-    u8 _08850[0x588b0 - 0x8850];
-    DevFileAccessor *unknown588b0[8];    // Inferred role: accessor per media; original member name unknown.
-    DevFileAccessor *unknown588f0[8];    // Inferred role: archive accessor per media; original member name unknown.
-    mm::mtl::unknown027<8> unknown58930; // Inferred role: initialized media, bit per accessor (Impl::initialize, 0x71007314c4); original member name unknown.
+    mm::mtl::FixedVector<Thread *, 8> unknown08808;                // Inferred role: file loader threads; original member name unknown.
+    mm::mtl::FixedObjectAllocator<FileHandleTh, 640> unknown08850; // Inferred role: file handle pool; original member name unknown.
+    DevFileAccessor *unknown588b0[8];                              // Inferred role: accessor per media; original member name unknown.
+    DevFileAccessor *unknown588f0[8];                              // Inferred role: archive accessor per media; original member name unknown.
+    mm::mtl::unknown027<8> unknown58930;                           // Inferred role: initialized media, bit per accessor (Impl::initialize, 0x71007314c4); original member name unknown.
     bool m_initialized;
     u8 _58935[0x5a348 - 0x58935];
     IWorkEvent *m_iWorkEvent;       // Inferred role: registered event callback; original member name unknown.
@@ -305,6 +306,7 @@ public:
 static_assert(offsetof(DevFileTh::Impl, unknown02d20) == 0x2d20, "");
 static_assert(offsetof(DevFileTh::Impl, unknown05a40) == 0x5a40, "");
 static_assert(offsetof(DevFileTh::Impl, unknown08808) == 0x8808, "");
+static_assert(offsetof(DevFileTh::Impl, unknown08850) == 0x8850, "");
 static_assert(offsetof(DevFileTh::Impl, unknown588b0) == 0x588b0, "");
 static_assert(offsetof(DevFileTh::Impl, unknown588f0) == 0x588f0, "");
 static_assert(offsetof(DevFileTh::Impl, unknown58930) == 0x58930, "");

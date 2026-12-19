@@ -919,3 +919,11 @@ About fifty commits of undefined functions in classes that otherwise matched. Mo
 - **`x == 0 ? a & ~m : a | m` gives the game's `csel` condition.** `NvmshAcObjBase::createColiParmsInfo` (0x71008ebe98, 42 instructions); if/else and helper forms invert it.
 - **A user-provided zero-initialising constructor gives a piecewise copy.** `gf::GfDataMercenaries::addTeam` (0x71002b4a94): 59 instructions with the constructor, 66 with `T t = {}`.
 - **Phi order follows declaration order.** mem2reg puts the last declared variable's phi first: `MovieDecoderPlayer::ReadInputDataFromExtractorSendTodecoder` (0x7100699d34) needs `status` declared before `flags`.
+
+## Navigation connect tables and device file requests (2026-12-19)
+
+- **A float range test written `!(max < x)` gives `fcmp; b.mi`.** `navi::NvmshAccUtil::isNaviMeshReadCheck` (0x71008f21ac): `x <= max` gives `b.hi`; for a max bound `!(tree.max > box.max)` gives `b.le`. Splitting `x >= 0 && y >= 0 && x < 5 && y < 5` into two nested `if` fixed the `orr; tbnz` order.
+- **`if (n++ > 8) return true; return false;` avoids the result phi.** `NvmshUtilSeach::stockFastGoalResult` (0x71008f6ee8): 46 instructions; `return n++ > 8;` and a shared helper give 49.
+- **A precomputed `long slot = i - 1;` keeps the game's separate `sub` and `cmp`.** In `NvmshUtilConect` loops, `index-- < 2` or `--index` fuses them into `subs`.
+- **Adjacent `u16`, `u8`, `u8` members already load as one word.** `NvmshUtilColi::treeWayPoint` (0x71008f48b8, 85 instructions) reads them with `ldr` plus `uxth`/`ubfx`/`lsr` without a bit-field or union.
+- **A stale blocker record can hide a missing member.** `ml::DevFileTh::Impl::releaseRequest` (0x7100731408, 47 instructions) matched with the plain call form once `Impl` held its `FixedObjectAllocator<FileHandleTh, 640>` at +0x8850, whose size fills the old padding exactly.

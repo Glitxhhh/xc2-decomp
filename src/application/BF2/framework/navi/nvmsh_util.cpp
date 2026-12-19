@@ -137,6 +137,46 @@ void NvmshUtilConect::seachSeamConectAStar(NvmshConectResult *result, bool unkno
   calcSeamAStar();
 }
 
+int NvmshUtilConect::stockFastResult(u16 *route, int mesh, int count) {
+  const _NaviCalcResTbl *table = unknown00->unknown00;
+  const unknown020 *work = unknown00->unknown08;
+  const u32 *visited = work->unknown18;
+  const u16 *cost = work->unknown20;
+  int found = 0;
+  for (long index = count; index > 0; index--) {
+    long slot = index - 1;
+    int best = 1000000;
+    if (found != 0) {
+      best = cost[mesh] & 0x7fff;
+    }
+    int connectionCount = table->unknown160[mesh].unknown02;
+    if (connectionCount == 0) {
+      return found;
+    }
+    const u32 *connection = table->unknown168 + table->unknown160[mesh].unknown04;
+    int next = -1;
+    for (int i = 0; i < connectionCount; i++) {
+      u32 word = connection[i];
+      const unknown019 *element = &table->unknown170[word & 0xfffffff];
+      u16 target = element->unknown00[word >> 31].unknown02;
+      if ((visited[target >> 5] & (1 << (target & 0x1f))) != 0 && (cost[target] & 0x8000) == 0) {
+        int value = cost[target] & 0x7fff;
+        if (value < best) {
+          best = value;
+          next = target;
+        }
+      }
+    }
+    if (next == -1) {
+      break;
+    }
+    found++;
+    route[slot] = next;
+    mesh = next;
+  }
+  return found;
+}
+
 NvmshUtilSeach::NvmshUtilSeach() { unknown08 = 0; }
 
 void NvmshUtilSeach::seachAStar(NvmshAStarResult *result) {
@@ -160,6 +200,70 @@ bool NvmshUtilSeach::stockResult(const _NaviClcMeshId *param1, const _NaviClcMes
   unknown00->unknown38 = count;
   stockGridTbl(mask);
   return true;
+}
+
+// Ruling 8: stockEndGoalResult (0x71008f6fa0) repeats this body with the two stored ids swapped, 46 instructions each. A
+// file-local helper holding the clamp, the id store and the duplicate search gives 49 instructions (the result becomes a
+// phi of the false exits and the final compare), for both functions.
+bool NvmshUtilSeach::stockFastGoalResult(_NaviClcMeshId &first, _NaviClcMeshId &second, int id) {
+  if (unknown38 > 4) {
+    unknown38 = 4;
+  }
+
+  first.unknown00 = id;
+  for (int i = 0; i < unknown12c; i++) {
+    if (unknown3c[i].unknown00.unknown00 == second.unknown00 && unknown3c[i].unknown0c.unknown00 == id) {
+      return false;
+    }
+    if (unknown3c[i].unknown0c.unknown00 == second.unknown00 && unknown3c[i].unknown00.unknown00 == id) {
+      return false;
+    }
+  }
+
+  unknown3c[unknown12c].unknown00 = second;
+  unknown3c[unknown12c].unknown0c = first;
+  if (unknown12c++ > 8) {
+    return true;
+  }
+  return false;
+}
+
+bool NvmshUtilSeach::stockEndGoalResult(_NaviClcMeshId &first, _NaviClcMeshId &second, int id) {
+  if (unknown38 > 4) {
+    unknown38 = 4;
+  }
+
+  first.unknown00 = id;
+  for (int i = 0; i < unknown12c; i++) {
+    if (unknown3c[i].unknown00.unknown00 == second.unknown00 && unknown3c[i].unknown0c.unknown00 == id) {
+      return false;
+    }
+    if (unknown3c[i].unknown0c.unknown00 == second.unknown00 && unknown3c[i].unknown00.unknown00 == id) {
+      return false;
+    }
+  }
+
+  unknown3c[unknown12c].unknown00 = first;
+  unknown3c[unknown12c].unknown0c = second;
+  if (unknown12c++ > 8) {
+    return true;
+  }
+  return false;
+}
+
+bool NvmshUtilSeach::isCheckInMesh(const _NaviCalcResTbl *resTable, const _NaviStMeshId &meshId) {
+  int x = meshId.unknown02;
+  int y = meshId.unknown03;
+  const unknown003 *range = resTable->unknown1b8;
+  if (x < range->unknown54) {
+    return false;
+  }
+  if (x < range->unknown50) {
+    if (y >= range->unknown56 && y < range->unknown52) {
+      return resTable->unknown08[(x - range->unknown54) + (y - range->unknown56) * 5] != nullptr;
+    }
+  }
+  return false;
 }
 
 // Only the orders with unknown8a (or unknown8b) first, then the three constants, then the other flags and last the attribute pair give the game's stores: 18 of the 5040 orders of the member groups
@@ -206,6 +310,38 @@ bool NvmshUtilColi::coliWayPoint(bool flag) {
   unknown50.y = position.y - radius;
   unknown50.z = position.z - radius;
   return treeWayPoint(resTable->unknown190.m_nvMhWayPointTree);
+}
+
+bool NvmshUtilColi::treeWayPoint(const _NvMhWayPointTree *tree) {
+  if (!(tree->unknown00 < unknown50.x) && !(tree->unknown0c > unknown40.x) && !(tree->unknown08 < unknown50.z) && !(tree->unknown14 > unknown40.z) && !(tree->unknown04 < unknown50.y) &&
+      !(tree->unknown10 > unknown40.y)) {
+    const u16 *indices = unknown20->unknown20 + tree->unknown18;
+    u32 count = tree->unknown1a;
+    u32 childCount;
+    if (count == 0) {
+      childCount = tree->unknown1b;
+    } else {
+      int i = 0;
+      do {
+        if (checkWayPoint(*indices)) {
+          return true;
+        }
+        i++;
+        indices++;
+      } while (i < (int)count);
+      childCount = tree->unknown1b;
+    }
+    if (childCount != 0) {
+      long i = 0;
+      do {
+        if (treeWayPoint(unknown20->m_nvMhWayPointTree + indices[i])) {
+          return true;
+        }
+        i++;
+      } while ((int)i < (int)childCount);
+    }
+  }
+  return false;
 }
 
 } // namespace navi
