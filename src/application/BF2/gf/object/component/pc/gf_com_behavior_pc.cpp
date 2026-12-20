@@ -99,6 +99,18 @@ static void unknown002(PluginManager &manager, u32 index) {
   }
 }
 
+// Inferred helper: the plugin at an index when it has the type T, as GfComBehavior::unknown001; original name unknown. Only notifyGround (0x71005664a0, 154 instructions) uses this
+// form: with the member helper the size < 8 edge is not threaded through the two later range tests, so the first branch goes to the slide lookup instead of the epilogue.
+template <typename T> static T *unknown003(const GfComBehaviorPc *behavior, u32 index) {
+  if (behavior->m_pluginManager.unknown28.size() > index) {
+    Plugin *plugin = behavior->m_pluginManager.unknown28[index];
+    if (plugin != nullptr) {
+      return mm::mtl::dynamicCast<T>(plugin);
+    }
+  }
+  return nullptr;
+}
+
 namespace pc {
 
 // Named as the game's global symbols gf::pc::ASM_CB_NAME_FIELD and gf::pc::ASM_CB_NAME_BATTLE.
@@ -840,6 +852,37 @@ void GfComBehaviorPc::detectHead(GfComPropertyPc &property, fw::ColiObject *coli
     mm::Vec3 position;
     calcHeadColiPos(height, *transform, &position);
     property.unknown50 = position;
+  }
+}
+
+void GfComBehaviorPc::notifyGround() {
+  GfComPropertyPc *property = unknown08->getComponent<GfComPropertyPc>();
+  pc::FallDamagePlugin *fallDamage = unknown001<pc::FallDamagePlugin>(7);
+  if (fallDamage != nullptr) {
+    if (property->unknown114 == 3) {
+      bool isDisabled = fallDamage->unknown1c;
+      fallDamage->unknown1c = true;
+      fallDamage->setActivate(false);
+      fallDamage->unknown1c = isDisabled;
+    } else {
+      fallDamage->setActivate(!property->unknown110_4);
+    }
+  }
+
+  pc::FallDistancePlugin *fallDistance = unknown001<pc::FallDistancePlugin>(17);
+  if (fallDistance != nullptr) {
+    fallDistance->setActivate(!property->unknown110_4);
+  }
+
+  pc::SlidePlugin *slide = unknown003<pc::SlidePlugin>(this, 10);
+  if (slide != nullptr) {
+    if (!(property->unknownc0 <= FLT_EPSILON) || property->unknown110_7) {
+      if (property->unknown110_7) {
+        slide->setActivate(true);
+      }
+    } else {
+      slide->setActivate(false);
+    }
   }
 }
 

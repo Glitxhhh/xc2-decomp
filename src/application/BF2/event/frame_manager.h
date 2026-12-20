@@ -14,6 +14,7 @@ namespace event {
 enum ACC_TYPE {
   ACC_TYPE_UNKNOWN_0, // Inferred role: none; original name unknown.
   ACC_TYPE_UNKNOWN_1, // Inferred role: normal; original name unknown.
+  ACC_TYPE_UNKNOWN_2, // Inferred role: exact frames, not rounded down; original name unknown.
 };
 
 struct FrameInfo {

@@ -6,13 +6,17 @@
 #include "event/cpu_manager.h"
 #include "event/cs_snd_manager.h"
 #include "event/manager.h"
+#include "event/mdlstm_manager.h"
+#include "event/motstm_manager.h"
 #include "event/movie_manager.h"
 #include "event/skip_manager.h"
 #include "event/voice_manager.h"
 #include "fw/fw_debug.h"
+#include "fw/fw_pad.h"
 #include "gf/gf_pause.h"
 #include "ml/dev_graph.h"
 #include "mm_math/mm_col4.h"
+#include "mm_math/mm_math.h"
 #include "mm_math/mm_pnt.h"
 #include "mm_math/mm_rect.h"
 
@@ -159,6 +163,104 @@ void FrameManager::initPage() {
   unknown160 = 0.0f;
   unknown10 |= FLAG_UNKNOWN_8;
   CpuManager::get().start();
+}
+
+void FrameManager::update() {
+  fw::PadManager::getControlPadData(0);
+  bool isAcc = false;
+  f32 next = m_frame + 1.0f;
+  if (isPause(PAUSE_TYPE_UNKNOWN_17_2)) {
+    next = m_frame;
+  }
+  f32 target = next;
+  if (unknown10 & FLAG_UNKNOWN_1) {
+    if (mm::mtl::Singleton<CsSndManager>::getPtr()->isPlay() && unknown18 == 0) {
+      f32 sync = mm::mtl::Singleton<CsSndManager>::getPtr()->getSyncFrame();
+      f32 frame = mm::min(m_frame + 10.0f, sync);
+      if (m_accType == ACC_TYPE_UNKNOWN_1) {
+        if (next < frame) {
+          frame = static_cast<int>(frame);
+          isAcc = true;
+          target = mm::min(frame, unknown158);
+        }
+      } else if (m_accType == ACC_TYPE_UNKNOWN_2) {
+        if (next < frame) {
+          isAcc = true;
+          target = mm::min(frame, unknown158);
+        }
+      }
+    }
+  }
+  if ((unknown10 & FLAG_UNKNOWN_2) && unknown18 == 0) {
+    f32 cpuFrame = mm::mtl::Singleton<CpuManager>::getPtr()->getFrame();
+    f32 frame = mm::min(m_frame + 10.0f, cpuFrame);
+    if (m_accType == ACC_TYPE_UNKNOWN_1) {
+      if (target < frame) {
+        frame = static_cast<int>(frame);
+        target = mm::min(frame, unknown158);
+        isAcc = true;
+      }
+    } else if (m_accType == ACC_TYPE_UNKNOWN_2 && target < frame) {
+      target = mm::min(frame, unknown158);
+      isAcc = true;
+    }
+  }
+  if ((unknown10 & FLAG_UNKNOWN_7) && unknown18 == 0) {
+    target = target < unknown154 ? unknown154 : target;
+    unknown10 &= ~FLAG_UNKNOWN_7;
+  }
+  f32 result = target;
+  if (mm::mtl::Singleton<SkipManager>::getPtr()->isSkip()) {
+    result = unknown158;
+    f32 end = mm::mtl::Singleton<SkipManager>::getPtr()->getEndFrame();
+    result = result < end ? result : end;
+    result = target < result ? result : target;
+  }
+  if (mm::mtl::Singleton<SkipManager>::getPtr()->isSkipFast()) {
+    result = m_maxFrame;
+  }
+  if (!mm::mtl::Singleton<SkipManager>::getPtr()->isSkipFast()) {
+    if ((unknown10 & FLAG_UNKNOWN_0) && result > 0.0f) {
+      if (mm::mtl::Singleton<MdlstmManager>::getPtr()->isLoadingPrio(result)) {
+        if (next < result) {
+          result = next;
+          if (mm::mtl::Singleton<MdlstmManager>::getPtr()->isLoadingPrio(next)) {
+            result = m_frame;
+          }
+        } else {
+          result = m_frame;
+        }
+      }
+    }
+    if ((unknown10 & FLAG_UNKNOWN_0) && result > 0.0f) {
+      if (mm::mtl::Singleton<MotstmManager>::getPtr()->isLoadingPrio(result)) {
+        if (next < result) {
+          result = next;
+          if (mm::mtl::Singleton<MotstmManager>::getPtr()->isLoadingPrio(next)) {
+            result = m_frame;
+          }
+        } else {
+          result = m_frame;
+        }
+      }
+    }
+    if ((unknown10 & FLAG_UNKNOWN_3) && unknown14c < result) {
+      result = unknown14c;
+    }
+    if ((unknown10 & FLAG_UNKNOWN_5) && unknown150 <= result) {
+      unknown10 = (unknown10 & ~(FLAG_UNKNOWN_5 | FLAG_UNKNOWN_6)) | FLAG_UNKNOWN_6;
+      result = unknown150;
+    }
+    if (m_maxFrame < result) {
+      result = m_maxFrame;
+    }
+  }
+  f32 delta = result - next;
+  if (!isAcc) {
+    delta = 0.0f;
+  }
+  unknown13c = result;
+  unknown160 = delta;
 }
 
 void FrameManager::render() {
