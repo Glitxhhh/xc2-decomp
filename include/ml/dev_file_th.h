@@ -195,6 +195,7 @@ public:
     void rfCancel(FileHandleTh *handle);
     bool isBusy();
     bool isLoading(FileHandleTh *handle);
+    FileHandleTh *allocHandle(const DevFileParamTh &param);
     void start();
     void tail();
     bool isLapTimeForDebug() { return false; }
