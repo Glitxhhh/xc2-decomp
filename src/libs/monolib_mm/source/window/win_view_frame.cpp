@@ -161,6 +161,37 @@ bool WinViewFrame::checkMFrame(const mm::Rect<int> &rect, const mm::Pnt<int> &po
   return pos.y < top + 0x16;
 }
 
+// The corner and the edge of the bottom frames are both built before the first test: with the edge built after it the pass that merges compares pairs (ccmp) joins the x pair of
+// the corner in checkLBFrame (36 instructions against 37) and the y pair in checkRBFrame (43 against 44, 25 rows).
+bool WinViewFrame::checkRBFrame(const mm::Rect<int> &rect, const mm::Pnt<int> &pos) const {
+  mm::Rect<int> corner(static_cast<s16>(rect.x + rect.width - static_cast<u16>(unknown60)), static_cast<s16>(rect.y + rect.height - 0x10), unknown60, 0x10);
+  mm::Rect<int> edge(static_cast<s16>(rect.x + rect.width - 0x10), static_cast<s16>(rect.y + rect.height - static_cast<u16>(unknown60)), 0x10, unknown60);
+  if (corner.unknown001(pos)) {
+    return true;
+  }
+  return edge.unknown001(pos);
+}
+
+bool WinViewFrame::checkLBFrame(const mm::Rect<int> &rect, const mm::Pnt<int> &pos) const {
+  mm::Rect<int> corner(rect.x, static_cast<s16>(rect.y + rect.height - 0x10), unknown60, 0x10);
+  mm::Rect<int> edge(rect.x, static_cast<s16>(rect.y + rect.height - unknown60), 0x10, unknown60);
+  if (corner.unknown001(pos)) {
+    return true;
+  }
+  return edge.unknown001(pos);
+}
+
+// The strip is tested through Rect::unknown001; written out as a chain of compares the sra of the height folds into the final add (28 instructions).
+bool WinViewFrame::checkLFrame(const mm::Rect<int> &rect, const mm::Pnt<int> &pos) const {
+  mm::Rect<int> frame(rect.x, static_cast<s16>(rect.y + 0x10), unknown60, static_cast<s16>(rect.height - 0x20));
+  return frame.unknown001(pos);
+}
+
+bool WinViewFrame::checkRFrame(const mm::Rect<int> &rect, const mm::Pnt<int> &pos) const {
+  mm::Rect<int> frame(static_cast<s16>(rect.x + rect.width - unknown60), static_cast<s16>(rect.y + 0x10), unknown60, static_cast<s16>(rect.height - 0x20));
+  return frame.unknown001(pos);
+}
+
 void WinViewFrame::getRectClose(mm::Rect<int> &rect) const {
   mm::Rect<int> frame = m_info->getFrameRect(false);
   s16 border = unknown60;

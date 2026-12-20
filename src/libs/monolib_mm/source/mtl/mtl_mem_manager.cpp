@@ -1346,6 +1346,33 @@ bool DlAllocator::hasMemory(const void *pointer) const {
   return false;
 }
 
+// The first three conditions of the match go through a local: written as one `&&` chain, the index is tested before the pointer (6 differing rows).
+size_t DlAllocator::getAllocSize(const void *pointer) const {
+  mstate m = unknown30;
+  if (pointer != nullptr && m != nullptr) {
+    if (ok_magic(m)) {
+      ensure_initialization();
+      if (is_initialized(m)) {
+        int index = 0;
+        for (msegmentptr s = &m->seg; s != nullptr; s = s->next) {
+          mchunkptr q = align_as_chunk(s->base);
+          while (segment_holds(s, q) && q != m->top && q->head != FENCEPOST_HEAD) {
+            void *memory = chunk2mem(q);
+            size_t size = chunksize(q);
+            bool match = memory == pointer && index > 0 && is_inuse(q);
+            if (match && unknown015(memory) == unknown016(q)->unknown08) {
+              return size;
+            }
+            q = chunk_plus_offset(q, size);
+            index++;
+          }
+        }
+      }
+    }
+  }
+  return 0;
+}
+
 bool DlAllocator::getMemInfo1(MemoryInfo1 *info, u32 num) const {
   mstate m = unknown30;
   if (m != nullptr && ok_magic(m)) {
