@@ -269,6 +269,25 @@ static_assert(offsetof(_NaviCalcResTbl, unknown1b8) == 0x1b8, "");
 // The stride of the per-layer array in NvmshAccUtil::testNaviColiRange (0x71008f0c68) and NvmshResMan::calcNaviInfoUpdate.
 static_assert(sizeof(_NaviCalcResTbl) == 0x1c0, "");
 
+// Search parameters of one end of the agent's path, begin then end: seachNaviMesh (0x71008e9260) indexes them with a
+// stride of 0x30 from NvmshAcObjBase::unknowna0. The member names come from the accessors setBeginPos, setBeginHeight,
+// setBeginRadius and setBeginSeachRadius and their End counterparts. The original type name is unknown.
+struct unknown027 {
+  _NaviStMeshId unknown00; // Inferred role: mesh id of the last collision result, stored by createColiParmsInfo; original member name unknown.
+  u8 _04[0x10 - 0x04];
+  mm::Vec3 m_pos;
+  // Two floats because setBeginHeight takes two values and the game stores them adjacently.
+  f32 m_height[2];
+  f32 m_radius;
+  f32 m_seachRadius;
+};
+
+static_assert(offsetof(unknown027, m_pos) == 0x10, "");
+static_assert(offsetof(unknown027, m_height) == 0x20, "");
+static_assert(offsetof(unknown027, m_radius) == 0x28, "");
+static_assert(offsetof(unknown027, m_seachRadius) == 0x2c, "");
+static_assert(sizeof(unknown027) == 0x30, "");
+
 // Navigation mesh agent object implementation. The game's vtable is at 0x71011b74d0 and its constructor at 0x71008e906c
 // initialises the fields below; the destructor slot of the vtable points at NvmshAcObj's.
 class NvmshAcObjBase : public NvmshAcObj {
@@ -296,7 +315,10 @@ public:
   void calcNextVec(const _NaviCalcResTbl *resTable, const _NaviTempColiResl &res);
   void calcRootMeshVec(const _NaviCalcResTbl *resTable, const _NaviTempColiResl &res);
   void calcCenterMeshVec(const _NaviCalcResTbl *resTable, const _NaviTempColiResl &res);
+  void setMoveVec(const mm::Vec3 &vector);
   void calcTargetVecLine(const mm::Vec3 &start, const mm::Vec3 &end);
+  void calcTargetVecColi(const mm::Vec3 &start, const mm::Vec3 &end);
+  void calcTargetVecColiAddPos(const mm::Vec3 &start, const mm::Vec3 &end, const mm::Vec3 &addPos);
   bool checkChacheRoot(const _NaviCalcResTbl *resTable, const mm::Vec3 &beginPos, const mm::Vec3 &endPos, const _NaviStMeshId &beginId, const _NaviStMeshId &endId, f32 param6, f32 param7, bool flag);
   bool calcChacheRoot(const _NaviCalcResTbl *resTable, const mm::Vec3 &beginPos, const mm::Vec3 &endPos, const _NaviStMeshId &beginId, const _NaviStMeshId &endId, f32 param6, f32 param7, bool flag);
   void calcWayPointOptimization(_NaviCalcResTbl *resTable);
@@ -337,20 +359,7 @@ public:
   u8 unknown65;             // Inferred role: bit 0 requests a release; original member name unknown.
   unknown008 unknown66[25]; // Inferred role: cells read by the current root list, built by createPosRootReadInfo (0x71008ebd1c); original member name unknown.
   u8 _98[0xa0 - 0x98];
-  _NaviStMeshId unknowna0; // Inferred role: begin mesh id of the last collision result, stored by createColiParmsInfo; original member name unknown.
-  u8 _a4[0xb0 - 0xa4];
-  mm::Vec3 m_beginPos;
-  // Two floats because setBeginHeight takes two values and the game stores them adjacently.
-  f32 m_beginHeight[2];
-  f32 m_beginRadius;
-  f32 m_beginSeachRadius;
-  _NaviStMeshId unknownd0; // Inferred role: end mesh id of the last collision result, stored by createColiParmsInfo; original member name unknown.
-  u8 _d4[0xe0 - 0xd4];
-  mm::Vec3 m_endPos;
-  // Two floats because setEndHeight takes two values and the game stores them adjacently.
-  f32 m_endHeight[2];
-  f32 m_endRadius;
-  f32 m_endSeachRadius;
+  unknown027 unknowna0[2]; // Inferred role: begin and end search parameters; original member name unknown.
   u8 _100[0x110 - 0x100];
   mm::Vec3 unknown110;
   mm::Vec3 unknown120;
@@ -387,15 +396,6 @@ static_assert(offsetof(NvmshAcObjBase, unknown64) == 0x64, "");
 static_assert(offsetof(NvmshAcObjBase, unknown65) == 0x65, "");
 static_assert(offsetof(NvmshAcObjBase, unknown66) == 0x66, "");
 static_assert(offsetof(NvmshAcObjBase, unknowna0) == 0xa0, "");
-static_assert(offsetof(NvmshAcObjBase, m_beginPos) == 0xb0, "");
-static_assert(offsetof(NvmshAcObjBase, m_beginHeight) == 0xc0, "");
-static_assert(offsetof(NvmshAcObjBase, m_beginRadius) == 0xc8, "");
-static_assert(offsetof(NvmshAcObjBase, m_beginSeachRadius) == 0xcc, "");
-static_assert(offsetof(NvmshAcObjBase, unknownd0) == 0xd0, "");
-static_assert(offsetof(NvmshAcObjBase, m_endPos) == 0xe0, "");
-static_assert(offsetof(NvmshAcObjBase, m_endHeight) == 0xf0, "");
-static_assert(offsetof(NvmshAcObjBase, m_endRadius) == 0xf8, "");
-static_assert(offsetof(NvmshAcObjBase, m_endSeachRadius) == 0xfc, "");
 static_assert(offsetof(NvmshAcObjBase, unknown110) == 0x110, "");
 static_assert(offsetof(NvmshAcObjBase, unknown120) == 0x120, "");
 static_assert(offsetof(NvmshAcObjBase, unknown130) == 0x130, "");

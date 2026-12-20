@@ -331,20 +331,19 @@ static_assert(offsetof(DetectPlaneJob, unknown30) == 0x30, "");
 static_assert(offsetof(DetectPlaneJob, unknown38) == 0x38, "");
 static_assert(sizeof(DetectPlaneJob) == 0x40, "");
 
-// Layout evidence: import (0x71009756a4) placement-constructs the object at header+8, whose constructor only sets the
-// vptr (the serialized data keeps its members); the game's DynamicResDynamics destructor reads the allocator at 0x10
-// and the collisions and solvers at 0x18 and 0x20.
-struct ResDynamics {
-  // Inline default; D0 matches in a scratch instantiation.
-  virtual ~ResDynamics() = default;
+// Layout evidence: import (0x71009756a4) placement-constructs the object the header points to, whose constructor only
+// sets the vptr (the serialized data keeps its members); the game's DynamicResDynamics destructor reads the allocator
+// at 0x10 (ReferenceObject::m_pAllocator) and CollionArray reads the collisions and solvers at 0x18 and 0x20. The
+// destructor is trivial, so clang aliases its D2 to ReferenceObject's, as the game's vtable does.
+class ResDynamics : public anm::ReferenceObject {
+public:
+  explicit ResDynamics(const anm::SerialiseArg &arg) : ReferenceObject(arg) {}
+  ~ResDynamics() override {}
 
-  u8 _08[0x08];
-  mm::mtl::IAllocator *unknown10;         // Inferred role: allocator of owned resources; original member name unknown.
   const ResCollisionArray *unknown18;     // Inferred role: collisions; original member name unknown.
   const anm::Array<ResSolver> *unknown20; // Inferred role: solvers; original member name unknown.
 };
 
-static_assert(offsetof(ResDynamics, unknown10) == 0x10, "");
 static_assert(offsetof(ResDynamics, unknown18) == 0x18, "");
 static_assert(offsetof(ResDynamics, unknown20) == 0x20, "");
 static_assert(sizeof(ResDynamics) == 0x28, "");
@@ -355,10 +354,22 @@ static_assert(sizeof(ResDynamics) == 0x28, "");
 
 class DynamicsImporter {
 public:
+  // Inferred role: header of a resolved dynamics binary; original type name unknown.
+  struct unknown001 {
+    u32 unknown00;          // Inferred role: version; original member name unknown.
+    char unknown04[4];      // Inferred role: magic "SKDY"; original member name unknown.
+    ResDynamics *unknown08; // Inferred role: resolved resource; original member name unknown.
+  };
+
   static ResDynamics *import(void *data);
   static bool restore(void *data);
   static class DynamicResDynamics *importXML(const char *path, anm::XmlInterface &xml, mm::mtl::IAllocator *allocator);
 };
+
+static_assert(offsetof(DynamicsImporter::unknown001, unknown04) == 0x04, "");
+static_assert(offsetof(DynamicsImporter::unknown001, unknown08) == 0x08, "");
+// The game reads the version word at +0x0, the magic at +0x4 and the whole pointer at +0x8, so the size is fixed by those reads.
+static_assert(sizeof(DynamicsImporter::unknown001) == 0x10, "");
 
 class Dynamics : public anm::ReferenceObject {
 public:

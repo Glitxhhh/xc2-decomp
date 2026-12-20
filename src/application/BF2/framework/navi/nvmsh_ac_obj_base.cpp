@@ -1,31 +1,33 @@
 #include "navi/nvmsh_ac_obj_base.h"
 
+#include <math.h>
+
 #include "navi/nvmsh_util.h"
 
 namespace navi {
 
 const mm::Vec3 &NvmshAcObjBase::getMoveVec() const { return m_moveVec; }
 
-void NvmshAcObjBase::setBeginPos(const mm::Vec3 &position) { m_beginPos = position; }
+void NvmshAcObjBase::setBeginPos(const mm::Vec3 &position) { unknowna0[0].m_pos = position; }
 
-void NvmshAcObjBase::setEndPos(const mm::Vec3 &position) { m_endPos = position; }
+void NvmshAcObjBase::setEndPos(const mm::Vec3 &position) { unknowna0[1].m_pos = position; }
 
-void NvmshAcObjBase::setBeginRadius(f32 radius) { m_beginRadius = radius; }
+void NvmshAcObjBase::setBeginRadius(f32 radius) { unknowna0[0].m_radius = radius; }
 
-void NvmshAcObjBase::setEndRadius(f32 radius) { m_endRadius = radius; }
+void NvmshAcObjBase::setEndRadius(f32 radius) { unknowna0[1].m_radius = radius; }
 
-void NvmshAcObjBase::setBeginSeachRadius(f32 radius) { m_beginSeachRadius = radius; }
+void NvmshAcObjBase::setBeginSeachRadius(f32 radius) { unknowna0[0].m_seachRadius = radius; }
 
-void NvmshAcObjBase::setEndSeachRadius(f32 radius) { m_endSeachRadius = radius; }
+void NvmshAcObjBase::setEndSeachRadius(f32 radius) { unknowna0[1].m_seachRadius = radius; }
 
 void NvmshAcObjBase::setBeginHeight(f32 param1, f32 param2) {
-  m_beginHeight[0] = param1;
-  m_beginHeight[1] = param2;
+  unknowna0[0].m_height[0] = param1;
+  unknowna0[0].m_height[1] = param2;
 }
 
 void NvmshAcObjBase::setEndHeight(f32 param1, f32 param2) {
-  m_endHeight[0] = param1;
-  m_endHeight[1] = param2;
+  unknowna0[1].m_height[0] = param1;
+  unknowna0[1].m_height[1] = param2;
 }
 
 void NvmshAcObjBase::setMeshNum(int num) { unknown64 = num > 0; }
@@ -154,8 +156,8 @@ void NvmshAcObjBase::createColiParmsInfo(const _NaviTempColiResl &res) {
   unknown28 |= 1;
   unknown28 = (res.unknown00 & 1) == 0 ? unknown28 & ~0x400 : unknown28 | 0x400;
   unknown28 = (res.unknown00 & 2) == 0 ? unknown28 & ~0x800 : unknown28 | 0x800;
-  unknowna0 = res.unknown30;
-  unknownd0 = res.unknown34;
+  unknowna0[0].unknown00 = res.unknown30;
+  unknowna0[1].unknown00 = res.unknown34;
 }
 
 void NvmshAcObjBase::createPosRootReadInfo(const _NaviCalcResTbl *resTable) {
@@ -331,6 +333,101 @@ int NvmshAcObjBase::findPosRoot(_NaviCalcResTbl *resTable, _NaviCalcResInfo *inf
   unknown5e = result.unknown48;
   unknown54 = 0;
   return 1;
+}
+
+// Inferred helper; original name unknown. Normalizes like mm::Vec3::unknown001 but the game adds z * z in front of the sum of the other two squares (setMoveVec 0x71008ea608, calcTargetVecColi
+// 0x71008ea8d4 and calcTargetVecColiAddPos 0x71008eaaa8); the single-expression form computes z * z first.
+static inline void unknown028(mm::Vec3 &vector) {
+  f32 sum = vector.x * vector.x + vector.y * vector.y;
+  f32 length = sqrtf(vector.z * vector.z + sum);
+  if (length <= 0.000001f) {
+    vector = mm::Vec3::zero;
+  } else {
+    vector *= 1.0f / length;
+  }
+}
+
+void NvmshAcObjBase::setMoveVec(const mm::Vec3 &vector) {
+  f32 dot = m_moveVec.x * vector.x + m_moveVec.z * vector.z;
+  static const f32 limit = cosf(0.50265485f);
+  if (dot < limit) {
+    mm::Vec3 delta = vector * 0.25f;
+    m_moveVec.x = delta.x + m_moveVec.x;
+    m_moveVec.y = delta.y + m_moveVec.y;
+    m_moveVec.z = delta.z + m_moveVec.z;
+    unknown028(m_moveVec);
+  } else {
+    m_moveVec = vector;
+  }
+}
+
+void NvmshAcObjBase::calcTargetVecLine(const mm::Vec3 &start, const mm::Vec3 &end) {
+  mm::Vec3 dir;
+  dir.x = end.x - start.x;
+  dir.y = end.y - start.y;
+  dir.z = end.z - start.z;
+  if ((unknown10 & 0x10) == 0) {
+    if (fabsf(dir.x) <= 0.001f && fabsf(dir.z) <= 0.001f && fabsf(dir.y) <= 0.001f) {
+      dir = mm::Vec3(0.0f, 0.0f, 1.0f);
+    } else {
+      dir.unknown001();
+    }
+  } else {
+    if (fabsf(dir.x) <= 0.001f && fabsf(dir.z) <= 0.001f) {
+      dir = mm::Vec3(0.0f, 0.0f, 1.0f);
+    } else {
+      dir.y = 0.0f;
+      dir.unknown001();
+    }
+  }
+  setMoveVec(dir);
+}
+
+// Ruling 8: the direction block (zero-length test, flattened unknown001) is written out in calcTargetVecLine, calcTargetVecColi and calcTargetVecColiAddPos: a helper for it gives 88 instructions
+// against 86 in calcTargetVecLine and one differing row (the fadd operand order of the length) in the other two; one helper for the whole body of the two Coli functions, taking the flags and the
+// source of the final y, gives 114 and 116 instructions against 117.
+void NvmshAcObjBase::calcTargetVecColi(const mm::Vec3 &start, const mm::Vec3 &end) {
+  mm::Vec3 dir;
+  dir.x = end.x - start.x;
+  dir.y = end.y - start.y;
+  dir.z = end.z - start.z;
+  if (fabsf(dir.x) <= 0.001f && fabsf(dir.z) <= 0.001f) {
+    dir = mm::Vec3(0.0f, 0.0f, 1.0f);
+  } else {
+    dir.y = 0.0f;
+    dir.unknown001();
+  }
+
+  if ((unknown10 & 0x10) == 0) {
+    dir.y = end.y - start.y;
+    dir.x = dir.x + dir.x;
+    dir.z = dir.z + dir.z;
+    unknown028(dir);
+  }
+
+  setMoveVec(dir);
+}
+
+void NvmshAcObjBase::calcTargetVecColiAddPos(const mm::Vec3 &start, const mm::Vec3 &end, const mm::Vec3 &addPos) {
+  mm::Vec3 dir;
+  dir.x = end.x - start.x;
+  dir.y = end.y - start.y;
+  dir.z = end.z - start.z;
+  if (fabsf(dir.x) <= 0.001f && fabsf(dir.z) <= 0.001f) {
+    dir = mm::Vec3(0.0f, 0.0f, 1.0f);
+  } else {
+    dir.y = 0.0f;
+    dir.unknown001();
+  }
+
+  if ((unknown10 & 0x10) == 0) {
+    dir.y = addPos.y - start.y;
+    dir.x = dir.x + dir.x;
+    dir.z = dir.z + dir.z;
+    unknown028(dir);
+  }
+
+  setMoveVec(dir);
 }
 
 void NvmshAcObjBaseDef::release() { unknown10 = 0; }

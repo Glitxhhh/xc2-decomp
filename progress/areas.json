@@ -11,7 +11,7 @@
     "name": "monolib_mm",
     "code": {
       "total": 1752144,
-      "matching": 1082408,
+      "matching": 1091476,
       "non_matching": 0
     }
   },
@@ -35,7 +35,7 @@
     "name": "framework",
     "code": {
       "total": 487592,
-      "matching": 351984,
+      "matching": 353636,
       "non_matching": 0
     }
   },
@@ -123,7 +123,7 @@
     "name": "skdlib",
     "code": {
       "total": 55128,
-      "matching": 34548,
+      "matching": 34652,
       "non_matching": 0
     }
   },
