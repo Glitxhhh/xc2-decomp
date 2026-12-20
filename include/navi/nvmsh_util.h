@@ -34,16 +34,28 @@ public:
 
 // Result of an A* search; the fields are only known through the code that reads them.
 struct NvmshAStarResult {
-  u8 _00[0x38];
-  u32 unknown38; // Inferred role: number of results stored by NvmshUtilSeach::stockResult; original member name unknown.
-  u8 _3c[0x40 - 0x3c];
-  unknown008 *unknown40; // Inferred role: cells of the grid reached by the search; original member name unknown.
-  s32 unknown48;         // Inferred role: number of cells stored in unknown40, cleared by NvmshUtilSeach::seachAStar; original member name unknown.
+  mm::Vec3 unknown00;          // Inferred role: begin position, copied by NvmshAcObjBase::findPosRoot; original member name unknown.
+  mm::Vec3 unknown10;          // Inferred role: end position, copied by NvmshAcObjBase::findPosRoot; original member name unknown.
+  _NaviCalcResTbl *unknown20;  // Inferred role: calculation table searched; original member name unknown.
+  _NaviCalcResInfo *unknown28; // Inferred role: calculation info of the search; original member name unknown.
+  _NaviStMeshId *unknown30;    // Inferred role: root list the search fills; original member name unknown.
+  u32 unknown38;               // Inferred role: number of results stored by NvmshUtilSeach::stockResult; original member name unknown.
+  u32 unknown3c;               // Inferred role: capacity of the root list; original member name unknown.
+  unknown008 *unknown40;       // Inferred role: cells of the grid reached by the search; original member name unknown.
+  s32 unknown48;               // Inferred role: number of cells stored in unknown40, cleared by NvmshUtilSeach::seachAStar; original member name unknown.
+  _NaviStMeshId unknown4c;     // Inferred role: begin mesh id; original member name unknown.
+  _NaviStMeshId unknown50;     // Inferred role: end mesh id; original member name unknown.
 };
 
+static_assert(offsetof(NvmshAStarResult, unknown20) == 0x20, "");
+static_assert(offsetof(NvmshAStarResult, unknown30) == 0x30, "");
 static_assert(offsetof(NvmshAStarResult, unknown38) == 0x38, "");
+static_assert(offsetof(NvmshAStarResult, unknown3c) == 0x3c, "");
 static_assert(offsetof(NvmshAStarResult, unknown40) == 0x40, "");
 static_assert(offsetof(NvmshAStarResult, unknown48) == 0x48, "");
+static_assert(offsetof(NvmshAStarResult, unknown4c) == 0x4c, "");
+static_assert(offsetof(NvmshAStarResult, unknown50) == 0x50, "");
+static_assert(sizeof(NvmshAStarResult) == 0x60, "");
 
 // Work area of an NvmshUtilConect search, reached through NvmshConectResult::unknown08; only the two tables read by
 // stockFastResult are known. The original type name is unknown.
@@ -106,8 +118,8 @@ static_assert(sizeof(unknown014) == 0x18, "");
 class NvmshUtilSeach {
 public:
   NvmshUtilSeach();
-  void seachAStar(NvmshAStarResult *result);
-  void calcAStar();
+  bool seachAStar(NvmshAStarResult *result);
+  bool calcAStar();
   bool stockResult(const _NaviClcMeshId *param1, const _NaviClcMeshId *param2);
   int stockFastResult(u32 *unknown, const _NaviClcMeshId *param2);
   int stockEndResult(u32 *unknown, const _NaviClcMeshId *param2, int param3);
@@ -117,7 +129,8 @@ public:
   static bool isCheckInMesh(const _NaviCalcResTbl *resTable, const _NaviStMeshId &meshId);
 
   NvmshAStarResult *unknown00; // Inferred role: search result; original member name unknown.
-  u16 unknown08;               // Inferred role: cleared by the constructor; original member name unknown.
+  u8 unknown08;                // Inferred role: set by findPosRoot from state bit 17; original member name unknown.
+  u8 unknown09;                // Inferred role: set by findPosRoot from state bit 18; original member name unknown.
   u8 _0a[0x20 - 0x0a];
   const unknown003 *unknown20; // Inferred role: grid header whose origin the stored cells are relative to; original member name unknown.
   u8 _28[0x38 - 0x28];

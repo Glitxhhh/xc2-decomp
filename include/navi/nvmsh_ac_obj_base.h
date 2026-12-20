@@ -308,6 +308,7 @@ public:
   int seachWideAreaNaviMesh(_NaviTempColiResl &res, _NaviCalcResTbl *resTable, _NaviCalcResInfo *info);
   bool seachWideAreaNaviMesh(NvmshColiResult &result, int index);
   bool stockWayPointMesh(_NaviTempColiResl &res, _NaviCalcResTbl *resTable);
+  int findPosRoot(_NaviCalcResTbl *resTable, _NaviCalcResInfo *info, const _NaviTempColiResl &res);
 
   u32 unknown14;                 // Inferred role: never written by the constructor; original member name unknown.
   NvmshAcObjBase *unknown18;     // Inferred role: previous object in the update list; original member name unknown.
@@ -315,14 +316,14 @@ public:
   u32 unknown28;                 // Inferred role: state flags cleared by resetCache; original member name unknown.
   u32 unknown2c;                 // Inferred role: unknown; original member name unknown.
   u8 *unknown30;                 // Inferred role: root list buffer; original member name unknown.
-  u32 unknown38;                 // Inferred role: root list buffer size; original member name unknown.
+  s32 unknown38;                 // Inferred role: root list buffer size; original member name unknown.
   u32 unknown3c;                 // Inferred role: unknown; original member name unknown.
   _NaviStMeshId *m_naviStMeshId; // Inferred role: root list of mesh ids, read by createPosRootReadInfo (0x71008ebd30). Named after the game type (decision 58).
   u8 *unknown48;                 // Inferred role: root list buffer; original member name unknown.
   s16 unknown50;                 // Inferred role: end of the root list; original member name unknown.
   s16 unknown52;                 // Inferred role: current index in the root list, compared with unknown50 by calcNextVec; original member name unknown.
   u16 unknown54;                 // Inferred role: unknown; original member name unknown.
-  u16 unknown56;                 // Inferred role: unknown; original member name unknown.
+  s16 unknown56;                 // Inferred role: unknown; original member name unknown.
   u16 unknown58;                 // Inferred role: unknown; original member name unknown.
   s16 unknown5a;                 // Inferred role: index into the connect table; original member name unknown.
   u16 unknown5c;                 // Inferred role: unknown; original member name unknown.

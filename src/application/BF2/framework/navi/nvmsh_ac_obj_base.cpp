@@ -298,6 +298,41 @@ bool NvmshAcObjBase::stockWayPointMesh(_NaviTempColiResl &res, _NaviCalcResTbl *
   return false;
 }
 
+int NvmshAcObjBase::findPosRoot(_NaviCalcResTbl *resTable, _NaviCalcResInfo *info, const _NaviTempColiResl &res) {
+  rootReset();
+  if (res.unknown30.unknown00_u32 == res.unknown34.unknown00_u32) {
+    return 1;
+  }
+
+  NvmshAStarResult result;
+  result.unknown00 = res.unknown10;
+  result.unknown10 = res.unknown20;
+  result.unknown4c = res.unknown30;
+  result.unknown50 = res.unknown34;
+  result.unknown20 = resTable;
+  result.unknown28 = info;
+  result.unknown30 = m_naviStMeshId;
+  result.unknown3c = (unknown38 - unknown56 * sizeof(u16)) / sizeof(_NaviStMeshId);
+  result.unknown40 = unknown66;
+  NvmshUtilSeach seach;
+  if ((unknown28 & 0x20000) != 0) {
+    seach.unknown08 = 1;
+  }
+  if ((unknown28 & 0x40000) != 0) {
+    seach.unknown09 = 1;
+  }
+
+  if (!seach.seachAStar(&result)) {
+    return 4;
+  }
+
+  unknown52 = 0;
+  unknown50 = result.unknown38;
+  unknown5e = result.unknown48;
+  unknown54 = 0;
+  return 1;
+}
+
 void NvmshAcObjBaseDef::release() { unknown10 = 0; }
 
 NvmshAcObjBaseDef::~NvmshAcObjBaseDef() { release(); }

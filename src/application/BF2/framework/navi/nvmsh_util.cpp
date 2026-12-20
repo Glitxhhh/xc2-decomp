@@ -179,12 +179,15 @@ int NvmshUtilConect::stockFastResult(u16 *route, int mesh, int count) {
   return found;
 }
 
-NvmshUtilSeach::NvmshUtilSeach() { unknown08 = 0; }
+NvmshUtilSeach::NvmshUtilSeach() {
+  unknown08 = 0;
+  unknown09 = 0;
+}
 
-void NvmshUtilSeach::seachAStar(NvmshAStarResult *result) {
+bool NvmshUtilSeach::seachAStar(NvmshAStarResult *result) {
   unknown00 = result;
   result->unknown48 = 0;
-  calcAStar();
+  return calcAStar();
 }
 
 // The mask is four words: the callers zero 16 bytes, and stockGridTbl reads the bit of a mesh index out of

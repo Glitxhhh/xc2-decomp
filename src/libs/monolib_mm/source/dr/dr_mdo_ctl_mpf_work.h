@@ -126,24 +126,18 @@ struct unknown735 {
 static_assert(offsetof(unknown735, unknown80) == 0x80, "");
 static_assert(sizeof(unknown735) == 0x90, "");
 
-// Inferred layout: a 3x4 matrix, the scaled rotation in the first three columns and the position in the last; original type and member names unknown.
+// Name from the game symbol of SetMpfBuffPosData; layout inferred: a 3x4 matrix (the scaled rotation in the first three columns, the position in the last), a colour and padding; original member
+// names unknown.
 struct _wkMpfInsMdlVertex {
-  f32 unknown00[3][4]; // Inferred role: rows of the matrix; original member name unknown.
-};
-
-static_assert(sizeof(_wkMpfInsMdlVertex) == 0x30, "");
-
-void SetMpfBuffPosData(_wkMpfInsMdlVertex *vertex, f32, f32, f32 scale, f32 posX, f32 posY, f32 posZ, f32 dirX, f32 dirY, f32 dirZ, f32 angle);
-
-// Inferred layout: a 3x4 matrix as in _wkMpfInsMdlVertex, a colour and padding; original type and member names unknown.
-struct unknown736 {
   f32 unknown00[3][4];  // Inferred role: rows of the matrix; original member name unknown.
   unknown737 unknown30; // Inferred role: colour; original member name unknown.
   u8 _34[0x38 - 0x34];
 };
 
-static_assert(offsetof(unknown736, unknown30) == 0x30, "");
-static_assert(sizeof(unknown736) == 0x38, "");
+static_assert(offsetof(_wkMpfInsMdlVertex, unknown30) == 0x30, "");
+static_assert(sizeof(_wkMpfInsMdlVertex) == 0x38, "");
+
+void SetMpfBuffPosData(_wkMpfInsMdlVertex *vertex, f32, f32, f32 scale, f32 posX, f32 posY, f32 posZ, f32 dirX, f32 dirY, f32 dirZ, f32 angle);
 
 // Inferred layout: the instance buffer of grouped models, a list of types followed by the instances; original type and member names unknown.
 struct unknown738 {

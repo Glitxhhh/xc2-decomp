@@ -72,7 +72,7 @@ static f32 unknown032(const MdsMpfPosData *pos, f32 step, f32 scale) {
 }
 
 // Inferred role: fills the model instance of a position, scaled by its size and turned by its angle; original name unknown.
-static void unknown031(unknown736 *vertex, const MdsMpfPosData *pos, f32 size) {
+static void unknown031(_wkMpfInsMdlVertex *vertex, const MdsMpfPosData *pos, f32 size) {
   f32 angle = pos->unknown0c.unknown03 * (6.2831855f / 256.0f);
   f32 sine = sinf(angle) * size;
   f32 cosine = cosf(angle) * size;
@@ -126,13 +126,13 @@ void DrMdoCtlMpfWork::createPosMdlRenderList(_wkMpfObjSelect *select, grlib::CGL
       alphaTotal += select->unknown10[i];
     }
     select->unknown00[0] = posTotal;
-    unknown736 *vertex = static_cast<unknown736 *>(buffer);
+    _wkMpfInsMdlVertex *vertex = static_cast<_wkMpfInsMdlVertex *>(buffer);
     posVertex[0] = vertex;
-    size_t posSize = posTotal * sizeof(unknown736);
+    size_t posSize = posTotal * sizeof(_wkMpfInsMdlVertex);
     alphaVertex[0] = static_cast<u8 *>(buffer) + posSize;
     select->unknown10[0] = alphaTotal;
     select->unknown18[0] = posSize + offset;
-    instans->unknown08 += select->m_objChk * sizeof(unknown736);
+    instans->unknown08 += select->m_objChk * sizeof(_wkMpfInsMdlVertex);
     for (_wkMpfObjBuff *chunk = buff; chunk != nullptr; chunk = chunk->m_wkMpfObjBuff) {
       const void **entry = chunk->unknown08;
       int count = chunk->unknown00;
@@ -141,7 +141,7 @@ void DrMdoCtlMpfWork::createPosMdlRenderList(_wkMpfObjSelect *select, grlib::CGL
         unknown031(vertex, pos, unknown032(pos, step, scale));
       }
     }
-    vertex = static_cast<unknown736 *>(alphaVertex[0]);
+    vertex = static_cast<_wkMpfInsMdlVertex *>(alphaVertex[0]);
     for (_wkMpfAlphaObjBuff *chunk = alphaBuff; chunk != nullptr; chunk = chunk->m_wkMpfAlphaObjBuff) {
       const void **entry = chunk->unknown08;
       u8 *alpha = chunk->unknown10;
@@ -168,16 +168,16 @@ void DrMdoCtlMpfWork::createPosMdlRenderList(_wkMpfObjSelect *select, grlib::CGL
         posVertex[i] = data + used;
         select->unknown08[select->unknown26] = used + dataOffset;
         select->unknown00[select->unknown26] = select->unknown00[i];
-        used += select->unknown00[i] * sizeof(unknown736);
+        used += select->unknown00[i] * sizeof(_wkMpfInsMdlVertex);
         alphaVertex[i] = data + used;
         select->unknown18[select->unknown26] = used + dataOffset;
         select->unknown10[select->unknown26] = select->unknown10[i];
-        used += select->unknown10[i] * sizeof(unknown736);
+        used += select->unknown10[i] * sizeof(_wkMpfInsMdlVertex);
         select->unknown26++;
         *list++ = i * 2;
       }
     }
-    instans->unknown08 += select->m_objChk * sizeof(unknown736) + 0x80;
+    instans->unknown08 += select->m_objChk * sizeof(_wkMpfInsMdlVertex) + 0x80;
     for (_wkMpfObjBuff *chunk = buff; chunk != nullptr; chunk = chunk->m_wkMpfObjBuff) {
       const void **entry = chunk->unknown08;
       int count = chunk->unknown00;
@@ -185,7 +185,7 @@ void DrMdoCtlMpfWork::createPosMdlRenderList(_wkMpfObjSelect *select, grlib::CGL
         const MdsMpfPosData *pos = static_cast<const MdsMpfPosData *>(*entry);
         f32 size = unknown032(pos, step, scale);
         u32 type = pos->unknown0c.unknown03 & 0xf;
-        unknown031(static_cast<unknown736 *>(posVertex[type]) + posIndex[type]++, pos, size);
+        unknown031(static_cast<_wkMpfInsMdlVertex *>(posVertex[type]) + posIndex[type]++, pos, size);
       }
     }
     for (_wkMpfAlphaObjBuff *chunk = alphaBuff; chunk != nullptr; chunk = chunk->m_wkMpfAlphaObjBuff) {
@@ -196,7 +196,7 @@ void DrMdoCtlMpfWork::createPosMdlRenderList(_wkMpfObjSelect *select, grlib::CGL
         const MdsMpfPosData *pos = static_cast<const MdsMpfPosData *>(*entry);
         f32 size = unknown032(pos, step, scale);
         u32 type = pos->unknown0c.unknown03 & 0xf;
-        unknown736 *vertex = static_cast<unknown736 *>(alphaVertex[type]) + alphaIndex[type]++;
+        _wkMpfInsMdlVertex *vertex = static_cast<_wkMpfInsMdlVertex *>(alphaVertex[type]) + alphaIndex[type]++;
         unknown031(vertex, pos, size);
         vertex->unknown30.unknown03 = *alpha;
         hasAlpha = true;
