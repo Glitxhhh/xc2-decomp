@@ -185,7 +185,7 @@ public:
   u32 unknown70; // Inferred role: position model count; original member name unknown.
   u32 unknown74; // Inferred role: render count; original member name unknown.
   u32 unknown78; // Inferred role: unknown, cleared by setupWork; original member name unknown.
-  u32 unknown7c; // Inferred role: size of the bit tables part of the allocated work; original member name unknown.
+  s32 unknown7c; // Inferred role: size of the bit tables part of the allocated work; original member name unknown.
   f32 unknown80; // Inferred role: shadow check range; original member name unknown.
   s32 unknown84; // Inferred role: memory size; original member name unknown.
   s16 unknown88; // Inferred role: read count; original member name unknown.

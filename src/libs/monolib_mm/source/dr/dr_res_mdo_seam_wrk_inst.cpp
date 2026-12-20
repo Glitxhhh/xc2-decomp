@@ -54,6 +54,13 @@ struct unknown408 {
   u32 unknown04; // Inferred role: offset of the boxes; original member name unknown.
 };
 
+// Inferred role: texture list of a model of the position data at the offset unknown38 of unknown404 (stride 0x10); original type name unknown.
+struct unknown411 {
+  u32 unknown00; // Inferred role: offset of the texture indices (u16) from the position data; original member name unknown.
+  s32 unknown04; // Inferred role: texture index count; original member name unknown.
+  u8 _08[0x10 - 0x08];
+};
+
 } // namespace
 
 u16 *DrResMdoSeamWrkPosInst::s_pVertexTbl;
@@ -554,6 +561,63 @@ void DrResMdoSeamWrkInst::seachNewStreamList(u16 *vertexTbl, DrResMdoSeamVertex 
 u32 DrResMdoSeamWrkInst::isSubMdl(u32 index) {
   u32 bit = m_mdsSeamInstMapHead->unknown2c + index;
   return unknownd0[bit >> 5] & (1 << (bit & 0x1f));
+}
+
+// 0x71008854b4. The game multiplies the model count unsigned (`50u`) and keeps the size in 32 bits (`sxtw x2, w8`); the signed multiply widens to 64 bits (measured). The data of the texture
+// lists is addressed from the member unknown28, which the game loads again after the bit stores, while the count and the offset come from the pointer read before them.
+void DrResMdoSeamWrkInst::beginRenderList(u16 *textureFlags) {
+  unknown144 = 0;
+  unknown148 = 0;
+  for (int i = 0; i < unknown140; i++) {
+    DrResMdoSeamMemObj *memObj = unknown120[i]->m_drResMdoSeamMemObj;
+    if (memObj != nullptr && memObj->m_size != 0) {
+      unknown144 += memObj->m_size;
+      unknown148++;
+    }
+  }
+  unknown14c = 0;
+  unknown154 = 0;
+  unknown70 = 0;
+  unknown74 = 0;
+  unknown1b0 = nullptr;
+  unknown152 = 0;
+  memset(unknowna0, 0, unknown7c);
+  int size = m_mdoWrkMatRes->unknown170 * 50u;
+  size += (32 - size % 32) % 32;
+  memset(unknown160[0], 0, size);
+  const MdsSeamInstMapHead *head = m_mdsSeamInstMapHead;
+  const unknown404 *pos = unknown28;
+  s32 headCount = head->unknown2c;
+  const u32 *index = reinterpret_cast<const u32 *>(reinterpret_cast<const u8 *>(head) + head->unknown28);
+  for (int i = 0; i < headCount; i++) {
+    if (index[i] == 0xffff || textureFlags[index[i]] != 0) {
+      unknownd0[i >> 5] |= 1 << (i & 0x1f);
+    }
+  }
+  s32 count = pos->unknown3c;
+  if (!(unknown18->unknown3e & 2)) {
+    const unknown411 *lists = reinterpret_cast<const unknown411 *>(reinterpret_cast<const u8 *>(unknown28) + pos->unknown38);
+    for (int i = 0; i < count; i++) {
+      const u16 *textures = reinterpret_cast<const u16 *>(reinterpret_cast<const u8 *>(unknown28) + lists[i].unknown00);
+      bool isRead = true;
+      for (s32 j = 0; j < lists[i].unknown04; j++, textures++) {
+        if (textureFlags[*textures] == 0) {
+          isRead = false;
+          break;
+        }
+      }
+      if (isRead) {
+        unknownd0[(i + headCount) >> 5] |= 1 << ((i + headCount) & 0x1f);
+      }
+    }
+  } else if (m_drResMdoSeamWrkInst != nullptr) {
+    m_drResMdoSeamWrkInst->beginRenderList(textureFlags);
+    for (int i = 0; i < count; i++) {
+      if (m_drResMdoSeamWrkInst->isSubMdl(i)) {
+        unknownd0[(headCount + i) >> 5] |= 1 << ((headCount + i) & 0x1f);
+      }
+    }
+  }
 }
 
 void DrResMdoSeamWrkInst::linkRenderMdlList(u32 index, MdoArgSeamInst &arg) {
