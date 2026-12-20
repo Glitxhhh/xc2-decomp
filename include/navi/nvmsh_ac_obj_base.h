@@ -7,7 +7,6 @@
 
 namespace navi {
 
-struct _NaviCalcResInfo;
 struct _NvMhAllWorldHead;
 class NvmshColiResult;
 class NvmshResMan;
@@ -235,6 +234,15 @@ static_assert(offsetof(unknown006, m_nvMhWayPointTree) == 0x18, "");
 static_assert(offsetof(unknown006, unknown20) == 0x20, "");
 static_assert(sizeof(unknown006) == 0x28, "");
 
+// Calculation info of one search, reached through NvmshColiResult::m_naviCalcResInfo and NvmshAStarResult::unknown28; only
+// the members read by the collision tests are known. The original type name is unknown.
+struct _NaviCalcResInfo {
+  u8 _00[0x18];
+  u32 *unknown18; // Inferred role: bit table of the meshes tested by NvmshUtilColi; original member name unknown.
+};
+
+static_assert(offsetof(_NaviCalcResInfo, unknown18) == 0x18, "");
+
 // Per-agent navigation calculation table. The 5x5 cell cache at 0x08 and the grid header at 0x1b8 are the members
 // checkChacheRoot reads; calcNaviInfoUpdate (0x71008efd94) fills the way point tables at 0x190. The offsets at 0x140,
 // 0x150, 0x158, 0x180 and 0x188 are visible in getGblConectId (0x71008ea564) and stay opaque here; calcConectInfoUpdate
@@ -292,6 +300,7 @@ static_assert(sizeof(unknown027) == 0x30, "");
 // initialises the fields below; the destructor slot of the vtable points at NvmshAcObj's.
 class NvmshAcObjBase : public NvmshAcObj {
 public:
+  NvmshAcObjBase();
   const mm::Vec3 &getMoveVec() const override;
   void setBeginPos(const mm::Vec3 &position) override;
   void setEndPos(const mm::Vec3 &position) override;
@@ -408,6 +417,7 @@ static_assert(sizeof(NvmshAcObjBase) == 0x170, "");
 // their role is unknown.
 class NvmshAcObjBaseDef : public NvmshAcObjBase {
 public:
+  NvmshAcObjBaseDef();
   ~NvmshAcObjBaseDef();
   void release() override;
   bool update(bool &unknown, NvmshResMan *resMan, bool param3) override;
@@ -416,6 +426,7 @@ public:
 
 class NvmshAcObjBaseGbl : public NvmshAcObjBase {
 public:
+  NvmshAcObjBaseGbl();
   ~NvmshAcObjBaseGbl();
   void release() override;
   bool update(bool &unknown, NvmshResMan *resMan, bool param3) override;

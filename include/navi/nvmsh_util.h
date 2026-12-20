@@ -9,7 +9,6 @@ namespace navi {
 
 class NvmshResObj;
 struct unknown001;
-struct _NaviCalcResInfo;
 
 // Adjacency entry of a navigation mesh; only the field read by NvmshUtil is known.
 struct _NvMhMeshAdjacency {
@@ -152,9 +151,11 @@ static_assert(offsetof(NvmshUtilSeach, unknown12c) == 0x12c, "");
 class NvmshColiResult {
 public:
   mm::Vec3 unknown00; // Inferred role: position expanded and shrunk by the radius in coliWayPoint; original member name unknown.
-  u8 _10[0x20 - 0x10];
+  mm::Vec3 unknown10; // Inferred role: point tested by testPointRay; original member name unknown.
   mm::Vec3 unknown20; // Inferred role: hit position copied by NvmshAcObjBase::seachNaviMesh; original member name unknown.
-  u8 _30[0x70 - 0x30];
+  mm::Vec3 unknown30; // Inferred role: upper corner of the tested box; original member name unknown.
+  mm::Vec3 unknown40; // Inferred role: lower corner of the tested box; original member name unknown.
+  u8 _50[0x70 - 0x50];
   _NaviStMeshId unknown70; // Inferred role: mesh id compared with NvmshUtilColi::unknown3c; original member name unknown.
   u8 _74[0x8c - 0x74];
   u32 unknown8c; // Inferred role: copied by NvmshAcObjBase::seachNaviMesh; original member name unknown.
@@ -181,6 +182,7 @@ class NvmshUtilColi {
 public:
   NvmshUtilColi();
   void setAttr(bool enable, u32 attr);
+  bool testPointRay(NvmshColiResult *result);
   bool coliWayPoint(bool flag);
   bool treeWayPoint(const _NvMhWayPointTree *tree);
   bool checkWayPoint(int index);

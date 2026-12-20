@@ -26,10 +26,13 @@ static_assert(sizeof(_NvMhAllReadObj) == 0x10, "");
 struct unknown001 {
   u8 _00[0x08];
   u32 unknown08; // Inferred role: cell of the world grid, x in the low half and y in the high half; original member name unknown.
-  u8 _0c[0x24 - 0x0c];
+  u8 _0c[0x18 - 0x0c];
+  f32 unknown18; // Inferred role: origin x of the mesh tree boxes; original member name unknown.
+  f32 unknown1c; // Inferred role: origin y of the mesh tree boxes; original member name unknown.
+  f32 unknown20; // Inferred role: origin z of the mesh tree boxes; original member name unknown.
   f32 unknown24; // Inferred role: scale applied to the 16-bit coordinates of the mesh tree nodes; original member name unknown.
   u32 unknown28; // Inferred role: header offset; original member name unknown.
-  u8 _2c[0x30 - 0x2c];
+  s32 unknown2c; // Inferred role: byte size of the bit table of the meshes of the resource; original member name unknown.
   u32 unknown30; // Inferred role: header offset; original member name unknown.
   u8 _34[0x40 - 0x34];
   u32 unknown40; // Inferred role: header offset; original member name unknown.
@@ -45,7 +48,11 @@ struct unknown001 {
 };
 
 static_assert(offsetof(unknown001, unknown08) == 0x08, "");
+static_assert(offsetof(unknown001, unknown18) == 0x18, "");
+static_assert(offsetof(unknown001, unknown1c) == 0x1c, "");
+static_assert(offsetof(unknown001, unknown20) == 0x20, "");
 static_assert(offsetof(unknown001, unknown28) == 0x28, "");
+static_assert(offsetof(unknown001, unknown2c) == 0x2c, "");
 static_assert(offsetof(unknown001, unknown24) == 0x24, "");
 static_assert(offsetof(unknown001, unknown30) == 0x30, "");
 static_assert(offsetof(unknown001, unknown40) == 0x40, "");

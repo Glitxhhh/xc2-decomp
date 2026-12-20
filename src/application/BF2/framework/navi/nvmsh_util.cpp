@@ -1,5 +1,7 @@
 #include "navi/nvmsh_util.h"
 
+#include <string.h>
+
 #include "navi/nvmsh_ac_obj_base.h"
 #include "navi/nvmsh_res_man.h"
 #include "navi/nvmsh_res_obj.h"
@@ -452,6 +454,64 @@ template <bool (NvmshUtilColi::*Mesh)(int), bool (NvmshUtilColi::*Tree)(const _N
       found |= (coli->*Tree)(reinterpret_cast<const _NvMhMeshTree *>(coli->unknown10->unknown30) + *indices++);
       i++;
     } while (i < static_cast<int>(childCount));
+  }
+  return found;
+}
+
+bool NvmshUtilColi::testPointRay(NvmshColiResult *result) {
+  m_nvmshColiResult = result;
+  const _NaviCalcResTbl *resTable = result->m_naviCalcResTbl;
+  const unknown003 *grid = resTable->unknown1b8;
+  const mm::Vec3 &point = result->unknown10;
+  if (grid->unknown20.x < point.x) {
+    return false;
+  }
+  if (grid->unknown30.x > point.x) {
+    return false;
+  }
+  if (grid->unknown20.z < point.z) {
+    return false;
+  }
+  if (grid->unknown30.z > point.z) {
+    return false;
+  }
+
+  bool found = false;
+  f32 x = (point.x - grid->unknown30.x) * grid->unknown44;
+  f32 z = (point.z - grid->unknown30.z) * grid->unknown44;
+  unknown00 = result->m_naviCalcResInfo->unknown18;
+  unknown78 = -1;
+  if (x >= 0.0f && z >= 0.0f) {
+    if (x < 5.0f && z < 5.0f) {
+      const NvmshResObj *cell = resTable->unknown08[static_cast<int>(x) + static_cast<int>(z) * 5];
+      if (cell != nullptr) {
+        unknown10 = cell;
+        unknown18 = cell->unknown10;
+        if (unknown84 != 0) {
+          const _NaviCalcResTbl *table = result->m_naviCalcResTbl;
+          const unknown003 *header = table->unknown1b8;
+          u32 gridCell = unknown10->unknown10->unknown08;
+          int index = header->unknown00->unknown00 * (gridCell >> 16) + (gridCell & 0xffff);
+          u16 offset = table->unknown158[table->unknown150[index] * 2 - 1];
+          unknown30 = table->unknown188 + offset;
+          unknown28 = unknown10->unknown48;
+        }
+        int size = unknown10->unknown10->unknown2c;
+        int padding = 0;
+        if ((size & 0x1f) != 0) {
+          padding = 0x20 - (size & 0x1f);
+        }
+        memset(unknown00, 0, padding + size);
+        const NvmshColiResult *current = m_nvmshColiResult;
+        unknown40 = mm::Vec3(current->unknown10.x - unknown18->unknown18, current->unknown30.y - unknown18->unknown1c, current->unknown10.z - unknown18->unknown20);
+        unknown50 = mm::Vec3(current->unknown10.x - unknown18->unknown18, current->unknown40.y - unknown18->unknown1c, current->unknown10.z - unknown18->unknown20);
+        found = treePointRay(reinterpret_cast<const _NvMhMeshTree *>(unknown10->unknown30));
+      }
+    }
+  }
+
+  if (unknown8b != 0) {
+    found |= coliWayPoint(found);
   }
   return found;
 }
