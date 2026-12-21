@@ -555,6 +555,139 @@ grlib::CGLibTextureBuffer *DrPixlMan::getDammyWhiteTexObj() { return unknown838-
 
 DrPixlMan::~DrPixlMan() { releaseColorBuffer(); }
 
+// The release/delete blocks are written out as in delViewInfo (ruling 8; 11 repeats of the render target block by the quality gate). Measured with a file-local template helper
+// (release the render target, delete it, clear the slot) for the render target blocks: 279 instructions against the game's 290, 107 differing rows, first at the prologue (the
+// game keeps one register fewer); with a second helper for the plain delete blocks (depth targets, managers, occ query, shadow cache) 271 instructions. Written out: 290, match.
+void DrPixlMan::releaseColorBuffer() {
+  grlib::CGLibRenderTarget *target = unknown830;
+  if (target != nullptr) {
+    target->releaseWork();
+    delete target;
+    unknown830 = nullptr;
+  }
+  target = unknown838;
+  if (target != nullptr) {
+    target->releaseWork();
+    delete target;
+    unknown838 = nullptr;
+  }
+  unknown840 = true;
+  for (int view = 0; view < 4; view++) {
+    unknown7f0 = &unknown10[view];
+    for (int i = 0; i < 19; i++) {
+      for (int j = 0; j < 2; j++) {
+        target = unknown7f0->unknown00[i][j];
+        if (target != nullptr) {
+          target->releaseWork();
+          delete target;
+          unknown7f0->unknown00[i][j] = nullptr;
+        }
+      }
+    }
+    target = unknown7f0->m_backFaceDepthTexture;
+    if (target != nullptr) {
+      target->releaseWork();
+      delete target;
+      unknown7f0->m_backFaceDepthTexture = nullptr;
+    }
+    target = unknown7f0->unknown150;
+    if (target != nullptr) {
+      target->releaseWork();
+      delete target;
+      unknown7f0->unknown150 = nullptr;
+    }
+    target = unknown7f0->unknown158;
+    if (target != nullptr) {
+      target->releaseWork();
+      delete target;
+      unknown7f0->unknown158 = nullptr;
+    }
+    target = unknown7f0->unknown160;
+    if (target != nullptr) {
+      target->releaseWork();
+      delete target;
+      unknown7f0->unknown160 = nullptr;
+    }
+    target = unknown7f0->unknown168;
+    if (target != nullptr) {
+      target->releaseWork();
+      delete target;
+      unknown7f0->unknown168 = nullptr;
+    }
+    grlib::CGLibDepthTarget *depth;
+    for (int j = 0; j < 2; j++) {
+      depth = unknown7f0->unknown1a0[j];
+      if (depth != nullptr) {
+        delete depth;
+        unknown7f0->unknown1a0[j] = nullptr;
+      }
+    }
+    depth = unknown7f0->unknown1b0;
+    if (depth != nullptr) {
+      delete depth;
+      unknown7f0->unknown1b0 = nullptr;
+    }
+    depth = unknown7f0->unknown1b8;
+    if (depth != nullptr) {
+      delete depth;
+      unknown7f0->unknown1b8 = nullptr;
+    }
+    depth = unknown7f0->unknown1c0;
+    if (depth != nullptr) {
+      delete depth;
+      unknown7f0->unknown1c0 = nullptr;
+    }
+    target = unknown7f0->unknown1d0;
+    if (target != nullptr) {
+      target->releaseWork();
+      delete target;
+      unknown7f0->unknown1d0 = nullptr;
+    }
+    DrPixlDeferred *deferred = unknown7f0->m_drPixlDeferred;
+    if (deferred != nullptr) {
+      delete deferred;
+      unknown7f0->m_drPixlDeferred = nullptr;
+    }
+    DrPixlShadowMan *shadowMan = unknown7f0->m_drPixlShadowMan;
+    if (shadowMan != nullptr) {
+      delete shadowMan;
+      unknown7f0->m_drPixlShadowMan = nullptr;
+    }
+    DrPixlPostMan *postMan = unknown7f0->m_drPixlPostMan;
+    if (postMan != nullptr) {
+      delete postMan;
+      unknown7f0->m_drPixlPostMan = nullptr;
+    }
+    target = unknown7f0->unknown1e0;
+    if (target != nullptr) {
+      target->releaseWork();
+      delete target;
+      unknown7f0->unknown1e0 = nullptr;
+    }
+    target = unknown7f0->unknown1e8;
+    if (target != nullptr) {
+      target->releaseWork();
+      delete target;
+      unknown7f0->unknown1e8 = nullptr;
+    }
+    grlib::CGLibRenderArrayCubeMap *cubeMap = unknown7f0->unknown1f0;
+    if (cubeMap != nullptr) {
+      cubeMap->releaseWork();
+      delete cubeMap;
+      unknown7f0->unknown1f0 = nullptr;
+    }
+  }
+  memset(unknown10, 0, sizeof(unknown10));
+  if (m_drPixlOccQuery != nullptr) {
+    delete m_drPixlOccQuery;
+    m_drPixlOccQuery = nullptr;
+  }
+  if (m_drPixlShadowCacheMan != nullptr) {
+    delete m_drPixlShadowCacheMan;
+    m_drPixlShadowCacheMan = nullptr;
+  }
+}
+
 void DrPixlMan::resetLightBuffOnly() {}
 
 void DrPixlMan::createShadowParmDisplayList(wkPixlManRes *res) { res->unknown1d8 &= ~unknown001_32; }

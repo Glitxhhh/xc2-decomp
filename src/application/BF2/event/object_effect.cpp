@@ -2,9 +2,11 @@
 
 #include "event/bou_rect.h"
 #include "event/data_manager.h"
+#include "event/effect_manager.h"
 #include "event/effect_obj.h"
 #include "event/mani_manager.h"
 #include "event/memory_manager.h"
+#include "event/object_manager.h"
 #include "event/object_util.h"
 #include "mm_math/mm_math.h"
 #include "mm_mtl/singleton.h"
@@ -24,6 +26,27 @@ ObjectEffect::ObjectEffect(const char *name) : Object(OBJTYPE_UNKNOWN_4, name) {
   unknown104 = static_cast<ATTACH_TYPE>(0);
   unknown110 = mm::Mat44::identity;
   unknown150.clear();
+}
+
+void ObjectEffect::render(const mm::Col4 &color) {
+  if (mm::mtl::Singleton<ObjectManager>::getPtr()->isDisp() && getEffCount() != 0) {
+    ObjectUtil::drawObject(getPos(), getRot(), color);
+  }
+  if (mm::mtl::Singleton<EffectManager>::getPtr()->isEffectDisp() && getEffCount() != 0) {
+    mm::Vec3 pos = getPos();
+    if (unknownb0 != nullptr) {
+      pos = unknown110.unknown004();
+    }
+    if (unknownc0 != nullptr) {
+      pos = unknown110.unknown004();
+    }
+    if (m_effectObj != nullptr) {
+      m_effectObj->renderEffect(pos);
+      if (m_effectObj != nullptr) {
+        m_effectObj->renderEva(pos);
+      }
+    }
+  }
 }
 
 void ObjectEffect::OnBouRender(const IBouCallback::RenderParam &param) { ObjectUtil::drawObject(getPos(), getRot(), param.color); }
