@@ -58,6 +58,7 @@ public:
   MCURSOR evtMouseSelect(const mm::Pnt<int> &pos) const;
   void render(WinView *parent) const;
   void renderTitle(DebDraw *draw) const;
+  void renderSplitFrame(DebDraw *draw, const mm::Pnt<int> &pos) const;
   void renderFrame(DebDraw *draw, const mm::Rect<int> &rect) const;
   bool checkMFrame(const mm::Rect<int> &rect, const mm::Pnt<int> &pos) const;
   bool checkTFrame(const mm::Rect<int> &rect, const mm::Pnt<int> &pos) const;

@@ -305,6 +305,49 @@ void GfMenuObjOption::ItemSettingListener::reciveEvent(const ui::EventData &even
   }
 }
 
+// Inferred helper: appends the default and maximum level of each row of a sound or display option table; original name unknown.
+static void unknown002(mm::mtl::FixedVector<GfMenuObjOption::Level, 32> &levels, u8 *bdat) {
+  u32 count = Bdat::getIdCount(bdat);
+  for (u32 i = 0; i < count; i++) {
+    u32 id = i + 1;
+    GfMenuObjOption::Level level;
+    level.unknown00 = Bdat::getVal(bdat, "default_level", id).valueU16;
+    level.unknown01 = Bdat::getVal(bdat, "max_level", id).valueU16;
+    levels.push_back(level);
+    if (levels.size() == 32) {
+      break;
+    }
+  }
+}
+
+void GfMenuObjOption::getDefaultLevel(u32 type, mm::mtl::FixedVector<Level, 32> &levels) {
+  levels.clear();
+  if (type == 0) {
+    u8 *camera = GfDataBdat::getFP(BDAT_MNU_OPTION_CAMERA);
+    u8 *maxLevel = GfDataBdat::getFP(BDAT_CAM_MAX_LEVEL);
+    u32 count = Bdat::getIdCount(camera);
+    for (u32 i = 0; i < count; i++) {
+      u32 id = i + 1;
+      Level level;
+      level.unknown00 = Bdat::getVal(camera, "default_level", id).valueU16;
+      const char *name = Bdat::getVal(camera, "setting_name", id).valueString;
+      if (name != nullptr && Bdat::getMember(maxLevel, name) != nullptr) {
+        level.unknown01 = Bdat::getVal(maxLevel, name, 1).valueU16;
+      } else {
+        level.unknown01 = 2;
+      }
+      levels.push_back(level);
+      if (levels.size() == 32) {
+        break;
+      }
+    }
+  } else if (type == 1) {
+    unknown002(levels, GfDataBdat::getFP(BDAT_MNU_OPTION_SOUND));
+  } else if (type == 2) {
+    unknown002(levels, GfDataBdat::getFP(BDAT_MNU_OPTION_DISP));
+  }
+}
+
 void GfMenuObjOption::convLevelListToOptionData(u32 type, const mm::mtl::FixedVector<Level, 32> &levels, SDataOption &option) {
   if (type == 0) {
     u8 *camera = GfDataBdat::getFP(BDAT_MNU_OPTION_CAMERA);

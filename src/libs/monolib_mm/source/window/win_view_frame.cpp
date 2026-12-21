@@ -249,6 +249,57 @@ void WinViewFrame::renderTitle(DebDraw *draw) const {
   renderFrame(draw, mm::Rect<int>(0, 0, width, static_cast<s16>(unknown60 * 2 + 0x16)));
 }
 
+// 1.0.0: 0x7100768cec. The colour of each draw is built by an inlined getColorTransparency (the transparency product comes before the three scaled components; written inside
+// the Col4 constructor the loads and products are scheduled differently); the two arms repeat the draw sequence as the game does. The second rect of the vertical arm adds the border
+// to the rect position with the rect operand first (`rect.x + unknown60 - 1`): the game loads the position before the border, the other operand order gives `add w8, w8, w9`.
+void WinViewFrame::renderSplitFrame(DebDraw *draw, const mm::Pnt<int> &pos) const {
+  mm::Rect<int> frame = m_info->getFrameRect(false);
+  s16 line = m_info->getSplitLine(false);
+  if (m_info->isSplitHolizon()) {
+    int x = static_cast<s16>(pos.x);
+    int top = static_cast<s16>(pos.y + line);
+    int width = frame.width;
+    u32 frameFlags = m_info->unknown3bc;
+    if ((frameFlags & 1) && (m_info->unknown3b8 & 3) == 0) {
+      width -= unknown60 * 2;
+      x += unknown60;
+      top += unknown60;
+    }
+    if ((frameFlags & 2) && (m_info->unknown3b8 & 3) == 0) {
+      top += static_cast<s16>(unknown60 + 0x16);
+    }
+    mm::Col4 light = getColorTransparency();
+    draw->setCol(mm::Col4(light.r * 1.2f, light.g * 1.2f, light.b * 1.2f, light.a));
+    draw->begin(9, 1);
+    draw->add(mm::Rect<int>(x, top, width, unknown60));
+    draw->end();
+    mm::Col4 dark = getColorTransparency();
+    draw->setCol(mm::Col4(dark.r * 0.8f, dark.g * 0.8f, dark.b * 0.8f, dark.a));
+    draw->begin(9, 1);
+    draw->add(mm::Rect<int>(x, static_cast<s16>(unknown60 + top - 1), width, 1));
+  } else {
+    mm::Rect<int> rect(static_cast<s16>(pos.x + line), static_cast<s16>(pos.y), unknown60, frame.height);
+    u32 frameFlags = m_info->unknown3bc;
+    if ((frameFlags & 1) && (m_info->unknown3b8 & 3) == 0) {
+      rect.x += unknown60;
+    }
+    if ((frameFlags & 2) && (m_info->unknown3b8 & 3) == 0) {
+      rect.y += unknown60 + 0x16;
+      rect.height += -0x16 - unknown60;
+    }
+    mm::Col4 light = getColorTransparency();
+    draw->setCol(mm::Col4(light.r * 1.2f, light.g * 1.2f, light.b * 1.2f, light.a));
+    draw->begin(9, 1);
+    draw->add(rect);
+    draw->end();
+    mm::Col4 dark = getColorTransparency();
+    draw->setCol(mm::Col4(dark.r * 0.8f, dark.g * 0.8f, dark.b * 0.8f, dark.a));
+    draw->begin(9, 1);
+    draw->add(mm::Rect<int>(static_cast<s16>(rect.x + unknown60 - 1), rect.y, 1, rect.height));
+  }
+  draw->end();
+}
+
 // 1.0.0: 0x710076a8e4. The frame is picked at the mouse position and the offsets from the pick to the frame edges are kept for evtMouseMove. The `unknown3c` and `unknown48`
 // offsets each read a frame rect of their own (WinView::getFrameRect(true) is inlined twice: its fullscreen test calls DevGraph::getRootWidth/getRootHeight each time).
 // Forms measured: the flags test written first (`!(unknown3bc & 0x400) && !isChild`) is what keeps the game's `tbnz` on the child flag and the full word load of

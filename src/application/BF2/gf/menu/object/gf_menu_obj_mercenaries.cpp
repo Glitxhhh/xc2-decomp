@@ -33,6 +33,8 @@
 #include "mm_mtl/fixstr.h"
 #include "mm_mtl/reference_object.h"
 #include "ui/ctrl/ui_ctrl_cursor_select.h"
+#include "ui/ctrl/ui_ctrl_curve.h"
+#include "ui/ctrl/ui_ctrl_revolve_select.h"
 #include "ui/event/ui_event_data.h"
 #include "ui/list/ui_list_info.h"
 #include "ui/list/ui_select_obj_list.h"
@@ -63,8 +65,9 @@ GfMenuObjMercenaries::GfMenuObjMercenaries(u32 handle)
       unknown0a8(nullptr), unknown0b0(nullptr), unknown0b8(nullptr), unknown0e8(this), unknown388(0) {
   unknown0c0 = nullptr;
   unknown0c8 = nullptr;
-  unknown0d0 = 0;
-  unknown0d8 = 0;
+  for (u32 i = 0; i < 8; i++) {
+    unknown0d0[i] = 0;
+  }
   unknown0e0 = 0;
 }
 
@@ -698,6 +701,80 @@ void GfMenuObjMercenaries::MainListener::reciveEvent(const ui::EventData &event,
     break;
   }
   ui::UIObjectListener::reciveEvent(event, handle);
+}
+
+void GfMenuObjMercenaries::LocationListener::reciveEvent(const ui::EventData &event, u32 handle) {
+  ui::UIObjectAcc acc(handle);
+  ui::UIObjectAcc main(m_menuObjMercenaries->unknown18);
+  switch (event.unknown00) {
+  case 1: {
+    ui::UIObjectAcc info(main.searchChild("LAY_mer_info"));
+    info.setDisp(true);
+    setupMercenaries(info);
+    for (u32 i = 1; i < 9; i++) {
+      ui::UIObjectAcc flag(acc.duplicateChild("LAY_loc_flag"));
+      if (!flag.isValid()) {
+        return;
+      }
+      flag.setDisp(true);
+      setupLocationZone(flag, i);
+    }
+    setupLocation(acc);
+    ui::UICtrlRevolveSelect::RevolveSetting setting;
+    setting.unknown00 = 360;
+    setting.unknown02 = 2;
+    setting.unknown10 = 0.5f;
+    setting.unknown20 = 0;
+    setting.unknown0c = 300;
+    setting.unknown08 = mm::Pnt<s16>(400, 450);
+    setting.unknown04 = 0.5f;
+    setting.unknown28 = ui::CURVE_TYPE_SIN90;
+    setting.unknown18 = 0.8f;
+    setting.unknown1c = 0;
+    setting.unknown24 = ui::CURVE_TYPE_SIN90;
+    m_menuObjMercenaries->unknown48 = ui::UICtrlRevolveSelect::create(handle, setting, m_menuObjMercenaries->unknown40);
+    GfMenuObject::disableInput(handle);
+    break;
+  }
+  default:
+    ui::UIObjectListener::reciveEvent(event, handle);
+    break;
+  case 8:
+    if (event.unknown0c == 1) {
+      unknown003(m_menuObjMercenaries->unknown18, "LAY_location");
+      ui::UIObjectAcc owner(m_menuObjMercenaries->unknown18);
+      unknown163(owner.searchChild("LAY_mission"), GfMenuTypes::unknown003_33, 0);
+    } else if (event.unknown0c == 2) {
+      unknown164(handle, GfMenuTypes::unknown003_34);
+      unknown163(main.searchChild("LAY_main"), GfMenuTypes::unknown003_34, 0);
+    }
+    break;
+  case GfMenuTypes::unknown003_33: {
+    for (u32 i = 0; i < 8; i++) {
+      m_menuObjMercenaries->unknown0d0[i] = i + 1;
+    }
+    for (u32 i = 0; i < 8; i++) {
+      u32 flag = acc.searchDuplicatedChild("LAY_loc_flag", i);
+      if (m_menuObjMercenaries->unknown0d0[i] == 0) {
+        ui::UIObjectAcc(flag).setDisp(false);
+      } else {
+        m_menuObjMercenaries->unknown40->addObject(flag);
+      }
+    }
+    GfMenuObject::enableInput(handle);
+    acc.setDisp(true);
+    unknown002(m_menuObjMercenaries->unknown18, "LAY_loc_select");
+    setFadeIn(handle);
+    GfMenuObjOperationInfo::open(handle, acc.searchChild("LAY_mis_select"), 0, 0);
+    break;
+  }
+  case GfMenuTypes::unknown003_34: {
+    unknown003(m_menuObjMercenaries->unknown18, "LAY_loc_select");
+    GfMenuObject::disableInput(handle);
+    setFadeOut(handle);
+    break;
+  }
+  }
 }
 
 void GfMenuObjMercenaries::LocationSelectListener::reciveEvent(const ui::EventData &event, u32 handle) {

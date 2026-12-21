@@ -74,6 +74,29 @@ void LayerFontTag::beginParseString() {
 
 void LayerFontTag::calcTagColorEnd() { unknown68 = unknown78; }
 
+void LayerFontTag::calcTagRubyEnd() {
+  if (unknown490 != 0) {
+    size_t component = unknown38 != 0 ? 3 : 2;
+    s32 start = unknown488[unknown3c];
+    s32 end = unknown494[unknown3c];
+    if (end > start) {
+      f32 total = end - start;
+      unknown001 *instance = unknown50;
+      for (s32 i = 0; i < unknown490; i++) {
+        createRubyFontCode(unknown88[i]);
+      }
+      f32 remaining = total - static_cast<u32>(unknown488[unknown3c] - start);
+      if (remaining > 0.0f) {
+        f32 step = remaining / (static_cast<f32>(unknown490) + 1.0f);
+        for (s32 i = 1; i <= unknown490; i++) {
+          instance[i - 1].unknown00[component] += step * i;
+        }
+      }
+    }
+  }
+  unknown490 = 0;
+}
+
 bool LayerFontTag::callTagEnd(const char *tag) {
   if (unknown28) {
     if (strcasecmp(s_resTagTbl[0], tag) == 0) {

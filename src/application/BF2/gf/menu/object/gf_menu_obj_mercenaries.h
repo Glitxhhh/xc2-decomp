@@ -174,8 +174,7 @@ public:
   GfMenuBladeList *unknown0b8;      // Inferred role: blades; original member name unknown.
   GfMenuBladeList *unknown0c0;      // Inferred role: blades; original member name unknown.
   GfMenuBladeList *unknown0c8;      // Inferred role: blades; original member name unknown.
-  u64 unknown0d0;                   // Role and original member name unknown, cleared by the constructor.
-  u64 unknown0d8;                   // Role and original member name unknown, cleared by the constructor.
+  u16 unknown0d0[8];                // Role and original member name unknown, cleared by the constructor.
   u16 unknown0e0;                   // Role and original member name unknown, cleared by the constructor.
   u8 _e2[0xe8 - 0xe2];
   GfMenuSequence<GfMenuObjMercenaries, 8> unknown0e8; // Inferred role: queued steps; original member name unknown.

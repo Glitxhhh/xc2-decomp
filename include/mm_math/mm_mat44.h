@@ -360,7 +360,7 @@ struct alignas(16) Mat44 {
   // Inferred adjugate/determinant inverse of `source` stored into this; original helper name unknown.
   // Matches fw::CameraLayer::getMtx (1.0.0: 0x71001577d0, 244 instructions) and
   // event::PosAxis/TarAxis::calcOrigMatInv (0x7100094298 / 0x71000961c4, 279 each) through unknown012,
-  // and idcoli::IDColiGrdMoveObj::update (0x71008e60f4, 408 instructions) with a separate source.
+  // and idcoli::IDColiGrdMoveObj::update (0x71008e60f4, 408 instructions) with a separate source, and ml::ScnObjCam::setViewMatrix (0x7100753094, 250).
   // The game builds the signed first column from 2x2 minors, checks the
   // determinant, computes the other twelve cofactors, then normalizes every
   // element of a temporary matrix explicitly and assigns it back. Forms that did

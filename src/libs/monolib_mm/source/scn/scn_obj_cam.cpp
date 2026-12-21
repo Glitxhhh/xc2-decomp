@@ -121,6 +121,13 @@ void ScnObjCam::setTargetMat(const mm::Vec3 &target, const mm::Mat44 &matrix) {
   updateViewMatrix(true);
 }
 
+void ScnObjCam::setViewMatrix(const mm::Mat44 &matrix) {
+  RENDER_INFO *info = unknown70.m_back;
+  info->unknown00.unknown30.unknown014(matrix);
+  info->unknown00.unknown130 |= AttrTransform::FLAG_UNKNOWN_0;
+  updateViewMatrix(false);
+}
+
 WinView *ScnObjCam::getView() { return m_scn->m_scnCamMan->getView(m_info); }
 
 const WinView *ScnObjCam::getView() const { return m_scn->m_scnCamMan->getView(m_info); }

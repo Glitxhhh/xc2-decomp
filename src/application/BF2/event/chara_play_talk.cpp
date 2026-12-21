@@ -1,9 +1,13 @@
 #include "event/chara_play_talk.h"
 
+#include "event/chara_obj.h"
 #include "event/chara_play_facial.h"
 #include "event/chara_weight_item.h"
 #include "event/chara_weight_player.h"
+#include "event/cmd_variable.h"
 #include "event/curve.h"
+#include "event/frame_manager.h"
+#include "event/lipsync_manager.h"
 #include "event/manager.h"
 #include "event/skip_manager.h"
 #include "fw/fw_debug.h"
@@ -42,6 +46,91 @@ void CharaPlayTalk::idle() {
     unknown64 = 1.0f;
   }
   unknown08 = 0;
+}
+
+ICmd::RESULT CharaPlayTalk::update(const Param &param) {
+  if (gf::GfObjUtil::getObj(unknown10) == nullptr) {
+    return RESULT_UNKNOWN_1;
+  }
+  if (m_charaPlayFacial == nullptr) {
+    return RESULT_UNKNOWN_1;
+  }
+  f32 delta = static_cast<CharaObj *>(param.val(0).getUserdata())->getFrameInfo().unknown08;
+  f32 previous = unknown60;
+  s32 type = m_charaPlayFacial->getType();
+  if (param.getFrame() <= 0) {
+    play(param.val(1).getBool(),
+         param.val(2).getF32(),
+         type,
+         param.val(3).getBool(),
+         param.val(4).getBool(),
+         param.val(5).getF32(),
+         param.val(6).getF32(),
+         param.val(7).getF32(),
+         param.val(8).getF32());
+  }
+  if (unknown2c != type && unknown28 > 0.0f) {
+    f32 life = unknown28;
+    bool isManual = param.val(1).getBool();
+    bool isBdat = param.val(3).getBool();
+    bool isLip = param.val(4).getBool();
+    f32 lipWeight = param.val(5).getF32();
+    f32 lipSpeed = param.val(6).getF32();
+    f32 headWeight = param.val(7).getF32();
+    f32 headSpeed = param.val(8).getF32();
+    idle();
+    play(isManual, life, type, isBdat, isLip, lipWeight, lipSpeed, headWeight, headSpeed);
+  }
+  if (unknown41) {
+    if (mm::mtl::Singleton<LipsyncManager>::getPtr()->isActive()) {
+      unknown60 = mm::mtl::Singleton<LipsyncManager>::getPtr()->getVolume(unknown30);
+      unknown30 += delta;
+      unknown08 |= FLAG_UNKNOWN_2;
+    }
+  }
+  unknown64 = unknown5c * unknown60 * unknown44;
+  unknown68 = unknown60;
+  f32 volume = unknown60;
+  if (unknown6c <= volume) {
+    unknown6c = volume;
+  } else {
+    if (volume < previous) {
+      unknown74 = 0.0f;
+      unknown70 = unknown6c;
+    }
+    if (unknown74 < unknown58) {
+      unknown74 += delta;
+      if (unknown58 < unknown74) {
+        unknown74 = unknown58;
+      }
+    }
+    if (unknown74 < unknown58) {
+      unknown6c = unknown70 + (volume - unknown70) * (unknown74 / unknown58);
+      if (unknown6c < 0.0f) {
+        unknown6c = 0.0f;
+      } else if (unknown6c > 1.0f) {
+        unknown6c = 1.0f;
+      }
+    } else {
+      unknown6c = volume;
+    }
+  }
+  if ((m_charaPlayFacial->unknown08 & CharaPlayFacial::FLAG_UNKNOWN_2) != 0) {
+    volume = 0.0f;
+    unknown64 = 0.0f;
+    unknown68 = 0.0f;
+    unknown6c = 0.0f;
+  }
+  m_charaWeightPlayer->setAddWeight("S_lip_talk", volume * 0.5f, WEIGHT_LAYER_UNKNOWN_0);
+  m_charaWeightPlayer->setAddWeight("S_headtalk", unknown6c, WEIGHT_LAYER_UNKNOWN_0);
+  if ((unknown08 & FLAG_UNKNOWN_1) == 0) {
+    unknown28 -= delta;
+    if (unknown28 < 0.0f) {
+      idle();
+      return RESULT_UNKNOWN_1;
+    }
+  }
+  return RESULT_UNKNOWN_2;
 }
 
 void CharaPlayTalk::term() { idle(); }
