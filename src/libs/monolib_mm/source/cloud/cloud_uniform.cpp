@@ -5,7 +5,9 @@
 #include "cloud/cloud_calc_params.h"
 #include "cloud/cloud_man.h"
 #include "cloud/cloud_obj_man.h"
+#include "cloud/cloud_obj_reduction.h"
 #include "dr/dr_draw_work_info.h"
+#include "grlib/cglib_render_target.h"
 #include "grlib/shd_util.h"
 #include "mm_math/mm_mat44.h"
 #include "mm_math/mm_vec3.h"
@@ -130,6 +132,27 @@ f32 CloudUniform::gaussianDistribution(f32 x, f32 y, f32 sigma) {
   return g;
 }
 
+// Transforms each particle position by unknown50 and writes the 8-word particle uniform:
+// xyz, unknown3b0, then particle unknown30 and unknown20.xyz.
+void CloudUniform::createParticlesUniform(const CloudWrkParticles *particles, u32 count) {
+  CloudCalcParams *params = CloudMan::get()->unknown50->unknown38;
+  const mm::Mat44 &mat = params->unknown50;
+  f32 *buff = static_cast<f32 *>(getBuff());
+  for (u32 i = 0; i < count; i++) {
+    const CloudWrkParticles &particle = particles[i];
+    mm::Vec3 pos = mat.unknown023(particle.unknown00);
+    buff[0] = pos.x;
+    buff[1] = pos.y;
+    buff[2] = pos.z;
+    buff[3] = params->unknown3b0;
+    buff[4] = particle.unknown30;
+    buff[5] = particle.unknown20.x;
+    buff[6] = particle.unknown20.y;
+    buff[7] = particle.unknown20.z;
+    buff += 8;
+  }
+}
+
 // unknown400..408 used as a light direction (rotated by the view matrix and normalized), then
 // unknown3ec..3f4 used as the three light colours.
 void CloudUniform::createLightUniform() {
@@ -179,6 +202,67 @@ void CloudUniform::createMdlColUniform() {
   buff[0x15] = params->unknown404;
   buff[0x16] = params->unknown408;
   buff[0x17] = 0.0f;
+}
+
+// 0x71007b9bb0. Model position uniform: view projection, the product of view projection and the
+// sky matrix, the depth range and the main reduction target size with its reciprocals.
+// The matrix product calls unknown009 directly so the aliasing check compares the model matrix
+// first, as in the game; the transpose call takes the returned reference without a copy.
+void CloudUniform::createMdlPosUniform() {
+  CloudCalcParams *params = CloudMan::get()->unknown50->unknown38;
+  f32 *buff = static_cast<f32 *>(getBuff());
+  grlib::ShdMat44TransposeMat44(buff, params->unknown50);
+  mm::Mat44 matrix;
+  grlib::ShdMat44TransposeMat44(buff + 0x10, matrix.unknown009(params->unknown50, params->unknownd0));
+  buff[0x20] = params->unknown3d0 - params->unknown3cc;
+  buff[0x21] = params->unknown3d0 * params->unknown3cc;
+  buff[0x22] = params->unknown3d0;
+  buff[0x23] = 0.0f;
+  CloudObjReduction *reduction = CloudMan::get()->unknown50->unknown40;
+  f32 width = static_cast<f32>(reduction->unknown1720.unknownbc);
+  f32 height = static_cast<f32>(reduction->unknown1720.unknownc0);
+  buff[0x24] = width;
+  buff[0x25] = height;
+  buff[0x26] = 1.0f / width;
+  buff[0x27] = 1.0f / height;
+}
+
+// Five-tap Gaussian blur kernel: per-tap offsets scaled by the horizontal or vertical
+// CloudCalcParams scale, and unit-sigma weights normalized by their sum.
+void CloudUniform::createBlurUniform(bool horizontal) {
+  CloudObjMan *objMan = CloudMan::get()->unknown50;
+  CloudCalcParams *params = objMan->unknown38;
+  CloudObjReduction *reduction = objMan->unknown40;
+  f32 *buff = static_cast<f32 *>(getBuff());
+  buff[0] = 1.0f / static_cast<f32>(reduction->unknown70.unknownbc);
+  buff[1] = 1.0f / static_cast<f32>(reduction->unknown70.unknownc0);
+  buff[2] = 0.0f;
+  buff[3] = 0.0f;
+  f32 sum = 0.0f;
+  if (horizontal) {
+    f32 step = 1.0f / (params->unknown1a4 * static_cast<f32>(reduction->unknown70.unknownbc));
+    for (int i = -2; i <= 2; i++) {
+      buff[4 + (i + 2) * 4] = step * static_cast<f32>(i);
+      buff[5 + (i + 2) * 4] = 0.0f;
+      f32 weight = gaussianDistribution(static_cast<f32>(i), 0.0f, 1.0f);
+      buff[6 + (i + 2) * 4] = weight;
+      sum += weight;
+    }
+  } else {
+    f32 step = 1.0f / (static_cast<f32>(reduction->unknown70.unknownc0) * params->unknown1a8);
+    for (int i = -2; i <= 2; i++) {
+      buff[4 + (i + 2) * 4] = 0.0f;
+      buff[5 + (i + 2) * 4] = step * static_cast<f32>(i);
+      f32 weight = gaussianDistribution(0.0f, static_cast<f32>(i), 1.0f);
+      buff[6 + (i + 2) * 4] = weight;
+      sum += weight;
+    }
+  }
+  f32 *weight = buff + 6;
+  for (int i = 0; i < 5; i++) {
+    *weight /= sum;
+    weight += 4;
+  }
 }
 
 } // namespace cloud
