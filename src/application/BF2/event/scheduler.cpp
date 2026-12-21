@@ -54,6 +54,27 @@ void Scheduler::setup() {
   }
 }
 
+void Scheduler::exec() {
+  gf::GfObj *obj = gf::GfObjUtil::getObj(unknown10);
+  if (obj == nullptr) {
+    unknown50[ORDER_UNKNOWN_2] = nullptr;
+    unknown50[ORDER_UNKNOWN_1] = nullptr;
+    unknown50[ORDER_UNKNOWN_0] = nullptr;
+    return;
+  }
+  for (int i = 0; i < ORDER_COUNT; i++) {
+    Func prev = nullptr;
+    while (prev != unknown50[i]) {
+      prev = unknown50[i];
+      if (!prev) {
+        break;
+      }
+      (this->*prev)(obj);
+    }
+  }
+  m_scheduleItem.update();
+}
+
 Scheduler::Scheduler(const Scheduler *scheduler, u32 type)
     : unknown08(0), unknown0c(scheduler->unknown0c), unknown10(scheduler->unknown10), unknown18(scheduler->unknown18), unknown1c(type), unknown20(0), m_scheduleItem(scheduler->unknown10) {
   unknown50[ORDER_UNKNOWN_0] = &Scheduler::func_stanby;
