@@ -13,6 +13,8 @@
 #include "gf/game/gf_game_manager.h"
 #include "gf/game/gf_game_party.h"
 #include "gf/gf_allocator.h"
+#include "gf/menu/adapter/gf_menu_game_adapter.h"
+#include "gf/menu/adapter/gf_menu_item_adapter.h"
 #include "gf/menu/adapter/gf_menu_pos_adapter.h"
 #include "gf/menu/call/gf_menu_call_context.h"
 #include "gf/menu/call/gf_menu_call_manager.h"
@@ -1175,6 +1177,98 @@ void GfMenuObjBalloon::openEventSelectMoney(GfMenuCallContext *context, const Op
     GfMenuObject::sendEvent(object, event, 0.0f);
     ui::UIObjectAcc(object).setSuspend(false);
   }
+}
+
+// Ruling 8 (P4): the three root layouts (look up the child, test it, new at its own line of the original file: 138, 148 and 158, register, attach) are written out. A template helper
+// taking the listener type and the call id matches the code (661 of 661 instructions) but has one operator new line where the game has three.
+void GfMenuObjBalloon::initialize() {
+  u32 evTalk = ui::UIUtil::searchChild(unknown18, "LAY_ev_talk_root");
+  if (ui::UIUtil::isValid(evTalk)) {
+// __LINE__ must be 138 as in the original file: it is the line argument of operator new.
+#line 138
+    unknown173(evTalk, new (getAllocator(ALLOCATOR_UNKNOWN_0), __FILE__, __LINE__, 8) EvTalkListener(this));
+    attachExternalCall(2, evTalk);
+  }
+  u32 autoTalk = ui::UIUtil::searchChild(unknown18, "LAY_auto_talk_root");
+  if (ui::UIUtil::isValid(autoTalk)) {
+// __LINE__ must be 148 as in the original file: it is the line argument of operator new.
+#line 148
+    unknown173(autoTalk, new (getAllocator(ALLOCATOR_UNKNOWN_0), __FILE__, __LINE__, 8) AutoTalkListener(this));
+    attachExternalCall(5, autoTalk);
+  }
+  u32 evSelect = ui::UIUtil::searchChild(unknown18, "LAY_ev_select_root");
+  if (ui::UIUtil::isValid(evSelect)) {
+// __LINE__ must be 158 as in the original file: it is the line argument of operator new.
+#line 158
+    unknown173(evSelect, new (getAllocator(ALLOCATOR_UNKNOWN_0), __FILE__, __LINE__, 8) EvSelectListener(this));
+    attachExternalCall(4, evSelect);
+  }
+  {
+    ui::UIObjectAcc select(ui::UIUtil::searchChild(unknown18, "LAY_select"));
+    if (select.isValid()) {
+      attachExternalCall(7, select.unknown10);
+      {
+        ui::UISelectObjList::CreateParam createParam = {};
+        createParam.allocator = getAllocator(ALLOCATOR_UNKNOWN_0);
+        unknown38 = ui::UISelectObjList::create(createParam);
+      }
+      unknown38->pickupObject(select.unknown10, "LAY_sel_item@%02d", 1);
+      {
+        GfMenuObjUtil::FitOption option;
+        option.unknown01 = true;
+        GfMenuObjUtil::createFitPlugin(select.searchChild("IMG_select_item_bg"), select.searchChild("LAY_sel_item"), 0, 0x1c, option);
+      }
+      GfMenuObjUtil::createDockPlugin(select.searchChild("IMG_select_item_line_down"), select.searchChild("IMG_select_item_bg"), 3, mm::Pnt<s16>(0, -0x17), 0);
+// __LINE__ must be 197 as in the original file: it is the line argument of operator new.
+#line 197
+      unknown172(select, new (getAllocator(ALLOCATOR_UNKNOWN_0), __FILE__, __LINE__, 8) BoxListener(this));
+    }
+  }
+  {
+    ui::UIObjectAcc selectMoney(ui::UIUtil::searchChild(unknown18, "LAY_select_money"));
+    if (selectMoney.isValid()) {
+      attachExternalCall(8, selectMoney.unknown10);
+      {
+        ui::UISelectObjList::CreateParam createParam = {};
+        createParam.allocator = getAllocator(ALLOCATOR_UNKNOWN_0);
+        unknown40 = ui::UISelectObjList::create(createParam);
+      }
+      unknown40->pickupObject(selectMoney.unknown10, "LAY_sel_money_item@%02d", 1);
+      {
+        GfMenuObjUtil::FitOption option;
+        option.unknown01 = true;
+        GfMenuObjUtil::createFitPlugin(selectMoney.searchChild("IMG_select_money_win"), selectMoney.searchChild("LAY_select_money_list"), 0, 0x1c, option);
+      }
+      GfMenuObjUtil::createDockPlugin(selectMoney.searchChild("IMG_select_menu_line_down"), selectMoney.searchChild("IMG_select_money_win"), 3, mm::Pnt<s16>(0, -0x17), 0);
+      GfMenuGameAdapter::create(selectMoney.searchChild("TXT_select_money_info_num"), 1, true);
+// __LINE__ must be 240 as in the original file: it is the line argument of operator new.
+#line 240
+      unknown172(selectMoney, new (getAllocator(ALLOCATOR_UNKNOWN_0), __FILE__, __LINE__, 8) SelMoneyListener(this));
+    }
+  }
+  {
+    ui::UIObjectAcc getItem(ui::UIUtil::searchChild(unknown18, "LAY_get_item"));
+    mm::mtl::FixStr<32> name;
+    attachExternalCall(9, getItem.unknown10);
+// __LINE__ must be 256 as in the original file: it is the line argument of operator new.
+#line 256
+    unknown172(getItem, new (getAllocator(ALLOCATOR_UNKNOWN_0), __FILE__, __LINE__, 8) GetItemListener(this));
+    for (u32 i = 0; i < 3; i++) {
+      unknown60[i] = GfMenuReferenceItem::unknown001();
+      name.format("TXT_get_item_name@%02d", i + 1);
+      GfMenuItemAdapter::createFromReference(getItem.searchChild(name.c_str()), 0, unknown60[i].get(), false);
+      name.format("IMG_get_item_icon@%02d", i + 1);
+      GfMenuItemAdapter::createFromReference(getItem.searchChild(name.c_str()), 2, unknown60[i].get(), false);
+      name.format("TXT_get_item_num@%02d", i + 1);
+      GfMenuItemAdapter::createFromReference(getItem.searchChild(name.c_str()), 3, unknown60[i].get(), false);
+    }
+    GfMenuObjUtil::FitOption option;
+    option.unknown01 = true;
+    GfMenuObjUtil::createFitPlugin(getItem.searchChild("IMG_get_item_win"), getItem.searchChild("LAY_get_item_win"), 0, 0x30, option);
+    ui::UIObjectAcc(getItem.unknown10, "IMG_get_item_btn_bg").setMulColor(mm::Col3(144 / 255.0f, 150 / 255.0f, 178 / 255.0f));
+  }
+  ui::UIObjectAcc(unknown18).setTerm();
+  GfMenuObject::initialize();
 }
 
 } // namespace gf

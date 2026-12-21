@@ -32,33 +32,46 @@ class GfMenuObjZoneMap : public GfMenuObject {
 public:
   class MainListener : public ui::UIObjectListener {
   public:
+    MainListener(GfMenuObjZoneMap *owner) : _0c(), m_menuObjZoneMap(owner) {}
     void reciveEvent(const ui::EventData &event, u32 handle) override;
 
-    u8 _0c[0x20 - 0x0c];
+    u8 _0c[0x1c - 0x0c];
+    GfMenuObjZoneMap *m_menuObjZoneMap; // Inferred role: owner; original member name unknown.
+  };
+
+  class ZoneMapListener : public ui::UIObjectListener {
+  public:
+    ZoneMapListener(GfMenuObjZoneMap *owner) : _0c(), m_menuObjZoneMap(owner) {}
+    void reciveEvent(const ui::EventData &event, u32 handle) override;
+
+    u8 _0c[0x1c - 0x0c];
     GfMenuObjZoneMap *m_menuObjZoneMap; // Inferred role: owner; original member name unknown.
   };
 
   class HelpListener : public ui::UIObjectListener {
   public:
+    HelpListener(GfMenuObjZoneMap *owner) : _0c(), m_menuObjZoneMap(owner) {}
     void reciveEvent(const ui::EventData &event, u32 handle) override;
 
-    u8 _0c[0x20 - 0x0c];
+    u8 _0c[0x1c - 0x0c];
     GfMenuObjZoneMap *m_menuObjZoneMap; // Inferred role: owner; original member name unknown.
   };
 
   class MapSelectListener : public ui::UIObjectListener {
   public:
+    MapSelectListener(GfMenuObjZoneMap *owner) : _0c(), m_menuObjZoneMap(owner) {}
     void reciveEvent(const ui::EventData &event, u32 handle) override;
 
-    u8 _0c[0x20 - 0x0c];
+    u8 _0c[0x1c - 0x0c];
     GfMenuObjZoneMap *m_menuObjZoneMap; // Inferred role: owner; original member name unknown.
   };
 
   class PointSelectListener : public ui::UIObjectListener {
   public:
+    PointSelectListener(GfMenuObjZoneMap *owner) : _0c(), m_menuObjZoneMap(owner) {}
     void reciveEvent(const ui::EventData &event, u32 handle) override;
 
-    u8 _0c[0x20 - 0x0c];
+    u8 _0c[0x1c - 0x0c];
     GfMenuObjZoneMap *m_menuObjZoneMap; // Inferred role: owner; original member name unknown.
   };
 

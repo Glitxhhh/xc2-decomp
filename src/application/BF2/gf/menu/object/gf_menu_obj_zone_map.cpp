@@ -21,6 +21,7 @@
 #include "gf/menu/object/gf_menu_obj_common_text.h"
 #include "gf/menu/object/gf_menu_obj_operation_info.h"
 #include "gf/menu/object/gf_menu_obj_util.h"
+#include "gmk/gmk_manager.h"
 #include "mm_math/mm_aabb.h"
 #include "mm_math/mm_pnt.h"
 #include "mm_math/mm_vec2.h"
@@ -29,6 +30,7 @@
 #include "mm_mtl/reference_object.h"
 #include "ui/ctrl/ui_ctrl_object.h"
 #include "ui/event/ui_event_data.h"
+#include "ui/list/ui_list_info.h"
 #include "ui/list/ui_select_obj_list.h"
 #include "ui/plugin/ui_object_sync_plugin.h"
 #include "ui/stream/ui_stream_manager.h"
@@ -610,6 +612,60 @@ void GfMenuObjZoneMap::PointSelectListener::reciveEvent(const ui::EventData &eve
     break;
   }
   ui::UIObjectListener::reciveEvent(event, handle);
+}
+
+void GfMenuObjZoneMap::initialize() {
+  ui::UIObjectAcc acc(unknown18);
+  u32 main = acc.searchChild("LAY_main");
+// __LINE__ must be 173 as in the original file: it is the line argument of operator new.
+#line 173
+  unknown173(main, new (getAllocator(ALLOCATOR_UNKNOWN_0), __FILE__, __LINE__, 8) MainListener(this));
+  attachExternalCall(0x6c, main);
+  u32 zoneMap = acc.searchChild("LAY_zonemap");
+// __LINE__ must be 179 as in the original file: it is the line argument of operator new.
+#line 179
+  unknown173(zoneMap, new (getAllocator(ALLOCATOR_UNKNOWN_0), __FILE__, __LINE__, 8) ZoneMapListener(this));
+  u32 mapSelect = acc.searchChild("LAY_zone_sellect");
+// __LINE__ must be 183 as in the original file: it is the line argument of operator new.
+#line 183
+  unknown173(mapSelect, new (getAllocator(ALLOCATOR_UNKNOWN_0), __FILE__, __LINE__, 8) MapSelectListener(this));
+  u32 pointSelect = acc.searchChild("LAY_point_sellect");
+// __LINE__ must be 187 as in the original file: it is the line argument of operator new.
+#line 187
+  unknown173(pointSelect, new (getAllocator(ALLOCATOR_UNKNOWN_0), __FILE__, __LINE__, 8) PointSelectListener(this));
+  u32 help = acc.searchChild("LAY_helpmenu");
+// __LINE__ must be 191 as in the original file: it is the line argument of operator new.
+#line 191
+  unknown173(help, new (getAllocator(ALLOCATOR_UNKNOWN_0), __FILE__, __LINE__, 8) HelpListener(this));
+  unknown28 = GfMenuZoneMapList::create();
+  ui::UIListInfoBase::SetupParam mapParam;
+  mapParam.unknown08 = 8;
+  unknown28->setup(getAllocator(ALLOCATOR_UNKNOWN_0), mapParam);
+  ui::UISelectObjList::CreateParam mapObjectParam;
+  mapObjectParam.allocator = getAllocator(ALLOCATOR_UNKNOWN_0);
+  unknown30 = ui::UISelectObjList::create(mapObjectParam);
+  unknown48 = GfMenuZoneMapList::create();
+  ui::UIListInfoBase::SetupParam pointParam;
+  pointParam.unknown08 = 8;
+  unknown48->setup(getAllocator(ALLOCATOR_UNKNOWN_0), pointParam);
+  ui::UISelectObjList::CreateParam pointObjectParam;
+  pointObjectParam.allocator = getAllocator(ALLOCATOR_UNKNOWN_0);
+  unknown50 = ui::UISelectObjList::create(pointObjectParam);
+  ui::UISelectObjList::CreateParam helpObjectParam;
+  helpObjectParam.allocator = getAllocator(ALLOCATOR_UNKNOWN_0);
+  unknown98 = ui::UISelectObjList::create(helpObjectParam);
+  m_menuCallContext = GfMenuCallContext::create();
+  u32 map = GfMenuReference::getReferenceWorldMapID();
+  if (map != 0) {
+    int gmkSetId = gmk::GmkManager::get()->findFirstBdatId_RSC_GmkSetList(map);
+    if (gmkSetId != 0) {
+      const char *sheetName = gmk::GmkManager::get()->getSheetnameByType(gmkSetId, gmk::GMK_TYPE_LANDMARK);
+      if (sheetName != nullptr) {
+        unknown33c8 = Bdat::getFP(sheetName);
+        GfMenuObject::initialize();
+      }
+    }
+  }
 }
 
 } // namespace gf
