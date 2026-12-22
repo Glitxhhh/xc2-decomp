@@ -20,6 +20,31 @@ void AGmkBase::disposeBase() {
   m_createBaseInfo.unknown10 = nullptr;
 }
 
+// Inferred name; kept as an exception to the unknown-name rule (AGENTS.md): single-user helper whose existence only the match proves; rename if a sibling build gives a symbol.
+// Forms tried without it, in Xform::toMatrix (0x71005e1b80): unknown010 on a local with the members, a Vec3 copy, reference or pointer, a helper taking the matrix to fill, and x, z, y locals.
+static inline mm::Mat44 makeScaleMatrix(const mm::Vec3 &scale) {
+  mm::Mat44 matrix;
+  matrix.unknown007(mm::Vec3(0.0f, 0.0f, 0.0f));
+  matrix.rows[0][0] = scale.x;
+  matrix.rows[1][1] = scale.y;
+  matrix.rows[2][2] = scale.z;
+  return matrix;
+}
+
+mm::Mat44 &Xform::toMatrix(mm::Mat44 &matrix, bool isNoScale) const {
+  mm::Vec3 position = unknown00;
+  mm::Mat44 rotation;
+  rotation.unknown011(unknown10);
+  mm::Mat44 translation;
+  translation.unknown007(position);
+  if (isNoScale) {
+    matrix = rotation * translation;
+  } else {
+    matrix = makeScaleMatrix(unknown20) * rotation * translation;
+  }
+  return matrix;
+}
+
 u8 *AGmkBase::getBindedBdatFp() const { return m_createBaseInfo.m_ownerGmkEnemyList->getBindedBdatFp(); }
 
 bool AGmkBase::canCreateGameEntity() const {

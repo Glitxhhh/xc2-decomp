@@ -34,6 +34,8 @@ struct Xform {
   mm::Vec3 unknown10; // Inferred role: rotation; original member name unknown.
   mm::Vec3 unknown20; // Inferred role: scale; original member name unknown.
   u8 _30[0x40 - 0x30];
+
+  mm::Mat44 &toMatrix(mm::Mat44 &matrix, bool isNoScale) const;
 };
 
 static_assert(sizeof(Xform) == 0x40, "");

@@ -52,6 +52,17 @@ struct unknown090 {
 
 static_assert(sizeof(unknown090) == 0x20, "");
 
+constexpr u32 LVB_UNKNOWN_1112299084 = 0x424c564c; // Inferred role: LVB magic "LVLB"; original name unknown.
+constexpr u32 LVB_UNKNOWN_3 = 3;                   // Inferred role: LVB version; original name unknown.
+constexpr u32 LVB_UNKNOWN_1297237592 = 0x4d524658; // Inferred role: xform chunk magic "XFRM"; original name unknown.
+constexpr u32 LVB_UNKNOWN_2 = 2;                   // Inferred role: xform chunk version; original name unknown.
+constexpr u32 LVB_UNKNOWN_1330007625 = 0x4f464e49; // Inferred role: gob info chunk magic "INFO"; original name unknown.
+constexpr u32 LVB_UNKNOWN_4 = 4;                   // Inferred role: gob info chunk version; original name unknown.
+constexpr u32 LVB_UNKNOWN_1196577875 = 0x47525453; // Inferred role: string chunk magic "STRG"; original name unknown.
+
+// Inferred role: turns the string offsets of one gimmick record into pointers, nothing for most lists; original name unknown.
+template <typename GOB> inline void unknown022(u8 *record, const char *strings) {}
+
 class IGmkList {
 public:
   struct CreateInfo {
