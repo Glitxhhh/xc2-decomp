@@ -140,6 +140,61 @@ struct alignas(16) Mat44 {
     rows[3][2] = pos.z;
   }
 
+  // Inferred helper: view matrix looking from position to target, rolled about the view direction; original name unknown.
+  // fw::Camera::updateViewMatrix (0x71001554ac) calls it; a plain member stays out of line (6 instructions against 177).
+  __attribute__((always_inline)) void unknown030(const Vec3 &position, const Vec3 &target, f32 roll) {
+    Vec3 direction = position - target;
+    if (fabsf(direction.x) <= 0.000001f && fabsf(direction.z) <= 0.000001f) {
+      rows[3][0] = -position.x;
+      rows[0][0] = 1.0f;
+      rows[2][0] = 0.0f;
+      rows[1][1] = 0.0f;
+      rows[0][1] = 0.0f;
+      rows[0][2] = 0.0f;
+      rows[2][2] = 0.0f;
+      if (!(direction.y <= 0.0f)) {
+        rows[1][0] = 0.0f;
+        rows[2][1] = -1.0f;
+        rows[3][1] = position.z;
+        rows[1][2] = 1.0f;
+        rows[3][2] = -position.y;
+      } else {
+        rows[1][0] = 0.0f;
+        rows[2][1] = 1.0f;
+        rows[3][1] = -position.z;
+        rows[1][2] = -1.0f;
+        rows[3][2] = position.y;
+      }
+    } else {
+      Vec3 front = direction;
+      front.unknown001();
+      Vec3 right(direction.z, 0.0f, -direction.x);
+      right.unknown001();
+      Vec3 up;
+      up.unknown004(front, right);
+      f32 sin = sinf(roll);
+      f32 cos = cosf(roll);
+      const Vec3 side(up.x * sin + right.x * cos, up.y * sin, up.z * sin + right.z * cos);
+      up = Vec3(up.x * cos - right.x * sin, up.y * cos, cos * up.z - sin * right.z);
+      rows[0][0] = side.x;
+      rows[1][0] = side.y;
+      rows[2][0] = side.z;
+      rows[3][0] = -(rows[0][0] * position.x + rows[1][0] * position.y + rows[2][0] * position.z);
+      rows[0][1] = up.x;
+      rows[1][1] = up.y;
+      rows[2][1] = up.z;
+      rows[3][1] = -(rows[0][1] * position.x + rows[1][1] * position.y + rows[2][1] * position.z);
+      rows[0][2] = front.x;
+      rows[1][2] = front.y;
+      rows[2][2] = front.z;
+      rows[3][2] = -(rows[0][2] * position.x + rows[1][2] * position.y + rows[2][2] * position.z);
+    }
+    rows[0][3] = 0.0f;
+    rows[1][3] = 0.0f;
+    rows[2][3] = 0.0f;
+    rows[3][3] = 1.0f;
+  }
+
   // Inferred helper: identity rotation with the given translation; original name unknown.
   void unknown007(Vec3 pos) {
     rows[0][0] = 1.0f;

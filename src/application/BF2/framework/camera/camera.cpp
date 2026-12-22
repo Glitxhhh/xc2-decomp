@@ -37,6 +37,9 @@ Camera::Camera(CAMERA_PRIO prio)
   unknown60 = mm::Mat44::identity;
 }
 
+void Camera::updateViewMatrix() { unknown60.unknown030(unknown40, unknown50, unknowna4); }
+
+// The body of mm::Mat44::unknown030 is written out with another store order in the vertical view case: calling it here gives 206 of 207 instructions, 4 rows differ (ruling 8).
 void Camera::setLookAt(const mm::Vec3 &position, const mm::Vec3 &target, f32 roll) {
   unknown40 = position;
   unknown50 = target;
