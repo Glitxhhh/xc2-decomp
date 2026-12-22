@@ -23,6 +23,21 @@ inline void unknown523(mm::Vec3 &result, const mm::Vec3 &color, f32 weight) {
   result.z = color.z * weight;
 }
 
+// Inferred helper: reciprocal that is zero for a very small value; original name unknown.
+inline f32 unknown520(f32 value) { return value >= 0.001f ? 1.0f / value : 0.0f; }
+
+// Inferred helper: stores at num the point of an edge that crosses the line of constant x through the current point, for the hlv data; original name unknown.
+inline void unknown525(mm::Vec3 *colors, f32 *alphas, f32 *positions, int &num, f32 xA, const f32 &zA, const mm::Vec3 &colorA, f32 alphaA, f32 xB, const f32 &zB, const mm::Vec3 &colorB, f32 alphaB) {
+  f32 inverse = unknown520(fabsf(xA) + fabsf(xB));
+  f32 rate = fabsf(xA) * inverse;
+  f32 weightA = 1.0f - rate;
+  f32 weightB = 1.0f - fabsf(xB) * inverse;
+  alphas[num] = alphaA * weightA + alphaB * weightB;
+  unknown523(colors[num], colorA, weightA);
+  colors[num] += colorB * weightB;
+  positions[num] = zA + rate * (zB - zA);
+}
+
 } // namespace
 
 DrMdoCtlMpfAuto::DrMdoCtlMpfAuto() : unknown68(0), unknown6c(0), unknown70(0), unknown80(0), unknown84(0) {
@@ -710,6 +725,119 @@ bool DrMdoCtlMpfAuto::calcColiChk(const MdsMpfAutoPoli *poli) {
     }
   }
   return false;
+}
+
+// Inferred helper: as unknown521, for the hlv data, where a short edge takes the color of its first vertex; original name unknown.
+inline bool DrMdoCtlMpfAuto::unknown524(const unknown516 &color, const mm::Vec3 &colorA, f32 alphaA, f32 distanceA, const mm::Vec3 &colorB, f32 alphaB, f32 distanceB) {
+  f32 sum = fabsf(distanceA) + fabsf(distanceB);
+  if (sum >= 0.001f) {
+    f32 inverse = 1.0f / sum;
+    f32 weightA = 1.0f - fabsf(distanceA) * inverse;
+    f32 weightB = 1.0f - fabsf(distanceB) * inverse;
+    return unknown519(colorA, alphaA, weightA, colorB, alphaB, weightB);
+  }
+  return unknown518(color);
+}
+
+// 0x71007fbd38: as calcColiChk, for a polygon of the hlv data: the current point is moved along the ray of the position data onto the plane of the
+// polygon first.
+bool DrMdoCtlMpfAuto::calcHlvColiChk(const MdsMpfAutoHlvPoli *poli) {
+  if ((poli->unknown2c & unknown70) == 0) {
+    return false;
+  }
+  const mm::Vec3 *normals = unknown20;
+  // size_t: the game reads this index before the position data (w8 and x9 in its prologue); with u32 the two are read the other way round.
+  size_t normalIndex = poli->unknown18;
+  const mm::Vec3 &direction = unknown40->unknown90;
+  f32 dot = direction.unknown005(normals[normalIndex]);
+  if (dot == 0.0f) {
+    return false;
+  }
+  mm::Vec3 point = unknownb0 + direction * ((poli->unknown28 - normals[normalIndex].unknown005(unknownb0)) / dot);
+  const mm::Vec3 &vertex0 = *(unknown18 + poli->unknown00);
+  f32 x0 = vertex0.x - point.x;
+  f32 y0 = vertex0.y - point.y;
+  f32 z0 = vertex0.z - point.z;
+  const mm::Vec3 &edge0 = normals[poli->unknown1c];
+  if (x0 * edge0.x + y0 * edge0.y + z0 * edge0.z >= 0.0001f) {
+    return false;
+  }
+  const mm::Vec3 &vertex1 = unknown18[poli->unknown04];
+  f32 x1 = vertex1.x - point.x;
+  f32 y1 = vertex1.y - point.y;
+  f32 z1 = vertex1.z - point.z;
+  const mm::Vec3 &edge1 = normals[poli->unknown20];
+  if (x1 * edge1.x + y1 * edge1.y + z1 * edge1.z >= 0.0001f) {
+    return false;
+  }
+  const mm::Vec3 &vertex2 = unknown18[poli->unknown08];
+  f32 x2 = vertex2.x - point.x;
+  f32 y2 = vertex2.y - point.y;
+  f32 z2 = vertex2.z - point.z;
+  const mm::Vec3 &edge2 = normals[poli->unknown24];
+  if (x2 * edge2.x + y2 * edge2.y + z2 * edge2.z >= 0.0001f) {
+    return false;
+  }
+  unknownd0.unknown00 = point.x;
+  unknownd0.unknown04 = point.y;
+  unknownd0.unknown08 = point.z;
+  const unknown516 &color0 = unknown38[poli->unknown0c];
+  const unknown516 &color1 = unknown38[poli->unknown10];
+  const unknown516 &color2 = unknown38[poli->unknown14];
+  mm::Vec3 rgb0(color0.unknown00, color0.unknown01, color0.unknown02);
+  mm::Vec3 rgb1(color1.unknown00, color1.unknown01, color1.unknown02);
+  mm::Vec3 rgb2(color2.unknown00, color2.unknown01, color2.unknown02);
+  f32 alpha0 = color0.unknown03;
+  f32 alpha1 = color1.unknown03;
+  f32 alpha2 = color2.unknown03;
+  unknownd0.unknown10 = normals[normalIndex].x;
+  unknownd0.unknown14 = normals[normalIndex].y;
+  unknownd0.unknown18 = normals[normalIndex].z;
+  f32 alphas[2];
+  mm::Vec3 colors[2];
+  f32 positions[2];
+  int num = 0;
+  f32 side = x0 * x1;
+  if (side <= 0.0f) {
+    if (side >= -0.001f) {
+      return unknown524(color0, rgb0, alpha0, z0, rgb1, alpha1, z1);
+    } else {
+      unknown525(colors, alphas, positions, num, x0, vertex0.z, rgb0, alpha0, x1, vertex1.z, rgb1, alpha1);
+      num++;
+    }
+  }
+  side = x1 * x2;
+  if (side < 0.0f) {
+    if (side >= -0.001f) {
+      return unknown524(color1, rgb1, alpha1, z1, rgb2, alpha2, z2);
+    } else {
+      unknown525(colors, alphas, positions, num, x1, vertex1.z, rgb1, alpha1, x2, vertex2.z, rgb2, alpha2);
+      num++;
+    }
+  }
+  if (num <= 1) {
+    // The game tests the product of the second edge here, as in calcColiChk.
+    if (side <= 0.001f && side >= -0.001f) {
+      return unknown524(color2, rgb2, alpha2, z2, rgb0, alpha0, z0);
+    }
+    unknown525(colors, alphas, positions, num, x2, vertex2.z, rgb2, alpha2, x0, vertex0.z, rgb0, alpha0);
+    if (num == 0) {
+      s32 alpha = static_cast<s32>(alphas[0]);
+      if (alpha < 250 && alpha < mtRand(250)) {
+        return false;
+      }
+      unknownd0.unknown0d.unknown00 = static_cast<u8>(colors[0].x);
+      unknownd0.unknown0d.unknown01 = static_cast<u8>(colors[0].y);
+      unknownd0.unknown0d.unknown02 = static_cast<u8>(colors[0].z);
+      return true;
+    }
+  }
+  f32 distance0 = fabsf(positions[0] - point.z);
+  f32 distance1 = fabsf(positions[1] - point.z);
+  f32 inverse = unknown520(distance0 + distance1);
+  f32 weight0 = 1.0f - distance0 * inverse;
+  f32 weight1 = 1.0f - distance1 * inverse;
+  return unknown519(colors[0], alphas[0], weight0, colors[1], alphas[1], weight1);
 }
 
 } // namespace ml

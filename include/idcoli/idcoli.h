@@ -407,22 +407,26 @@ static_assert(offsetof(unknown008, unknownb0) == 0xb0, "");
 static_assert(sizeof(unknown008) == 0xc0, "");
 
 struct CHCLBaseData {
-  mm::Vec3 unknown00; // Inferred role: size; original member name unknown.
-  u8 _10[0x50 - 0x10];
+  mm::Vec3 unknown00;  // Inferred role: size; original member name unknown.
+  mm::Mat44 unknown10; // Inferred role: local matrix; original member name unknown.
 };
 
+static_assert(offsetof(CHCLBaseData, unknown10) == 0x10, "");
 static_assert(sizeof(CHCLBaseData) == 0x50, "");
 
 struct CHCLBaseInfo {
   u16 unknown00; // Inferred role: primitive type; original member name unknown.
-  u8 _02[0x06 - 0x02];
+  u8 _02[0x04 - 0x02];
+  u16 unknown04; // Inferred role: index of the bone matrix; original member name unknown.
   u16 unknown06; // Inferred role: index of the link bone matrix; original member name unknown.
-  u8 _08[0x0c - 0x08];
+  u32 unknown08; // Inferred role: flags (bit 1: follows a bone matrix, bit 2: has a local matrix); original member name unknown.
   u32 unknown0c; // Inferred role: index of the grand record; original member name unknown.
   u8 _10[0x18 - 0x10];
 };
 
+static_assert(offsetof(CHCLBaseInfo, unknown04) == 0x4, "");
 static_assert(offsetof(CHCLBaseInfo, unknown06) == 0x6, "");
+static_assert(offsetof(CHCLBaseInfo, unknown08) == 0x8, "");
 static_assert(offsetof(CHCLBaseInfo, unknown0c) == 0xc, "");
 static_assert(sizeof(CHCLBaseInfo) == 0x18, "");
 

@@ -266,7 +266,10 @@ public:
   _MPFWorkAutoInf *unknown1047(int index, _MPFWorkAutoInf *work); // Inferred helper: unlinks a block of a work list; original name unknown.
   void caclTreePoliColi(const MdsMpfAutoHlvPoliTree *tree);
   bool calcColiChk(const MdsMpfAutoPoli *poli);
+  bool calcHlvColiChk(const MdsMpfAutoHlvPoli *poli);
   bool unknown521(const unknown516 &color, const mm::Vec3 &colorA, f32 alphaA, f32 distanceA, const mm::Vec3 &colorB, f32 alphaB, f32 distanceB);
+  bool unknown524(const unknown516 &color, const mm::Vec3 &colorA, f32 alphaA, f32 distanceA, const mm::Vec3 &colorB, f32 alphaB,
+                  f32 distanceB);                                                                                    // Inferred helper: unknown521 for the hlv data; original name unknown.
   bool unknown518(const unknown516 &color);                                                                          // Inferred helper: takes the color of a vertex; original name unknown.
   bool unknown519(const mm::Vec3 &colorA, f32 alphaA, f32 weightA, const mm::Vec3 &colorB, f32 alphaB, f32 weightB); // Inferred helper: mixes two colors; original name unknown.
   void gridTreeInstColiCalc(const MdsMpfAutoHlvPoliTree *tree, const MdsMpfAutoPosData *data);
