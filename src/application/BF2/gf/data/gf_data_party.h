@@ -21,6 +21,8 @@ struct unknown123 {
 
 // Inferred role: save data party; original type name unknown.
 struct unknown124 {
+  unknown124() : m_partyMember(), unknown3c(0), m_leaderBdatID(0), unknown44(0), unknown48(0), m_partyGauge(0), unknown4e() {}
+
   unknown123 m_partyMember[10]; // Inferred role: members; named after the game accessor gf::GfDataParty::getPartyMember.
   u32 unknown3c;                // Inferred role: leader object type; original member name unknown.
   u32 m_leaderBdatID;           // Inferred role: leader; named after the game accessor gf::GfGameParty::getLeaderBdatID.

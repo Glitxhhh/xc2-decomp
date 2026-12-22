@@ -50,6 +50,8 @@ static_assert(sizeof(unknown121) == 0x0c, "");
 
 // Inferred role: save data mercenaries; original type name unknown.
 struct unknown122 {
+  unknown122() : m_preset(), unknowne0() {}
+
   mm::mtl::FixedVector<unknown120, 3> unknown00; // Inferred role: teams; original member name unknown.
   unknown121 m_preset[8];                        // Inferred role: presets; named after the game accessor gf::GfDataMercenaries::getPreset.
   // Inferred role: reserver slots, zero when free. Evidence: GfDataBlade::getEnableCountForCreateBlade (0x71002a15d8) counts the zero u16 of the

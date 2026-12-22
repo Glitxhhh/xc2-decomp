@@ -1,5 +1,6 @@
 #pragma once
 #include <stddef.h>
+#include <string.h>
 
 #include "gf/data/gf_data_blade.h"
 #include "gf/data/gf_data_driver.h"
@@ -48,6 +49,8 @@ static_assert(sizeof(unknown107) == 0x04, "");
 
 // Inferred role: save data order parent quests; original type name unknown.
 struct unknown176 {
+  unknown176() : m_questData(), unknown400(0) {}
+
   QuestData m_questData[256]; // Inferred role: quests; original member name unknown.
   u32 unknown400;             // Inferred role: count; original member name unknown.
 };
@@ -56,6 +59,15 @@ static_assert(sizeof(unknown176) == 0x404, "");
 
 // Inferred role: save data saved events; original type name unknown.
 struct unknown183 {
+  // Written out: with FixedArray::assign SDataGame::SDataGame (0x7100143f28) has 1101 instructions against 1102, with std::fill or std::fill_n 1103, with an index loop 1084.
+  unknown183() : unknownc350(0) {
+    unknown125 event;
+    unknown125 *saved = unknown00.begin();
+    for (size_t n = 500; n != 0; --n) {
+      *saved++ = event;
+    }
+  }
+
   mm::mtl::FixedArray<unknown125, 500> unknown00; // Inferred role: events; original member name unknown.
   u32 unknownc350;                                // Inferred role: count; original member name unknown.
 };
@@ -64,6 +76,8 @@ static_assert(sizeof(unknown183) == 0xc354, "");
 
 // Inferred role: save data achievement popups; original type name unknown.
 struct unknown177 {
+  unknown177() : unknown00(), unknown4b0(0) {}
+
   unknown107 unknown00[300]; // Inferred role: popups; original member name unknown.
   u32 unknown4b0;            // Inferred role: count; original member name unknown.
 };
@@ -117,7 +131,16 @@ struct SDataGame {
   unknown183 unknown10ae84;                                   // Inferred role: saved events; original member name unknown.
   unknown177 unknown1171d8;                                   // Inferred role: achievement popups; original member name unknown.
 
-  SDataGame();
+  SDataGame()
+      : m_money(0), unknown04(0), unknown10(mm::Vec3::zero), unknown20(0.0f), unknown24(0), unknown26(0), m_eventChapterSave(0), m_sDataParty(), m_itemBox(), m_gameFlag(), m_scenario(), m_select(),
+        m_gameTime(), m_elapseTime(), m_playerCameraDistance(6.0f), m_gameClearCount(0), m_ether(0), unknown10ad40(0.0f), unknown10ad44(0.0f), unknown10ad48(0), unknown10ad4c(0),
+        m_rareBladeAppearType(0), m_coin(0), m_saveRealTime(), m_cameraHeight(-0.5f), m_cameraYaw(0.0f), m_cameraPitch(0.0f), m_cameraFreeMode(0), unknown10ae7d(0), m_autoEventAfterLoad(0),
+        m_collectFlagNewVersion(0), unknown10ae81(0), m_cameraSide(1) {
+    unknown10ad58[0] = 0;
+    unknown10ad58[1] = 0;
+    unknown10ad58[2] = 0;
+    memset(unknown10ad74.begin(), 0, unknown10ad74.size());
+  }
 
   // Inferred helper: copies one game flag of a size from another save game; original name unknown. Inlined in GfGameUtil::setupNewGameParam (0x7100351354) and in
   // GfGameUtilSaveData::setupGameSaveData (0x7100355178).
