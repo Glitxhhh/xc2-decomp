@@ -378,7 +378,7 @@ void EffectManager::updateLayerPost(const UpdateInfo &info, u32 layers) {
       for (mm::mtl::IntrusiveList<EffectCasterSend>::iterator it = casters.begin(); it != casters.end(); ++it) {
         EffectCasterBase *caster = it.get()->m_caster;
         if (caster != nullptr && !caster->_40) {
-          caster->unknown002(info);
+          caster->postUpdate(info);
         }
       }
     }
@@ -397,7 +397,7 @@ void EffectManager::updateLayer(const UpdateInfo &info, u32 layer) {
             send->unknown70->update(info);
           }
           if (send->m_caster != nullptr) {
-            send->m_caster->unknown001(info);
+            send->m_caster->update(info);
           }
           if (send->unknown70 != nullptr) {
             for (int j = 0; j < send->unknown70->getPointCount(); j++) {

@@ -3,6 +3,7 @@
 #include "dr/dr_fog_obj_gbl.h"
 #include "dr/dr_light_obj.h"
 #include "mm_math/mm_mat44.h"
+#include "mm_math/mm_math.h"
 #include "mm_math/mm_vec3.h"
 
 namespace ml {
@@ -107,6 +108,25 @@ void DrEnvironmentAnim::calcAnimDir(DrLightObjDir *light, const LgtObjData *data
     mm::Mat44 matrix;
     calcAnmMatrix(matrix);
     light->setMat(matrix);
+  }
+}
+
+void DrEnvironmentAnim::calcAnmMatrix(mm::Mat44 &matrix) {
+  matrix = mm::Mat44::identity;
+  if (unknown60[2] != 0.0f) {
+    mm::Mat44 rotate;
+    rotate.unknown017(unknown60[2] * mm::DEG_TO_RAD);
+    matrix.unknown009(rotate, matrix);
+  }
+  if (unknown60[1] != 0.0f) {
+    mm::Mat44 rotate;
+    rotate.setRotY(unknown60[1] * mm::DEG_TO_RAD);
+    matrix.unknown009(rotate, matrix);
+  }
+  if (unknown60[0] != 0.0f) {
+    mm::Mat44 rotate;
+    rotate.unknown016(unknown60[0] * mm::DEG_TO_RAD);
+    matrix.unknown009(rotate, matrix);
   }
 }
 

@@ -324,12 +324,12 @@ public:
   u8 _1cca[0x1ccc - 0x1cca];
   s32 unknown1ccc;    // Inferred role: operation mode index of the distance tables; original member name unknown.
   f32 unknown1cd0[2]; // Inferred role: pos model far render distance per operation mode; original member name unknown.
-  u8 _1cd8[0x1cfc - 0x1cd8];
-  s32 unknown1cfc; // Inferred role: seam read lv; original member name unknown.
-  f32 unknown1d00; // Inferred role: seam base map read distance, added to the read check distance by DrMdoCtlSeamBaseMap::readBaseMapCheck; original member name unknown.
-  f32 unknown1d04; // Inferred role: seam base map vertex read distance, copied by DrMdoCtlSeamBaseMap::readBaseMapCheck; original member name unknown.
-  f32 unknown1d08; // Inferred role: seam base map vertex middle read distance, copied by DrMdoCtlSeamBaseMap::readBaseMapCheck; original member name unknown.
-  f32 unknown1d0c; // Inferred role: seam low map read distance, added to the read check distance by DrMdoCtlSeamLowMap::readLowMapCheck; original member name unknown.
+  f32 unknown1cd8[9]; // Inferred role: seam base map render distance per operation mode; original member name unknown.
+  s32 unknown1cfc;    // Inferred role: seam read lv; original member name unknown.
+  f32 unknown1d00;    // Inferred role: seam base map read distance, added to the read check distance by DrMdoCtlSeamBaseMap::readBaseMapCheck; original member name unknown.
+  f32 unknown1d04;    // Inferred role: seam base map vertex read distance, copied by DrMdoCtlSeamBaseMap::readBaseMapCheck; original member name unknown.
+  f32 unknown1d08;    // Inferred role: seam base map vertex middle read distance, copied by DrMdoCtlSeamBaseMap::readBaseMapCheck; original member name unknown.
+  f32 unknown1d0c;    // Inferred role: seam low map read distance, added to the read check distance by DrMdoCtlSeamLowMap::readLowMapCheck; original member name unknown.
   u8 _1d10[0x1d18 - 0x1d10];
   void *unknown1d18;               // Inferred role: memory block released by the destructor; original member name unknown.
   u32 *m_gblIdx;                   // Named after setGblIdx and offGblIdx, which write its bits; Xenoblade Chronicles DE has isGblIdx and clearGblIdx on its table.

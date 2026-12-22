@@ -1,5 +1,6 @@
 #include "navi/nvmsh_util.h"
 
+#include <math.h>
 #include <string.h>
 
 #include "navi/nvmsh_ac_obj_base.h"
@@ -10,6 +11,73 @@ namespace navi {
 
 const int NvmshUtil::NAVI_UTIL_OFFX[4] = {1, 0, -1, 0};
 const int NvmshUtil::NAVI_UTIL_OFFY[4] = {0, 1, 0, -1};
+
+void NvmshUtil::getPosCenterToLine(mm::Vec3 &result, const mm::Vec3 &position, const mm::Vec3 &begin, const mm::Vec3 &end, f32 minRatio, f32 maxRatio) {
+  mm::Vec3 d = end - begin;
+  f32 lengthSq = d.unknown005(d);
+  f32 ratio = 0.0f;
+  if (fabsf(lengthSq) >= 0.001f) {
+    ratio = d.unknown005(position - begin) / lengthSq;
+  }
+
+  if (minRatio > ratio) {
+    ratio = minRatio;
+  }
+  if (maxRatio < ratio) {
+    ratio = maxRatio;
+  }
+  d *= ratio;
+  result.x = begin.x + d.x;
+  result.y = begin.y + d.y;
+  result.z = begin.z + d.z;
+}
+
+void NvmshUtil::getPosCenterToXZLine(mm::Vec3 &result, const mm::Vec3 &position, const mm::Vec3 &begin, const mm::Vec3 &end, f32 minRatio, f32 maxRatio) {
+  mm::Vec3 d = end - begin;
+  f32 lengthSq = d.x * d.x + d.z * d.z;
+  f32 ratio = 0.0f;
+  if (fabsf(lengthSq) >= 0.001f) {
+    ratio = (d.x * (position.x - begin.x) + d.z * (position.z - begin.z)) / lengthSq;
+  }
+
+  if (minRatio > ratio) {
+    ratio = minRatio;
+  }
+  if (maxRatio < ratio) {
+    ratio = maxRatio;
+  }
+  d *= ratio;
+  result.x = begin.x + d.x;
+  result.y = begin.y + d.y;
+  result.z = begin.z + d.z;
+}
+
+// The margins keep the point `length` away from both ends of a segment that is long enough.
+void NvmshUtil::getPosCenterToXZLineLength(mm::Vec3 &result, const mm::Vec3 &position, const mm::Vec3 &begin, const mm::Vec3 &end, f32 length) {
+  mm::Vec3 d = end - begin;
+  f32 lengthSq = d.x * d.x + d.z * d.z;
+  f32 ratio = 0.0f;
+  f32 minRatio = 0.5f;
+  f32 maxRatio = 0.5f;
+  if (fabsf(lengthSq) >= 0.001f) {
+    ratio = (d.x * (position.x - begin.x) + d.z * (position.z - begin.z)) / lengthSq;
+    if (length * length <= lengthSq) {
+      minRatio = length / sqrtf(lengthSq);
+      maxRatio = 1.0f - minRatio;
+    }
+  }
+
+  if (minRatio > ratio) {
+    ratio = minRatio;
+  }
+  if (maxRatio < ratio) {
+    ratio = maxRatio;
+  }
+  d *= ratio;
+  result.x = begin.x + d.x;
+  result.y = begin.y + d.y;
+  result.z = begin.z + d.z;
+}
 
 void NvmshUtil::getConectDirXY(int &x, int &y, const _NvMhMeshAdjacency *adjacency) {
   int index = (adjacency->unknown02 >> 4) & 3;

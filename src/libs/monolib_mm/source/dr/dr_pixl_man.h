@@ -206,6 +206,7 @@ public:
   grlib::CGLibTextureBuffer *getDammyTexObj();
   void offScreenAlphaEnd();
   void debugDeferredRenderAlbedoAndFogRatio(int x, int y, int width, int height);
+  void debugDeferredRenderNormalShadow(int x, int y, int width, int height);
   DrPixlRenderTarget *getDeactivePixlObj(int type);
   DrPixlRenderTarget *getSpecIBLObj();
   DrPixlRenderTarget *getDiffIBLObj();

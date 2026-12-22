@@ -1,6 +1,7 @@
 #pragma once
 #include <functional>
 #include <stddef.h>
+#include <string.h>
 #include <string>
 #include <unordered_map>
 #include <utility>
@@ -182,6 +183,8 @@ public:
   void setViewnum(u32 handle, u32 viewnum);
   void setParamPosOnly(u32 handle, const effect::SendParam *param);
   void setParamPosOnly2(u32 handle, const effect::SendParam *param);
+  // Inferred role: stores the root matrix of a caster; original name unknown.
+  void unknown020(const mm::Mat44 &matrix) { memcpy(unknown760, &matrix, sizeof(unknown760)); }
   void setParam(u32 handle, const effect::SendParam *param);
   void setParam(u32 handle, const mm::Mat44 &matrix, const mm::Vec3 &scale, u8 unknown);
   void setParam(u32 handle, const mm::Vec3 &position, f32 scale);

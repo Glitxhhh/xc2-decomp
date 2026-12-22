@@ -337,7 +337,7 @@ public:
   bool m_dofHLvMode; // Inferred role: dof h lv mode; named after the game accessor ml::ScnRenderDrSysParmAcc::isDofHLvMode.
   bool unknown21b;   // Inferred role: dof down sec; original member name unknown.
   bool m_dOFAutoFocus; // Inferred role: dof auto focus; named after the game accessor ml::ScnRenderDrSysParmAcc::isDOFAutoFocus.
-  u8 _021d[0x021e - 0x021d];
+  bool unknown21d;     // Inferred role: dof debug render, gates the target debug renders of DrPixlPostObjDepthofField::debugRender (0x7100856c34); original member name unknown.
   bool m_DOFAutoFocusDebug;
   u8 _021f[0x0220 - 0x021f];
   f32 m_doFPixlRatio;      // Inferred role: dof pixl ratio; named after the game accessor ml::ScnRenderDrSysParmAcc::getDoFPixlRatio.

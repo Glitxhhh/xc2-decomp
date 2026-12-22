@@ -20,6 +20,9 @@ struct _NvMhMeshAdjacency {
 class NvmshUtil {
 public:
   static void getPoliCenter(mm::Vec3 &result, const NvmshResObj *obj, int index);
+  static void getPosCenterToLine(mm::Vec3 &result, const mm::Vec3 &position, const mm::Vec3 &begin, const mm::Vec3 &end, f32 minRatio, f32 maxRatio);
+  static void getPosCenterToXZLine(mm::Vec3 &result, const mm::Vec3 &position, const mm::Vec3 &begin, const mm::Vec3 &end, f32 minRatio, f32 maxRatio);
+  static void getPosCenterToXZLineLength(mm::Vec3 &result, const mm::Vec3 &position, const mm::Vec3 &begin, const mm::Vec3 &end, f32 length);
   static void getConectDirXY(int &x, int &y, const _NvMhMeshAdjacency *adjacency);
   static int getConectPriIdx(int x, int y, int z, const u8 *table);
   static bool getLineToLine(mm::Vec3 &result, const mm::Vec3 &begin1, const mm::Vec3 &end1, const mm::Vec3 &begin2, const mm::Vec3 &end2);
