@@ -34,6 +34,14 @@ class DrShdMdoDecShdObj;
 struct DrResMpfSampler;
 struct MdsMpfMatInfoHeader;
 
+// Inferred role: header of the model file, the offset of the shader extension tables is read by DrMdoMat::setupResource (1.0.0: 0x7100805e6c); original type name unknown.
+struct unknown789 {
+  u8 _00[0x18];
+  u32 unknown18; // Inferred role: offset of the shader extension tables; original member name unknown.
+};
+
+static_assert(offsetof(unknown789, unknown18) == 0x18, "");
+
 struct MdsMatTopHeader {
   // Inferred role: material data flag of unknown44; original type name unknown.
   enum Flag {
@@ -43,7 +51,9 @@ struct MdsMatTopHeader {
   };
 
   u32 unknown00; // Inferred role: offset of the material infos; original member name unknown.
-  u8 _04[0x10 - 0x04];
+  u8 _04[0x08 - 0x04];
+  s32 unknown08; // Inferred role: shader declaration count; original member name unknown.
+  u8 _0c[0x10 - 0x0c];
   u32 unknown10; // Inferred role: offset of the base values; original member name unknown.
   s32 unknown14; // Inferred role: base value count; original member name unknown.
   u8 _18[0x20 - 0x18];
@@ -61,6 +71,8 @@ struct MdsMatTopHeader {
   u32 unknown4c; // Inferred role: offset of the display call table; original member name unknown.
   u32 unknown50; // Inferred role: offset of the fur shader table; original member name unknown.
   u32 unknown54; // Inferred role: offset of the avatar map color table; original member name unknown.
+  u8 _58[0x5c - 0x58];
+  u32 unknown5c; // Inferred role: offset of the sampler data, 0 when there is none; original member name unknown.
 };
 
 static_assert(offsetof(MdsMatTopHeader, unknown00) == 0x00, "");
@@ -494,6 +506,7 @@ struct MdsMdlInfoHeader {
     PASS_FLAG_UNKNOWN_3 = 1 << 3,   // Inferred role: unknown, tested by DrMdoCtlSeamInstMap::createInstMapDisplayList (0x7100823b60); original name unknown.
     PASS_FLAG_UNKNOWN_5 = 1 << 5,   // Inferred role: unknown, tested by DrMdoCtlSeamInstMap::createInstMapDisplayList (0x7100823b60); original name unknown.
     PASS_FLAG_UNKNOWN_6 = 1 << 6,   // Inferred role: unknown, tested by DrMdoCtlSeamInstMap::createInstMapDisplayList (0x7100823b60); original name unknown.
+    PASS_FLAG_UNKNOWN_13 = 1 << 13, // Inferred role: unknown, tested by DrMdoCtlNom::resourceInit (0x7100805a6c); original name unknown.
     PASS_FLAG_UNKNOWN_14 = 1 << 14, // Inferred role: renders into the shadow map; original name unknown.
     PASS_FLAG_UNKNOWN_15 = 1 << 15, // Inferred role: renders into the thickness pass instead of the z pre pass; original name unknown.
   };
@@ -904,6 +917,7 @@ public:
     unknown027_9 = 1 << 9,    // Inferred role: unknown, set by the constructor of DrMdoCtlNom when neither bit 8 nor the model flag bit 8 is set (0x71008039a4); original name unknown.
     unknown027_10 = 1 << 10,  // Inferred role: simple shadow; original name unknown.
     unknown027_11 = 1 << 11,  // Inferred role: unknown, tested by getSetupMaterial; original name unknown.
+    unknown027_12 = 1 << 12,  // Inferred role: unknown, set when a mesh of the model has nodes (DrMdoCtlNom::resourceInit); original name unknown.
     unknown027_13 = 1 << 13,  // Inferred role: mirrors bit 2 of the texture list state (oneTextureStream); original name unknown.
     unknown027_14 = 1 << 14,  // Inferred role: sp alpha mode; original name unknown.
     unknown027_15 = 1 << 15,  // Inferred role: sp blur off; original name unknown.
@@ -954,6 +968,12 @@ public:
 
   // Inferred role: alpha flag; original type name unknown.
   enum unknown029 {
+    unknown029_0 = 1 << 0,   // Inferred role: a mesh has the pass flag bit 0 (DrMdoCtlNom::resourceInit); original name unknown.
+    unknown029_1 = 1 << 1,   // Inferred role: a mesh has the pass flag bit 1 (DrMdoCtlNom::resourceInit); original name unknown.
+    unknown029_2 = 1 << 2,   // Inferred role: a mesh has the pass flag bit 2 (DrMdoCtlNom::resourceInit); original name unknown.
+    unknown029_3 = 1 << 3,   // Inferred role: a mesh has the pass flag bit 3 (DrMdoCtlNom::resourceInit); original name unknown.
+    unknown029_4 = 1 << 4,   // Inferred role: a mesh has the pass flag bit 13 (DrMdoCtlNom::resourceInit); original name unknown.
+    unknown029_5 = 1 << 5,   // Inferred role: a mesh has the pass flag bit 15 (DrMdoCtlNom::resourceInit); original name unknown.
     unknown029_16 = 1 << 16, // Inferred role: updated; original name unknown.
     unknown029_18 = 1 << 18, // Inferred role: single buffer; original name unknown.
   };

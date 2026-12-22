@@ -1,5 +1,6 @@
 #include "dr/dr_mdo_ctl_mpf.h"
 
+#include <new>
 #include <string.h>
 
 #include "dr/dr_ap_cache.h"
@@ -21,6 +22,7 @@
 #include "dr/dr_res_mdo_seam_wrk_pos_mpf.h"
 #include "dr/dr_res_mdo_sort.h"
 #include "mm_math/mm_vec3.h"
+#include "mtl/alloc_handle.h"
 #include "mtl/mem_manager.h"
 
 namespace grlib {
@@ -79,6 +81,54 @@ void DrMdoCtlMpf::releaseMpf() {
 }
 
 void DrMdoCtlMpf::resourceInit() { setupMpfResource(); }
+
+// Inferred layout: header of the mpf data of a model; original type and member names unknown.
+struct unknown1049 {
+  s32 unknown00; // Inferred role: object count; original member name unknown.
+  u32 unknown04; // Inferred role: object data offset; original member name unknown.
+  u8 _08[0x1c - 0x08];
+  s32 unknown1c; // Inferred role: auto mpf data offset, zero when there is none; original member name unknown.
+};
+
+void DrMdoCtlMpf::setupMpf(const u8 *data) {
+  if (unknown1b0 != nullptr) {
+    mtl::MemManager::deallocate(unknown1b0, 0, false);
+    unknown1b0 = nullptr;
+  }
+  const unknown1049 *header = reinterpret_cast<const unknown1049 *>(data);
+  unknown1a4 = header->unknown00;
+  unknown1a8 = reinterpret_cast<const MdsMpfObjData *>(data + header->unknown04);
+  int size = DrMdoCtlMpfWork::calcRenderListWork(unknown1a4, unknown1a8);
+  size += unknown30->unknown20->unknown54 * sizeof(DrResChkList);
+  size += unknown30->unknown170 * 8 * sizeof(DrResChkList *);
+  size += sizeof(DrMdoCtlMpfWork) + sizeof(DrMdoCtlMpfAuto) + sizeof(DrMdoCtlMpfInst) + sizeof(DrResMdoSeamWrkPosMpf) + sizeof(DrResMdoSortMpf);
+  if (header->unknown1c != 0) {
+    size += (0x10 - size % 0x10) % 0x10;
+    size += DrMdoCtlMpfAuto::calcWorkSize(data + header->unknown1c);
+  }
+  unknown1b0 = static_cast<u8 *>(mtl::MemManager::allocate(m_drMan->unknown14, size, 0x20, false, "no name", 0));
+  m_drMdoCtlMpfWork = reinterpret_cast<DrMdoCtlMpfWork *>(unknown1b0);
+  m_drMdoCtlMpfAuto = reinterpret_cast<DrMdoCtlMpfAuto *>(unknown1b0 + sizeof(DrMdoCtlMpfWork));
+  new (m_drMdoCtlMpfAuto) DrMdoCtlMpfAuto;
+  m_drMdoCtlMpfInst = reinterpret_cast<DrMdoCtlMpfInst *>(unknown1b0 + sizeof(DrMdoCtlMpfWork) + sizeof(DrMdoCtlMpfAuto));
+  m_drResMdoSeamWrkPosMpf = reinterpret_cast<DrResMdoSeamWrkPosMpf *>(unknown1b0 + sizeof(DrMdoCtlMpfWork) + sizeof(DrMdoCtlMpfAuto) + sizeof(DrMdoCtlMpfInst));
+  m_drMdoCtlMpfInst->setupInstMpf(data);
+  m_drResMdoSeamWrkPosMpf->setupMpfBasePos(data);
+  int offset = sizeof(DrMdoCtlMpfWork) + sizeof(DrMdoCtlMpfAuto) + sizeof(DrMdoCtlMpfInst) + sizeof(DrResMdoSeamWrkPosMpf);
+  DrMdoMpfMan *mpfMan = m_drMan->m_drMdlMan->m_drMdoMpfMan;
+  offset += m_drMdoCtlMpfWork->setupRenderListWork(unknown1b0 + offset, unknown1a4, unknown1a8, mpfMan);
+  m_drResMdoSortMpf = reinterpret_cast<DrResMdoSortMpf *>(unknown1b0 + offset);
+  new (m_drResMdoSortMpf) DrResMdoSortMpf(this);
+  offset += sizeof(DrResMdoSortMpf);
+  unknown198 = reinterpret_cast<DrResChkList *>(unknown1b0 + offset);
+  unknown190 = reinterpret_cast<DrResChkList **>(unknown198 + unknown30->unknown20->unknown54);
+  if (header->unknown1c != 0) {
+    offset += unknown30->unknown20->unknown54 * sizeof(DrResChkList);
+    offset += unknown30->unknown170 * 8 * sizeof(DrResChkList *);
+    offset += (0x10 - offset % 0x10) % 0x10;
+    m_drMdoCtlMpfAuto->setupAutoMpf(data, data + header->unknown1c, unknown1b0 + offset);
+  }
+}
 
 void DrMdoCtlMpf::update() {
   updateAlphaCall();

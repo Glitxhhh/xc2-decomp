@@ -1,7 +1,9 @@
 #include "dr/dr_mdo_ctl_mpf_work.h"
 
 #include <math.h>
+#include <string.h>
 
+#include "dr/dr_man.h"
 #include "dr/dr_mdo_ctl_mpf_auto.h" // IWYU pragma: keep
 #include "dr/dr_mdo_mpf_man.h"
 #include "dr/dr_mpf_work_auto_inf.h"
@@ -40,6 +42,35 @@ int DrMdoCtlMpfWork::calcRenderListWork(int count, const MdsMpfObjData *data) {
 void DrMdoCtlMpfWork::changeMemWork(const MdsMpfObjData *data) { m_mdsMpfObjData = data; }
 
 u32 DrMdoCtlMpfWork::getObjChk(int index) { return m_wkMpfObjSelect[index].m_objChk; }
+
+void DrMdoCtlMpfWork::beginList() {
+  u8 *work = static_cast<u8 *>(m_drMdoMpfMan->unknown001(unknown40 * (sizeof(_wkMpfObjBuff) + sizeof(_wkMpfAlphaObjBuff))));
+  _wkMpfObjBuff *buffs = reinterpret_cast<_wkMpfObjBuff *>(work);
+  _wkMpfAlphaObjBuff *alphaBuffs = reinterpret_cast<_wkMpfAlphaObjBuff *>(work + unknown40 * sizeof(_wkMpfObjBuff));
+  const MdsMpfObjData *data = m_mdsMpfObjData;
+  for (int i = 0; i < unknown40; i++, data++) {
+    m_wkMpfObjBuff[i] = &buffs[i];
+    m_wkMpfAlphaObjBuff[i] = &alphaBuffs[i];
+    m_wkMpfObjSelect[i].m_wkMpfObjBuff = m_wkMpfObjBuff[i];
+    m_wkMpfObjSelect[i].m_wkMpfObjBuff->unknown00 = 0;
+    m_wkMpfObjSelect[i].m_wkMpfObjBuff->m_wkMpfObjBuff = nullptr;
+    m_wkMpfObjSelect[i].m_wkMpfAlphaObjBuff = m_wkMpfAlphaObjBuff[i];
+    m_wkMpfObjSelect[i].m_wkMpfAlphaObjBuff->unknown00 = 0;
+    m_wkMpfObjSelect[i].m_wkMpfAlphaObjBuff->m_wkMpfAlphaObjBuff = nullptr;
+    m_wkMpfObjSelect[i].unknown22 &= ~8;
+    m_wkMpfObjSelect[i].m_objChk = 0;
+    if (data->unknown06 == 1 || data->unknown06 == 3) {
+      m_wkMpfObjSelect[i].m_wkMpfObjBuff->unknown18.unknown00_1 = &DrMdoCtlMpfWork::auto_fastSet;
+      m_wkMpfObjSelect[i].m_wkMpfAlphaObjBuff->unknown20.unknown00_1 = &DrMdoCtlMpfWork::auto_alpha_fastSet;
+    } else {
+      m_wkMpfObjSelect[i].m_wkMpfObjBuff->unknown18.unknown00 = &DrMdoCtlMpfWork::mpf_fastSet;
+      m_wkMpfObjSelect[i].m_wkMpfAlphaObjBuff->unknown20.unknown00 = &DrMdoCtlMpfWork::mpf_alpha_fastSet;
+    }
+  }
+  unknown28->update(DrMan::getIns()->unknown1c8c);
+  int size = unknown40 << 7;
+  memset(unknown08, 0, size);
+}
 
 // 0x71007fa770: tail calls of the model or billboard list of the object (bit 0 of the select flags). `select` and `scale` are the values both calls share; the
 // scale (`ldr h0`, 0.01f after the select address) is read before the select flags. Declaring the select before the scale matches (20 instructions), the other order or

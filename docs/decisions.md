@@ -8,7 +8,7 @@ Source comments cite these texts: `ruling 2`, `P2`, `decision 48`, `decision 202
 
 - **Rulings 1 to 9** are the base rules, about single-use locals, scopes, orders, statements without effect, erased arguments, bit helpers, duplicated source and one-user helpers. Each decision cites them as `ruling N`.
 - **Principles P1 to P5** generalise the rulings. A question that a ruling answers is answered by the ruling; a question that only a principle covers is answered by the principle.
-- **Decisions 1 to 59** apply the rulings and principles to a specific form in a specific function, or settle a case that no ruling covers.
+- **Decisions 1 to 61** apply the rulings and principles to a specific form in a specific function, or settle a case that no ruling covers.
 - A form that no ruling, principle or decision covers is not extended from the nearest one by analogy: it is reported with its evidence (assembly, addresses, forms tried).
 - **Reserved areas.** The `ui` namespace (see [CONTRIBUTING.md](../CONTRIBUTING.md)) and the libraries `battle`, `eflib`, `grlib`, `anmlib`, `wnd` and the SDK declarations of `nn` are reserved for the contributor who works on them. A function that needs a change there is left alone and the needed change is reported to that contributor; no file of a reserved area is edited for a match, because the edit would conflict with that work (principle P5).
 
@@ -67,14 +67,14 @@ The numbers are stable; comments cite them as `ruling N`.
 Derived from rulings 1 to 9; they cover every question after them.
 
 - **P1.** A member's or variable's type follows the game's own accesses, in any game function, matched or not. An existing type that nothing proves has no priority over the one the accesses show.
-- **P2.** A single-use local is accepted when its position is visible in the game's instruction order: it places a call (ruling 1), a load (ruling 2) or a computation before another call, load or store, or it reproduces the game's block shape. It stays refused when its only effect is register allocation (the `GfGameFlag` `word`/`mask` locals stay refused, decision 9).
+- **P2.** A single-use local is accepted when its position is visible in the game's instruction order: it places a call (ruling 1), a load (ruling 2) or a computation before another call, load or store, or it reproduces the game's block shape. It stays refused when its only effect is register allocation (the `GfGameFlag` `word`/`mask` locals stay refused, decision 9). Decision 61 states the last resort.
 - **P3.** A statement or store that the game's code holds is written, including redundant zero or non-zero stores visible in the assembly, and the same statement repeated where the same source pattern repeats (ruling 5).
 - **P4.** Among forms that match, prefer the most natural code. The duplication of ruling 8 is allowed only when the call or helper provably does not match.
 - **P5.** Reserved areas are never edited for a match; the needed change is reported to the contributor of the area.
 
 ## Index by topic
 
-- Single-use locals, scopes, stores: 1, 2, 3, 10 to 14, 16, 17, 21, 33, 39, 44, 49.
+- Single-use locals, scopes, stores: 1, 2, 3, 10 to 14, 16, 17, 21, 33, 39, 44, 49, 61.
 - Member and variable types: 4, 6, 18, 19, 20, 35, 36, 48.
 - Casts and byte offsets: 38, 40, 45, 47, 53, 54, 55.
 - Helpers, names and written-out code: 25 to 32, 41, 42, 50, 58.
@@ -443,6 +443,13 @@ The seven `mm::mtl::Queue<T>::erase` instantiations of the `GfMenuObj...Info` cl
 - **Why.** clang's DeadArgumentElimination replaces an unused argument with `undef` at a call to a strong definition of the unit and keeps it at a call to a linkonce_odr one, so the game's caller code only appears with an inline definition. No other natural source keeps the argument: `(void)p;` does not, and a dead local or empty statement that does is refused (lessons, 2026-12-20).
 - **Scope.** Only the unused-argument case, measured both ways. Not a licence for `inline` to make a caller inline a body the game calls, nor for a function that does not match (decision 41).
 - **Evidence.** `StatusManager::change` (0x71000f7294): `cmp w22, #0; cset w3, ne` before `bl setComp` at 0x71000f74c0; 1836 instructions with `inline`, the argument dropped without it. `setComp` matches (88) either way. Splitting `quest_manager.cpp` out of the unit also keeps the argument but breaks `StatusManager::judge` (510 against 517), which inlines `QuestManager`, so the two files are one game unit.
+
+### 61. A single-use local for a value or an array element, as a last resort
+
+- **Rule.** Accepted when no other form matches: a local used once that names a value (`const f32 frame = ...;`, `u32 size = ...;`) or an element of an array (`u32 &type = weaponTypes[i];`). It carries no comment in the source: the forms tried without it go in the attempt's record, not in the code.
+- **Why.** Naming a value or an element before using it is ordinary code, and the reader learns nothing from a comment about the compiler.
+- **Scope.** Every other form is tried first (helpers, accessors, order of the statements, reading the member again): several functions held for such a local matched with a better form. Any other reference, for example to a member or a flag, stays refused, and so do the `word` and `mask` locals of decision 9.
+- **Evidence.** `ml::DrMdoMat::setupResource` (0x7100805e6c, 163 instructions), `gf::GfFieldLod::BdatInfo::update` (133), `gf::GfMenuObjDrArtsSet2::setupWpnTypeIcon` (0x710044bc18, 485).
 
 ### Everything else
 

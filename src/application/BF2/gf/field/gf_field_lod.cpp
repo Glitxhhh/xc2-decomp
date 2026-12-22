@@ -466,13 +466,11 @@ GfFieldLod::BdatInfo::BdatInfo(u16 bdatId) : unknown00(0), unknown04(0.0f), unkn
   }
 }
 
-// Inferred name; kept as an exception to the unknown-name rule (AGENTS.md): single-user helper whose existence only the match proves; rename if a sibling build gives a symbol.
-// Whether any of the three conditions is set. Forms tried without it in GfFieldLod::BdatInfo::CondInfo::isCondMatched (0x71002e48e8, 37 instructions): the negated `&&` chain
-// (`!scenario && !quest && condition == 0`) is 38 instructions, and with a `bool` local for the scenario test 37 instructions with 20 differing lines.
-static bool hasCondition(const GfFieldLod::BdatInfo::CondInfo &cond) { return cond.m_scenarioFlagCond.isEnable() || cond.m_questFlagCond.isEnable() || cond.unknown08 != 0; }
+// Inferred role: whether any of the three conditions is set; original name unknown.
+static bool unknown005(const GfFieldLod::BdatInfo::CondInfo &cond) { return cond.m_scenarioFlagCond.isEnable() || cond.m_questFlagCond.isEnable() || cond.unknown08 != 0; }
 
 bool GfFieldLod::BdatInfo::CondInfo::isCondMatched() const {
-  if (!hasCondition(*this)) {
+  if (!unknown005(*this)) {
     return false;
   }
   if (m_scenarioFlagCond.isEnable() && !m_scenarioFlagCond.isMatch()) {
@@ -522,6 +520,37 @@ void GfFieldLod::BdatInfo::create(u16 bdatId) {
 }
 
 void GfFieldLod::BdatInfo::dispose() { unknown0c = 0; }
+
+void GfFieldLod::BdatInfo::update() {
+  if (unknown0c == 0) {
+    return;
+  }
+  u8 *bdat = GfDataBdat::getFP(BDAT_FLD_LODLIST);
+  for (u64 i = 0; i < 3; i++) {
+    CondInfo &cond = m_condInfo[i];
+    if (unknown005(cond)) {
+      if (cond.isCondMatched()) {
+        if (!cond.unknown0a) {
+          cond.unknown0a = true;
+          mm::mtl::FixStr<32> name;
+          name.format("VisibleChange%d", i + 1);
+          int visible = Bdat::getFlagVal(bdat, "flag", unknown0c, name.c_str());
+          GfFieldLod::get()->setFade(unknown0c, visible != 0, true);
+          name.format("AnimReverseChange%d", i + 1);
+          int animReverse = Bdat::getFlagVal(bdat, "flag", unknown0c, name.c_str());
+          name.format("AnimReverseSkip%d", i + 1);
+          int animReverseSkip = Bdat::getFlagVal(bdat, "flag", unknown0c, name.c_str());
+          GfFieldLod::get()->setAnimReverse(unknown0c, animReverse != 0, animReverseSkip != 0);
+          name.format("AnimPause%d", i + 1);
+          f32 speed = Bdat::getFlagVal(bdat, "flag", unknown0c, name.c_str()) != 0 ? 0.0f : 1.0f;
+          GfFieldLod::get()->setPlaySpeed(unknown0c, speed);
+        }
+        return;
+      }
+      cond.unknown0a = false;
+    }
+  }
+}
 
 void GfFieldLod::BdatInfo::dirtyCache() {
   if (unknown0c != 0) {

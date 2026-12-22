@@ -22,6 +22,7 @@
 #include "dr/dr_res_query_acc.h"
 #include "dr/dr_shd_man.h"
 #include "dr/dr_shd_mdo_dec_shd_obj.h"
+#include "dr/dr_shd_mdo_ext_tbl_obj.h"
 #include "dr/dr_shd_mdo_man.h"
 #include "dr/dr_shd_uniform_block_man.h"
 #include "grlib/cglib_dbl_uniform_block.h" // IWYU pragma: keep
@@ -345,6 +346,41 @@ void DrMdoMat::initMpfMaterial(const u8 *matData, const u8 *vertexData, const u8
   initMdlInfo(mdlData, unknown30);
   if (isStm) {
     unknown30->m_drResMdoVertex = new (m_drMan->unknown10) DrResMdoVertex(unknown30->unknown00);
+  }
+}
+
+void DrMdoMat::setupResource(bool isStm) {
+  if (unknown30 == nullptr) {
+    return;
+  }
+  const MdsMatTopHeader *matHeader = reinterpret_cast<const MdsMatTopHeader *>(unknown30->unknown10);
+  if (unknown30->unknown120 != nullptr && unknown30->unknown120->unknown00 != 0) {
+    grlib::CGLibUniformArray<grlib::CGLibOneUniformBlock> *uniforms = unknown30->unknown120_1->unknown08;
+    for (u32 i = 0; i < uniforms->unknown08; i++) {
+      (*uniforms)[i].updateData();
+    }
+  }
+  if (matHeader->unknown5c != 0) {
+    unknown30->m_drResMdoSampler = m_drMan->m_drMdlMan->m_drMdoSamplerMan->createSamplerObj(unknown30->unknown10 + matHeader->unknown5c);
+  }
+  if (isStm) {
+    return;
+  }
+  if (unknown30->unknown00 != nullptr) {
+    unknown30->m_drResMdoVertex = m_drMan->m_drMdlMan->m_drMdoVertexMan->createVertexObj(unknown30->unknown00);
+  }
+  const unknown789 *modelHeader = reinterpret_cast<const unknown789 *>(unknown50);
+  if (modelHeader->unknown18 != 0) {
+    u32 size = DrShdMdoExtTblObj::getDecWorkSize(matHeader->unknown08, reinterpret_cast<const u8 *>(modelHeader) + modelHeader->unknown18) + 0x10;
+    unknown30->m_drShdMdoExtTblObj = static_cast<DrShdMdoExtTblObj *>(mtl::MemManager::allocate(m_drMan->unknown14, size, 0x10, false, "no name", 0));
+    const MdsMatTechnique *technique = reinterpret_cast<const MdsMatTechnique *>(unknown30->unknown10 + matHeader->unknown28);
+    unknown30->m_drShdMdoDecShdObj = m_drMan->m_drShdMan->m_drShdMdoMan->createShaderObj(static_cast<const u8 *>(unknown50) + modelHeader->unknown18, unknown30->unknown10, technique);
+    unknown30->m_drShdMdoExtTblObj->setDecObj(unknown30->m_drShdMdoDecShdObj,
+                                              reinterpret_cast<u8 *>(unknown30->m_drShdMdoExtTblObj + 1),
+                                              unknown30->unknown10,
+                                              matHeader->unknown08,
+                                              technique,
+                                              static_cast<const u8 *>(unknown50) + modelHeader->unknown18);
   }
 }
 

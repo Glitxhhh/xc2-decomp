@@ -13,6 +13,7 @@ namespace ml {
 class DrCalcViewWork;
 class DrMdoCtlMpfWork;
 class DrMdoMpfMan;
+class DrResMdoPntAlphaMan;
 struct _MPFWorkAutoInf;
 struct _wkMpfObjBuff;
 
@@ -208,14 +209,20 @@ public:
   void createAutoMdlRenderList(_wkMpfObjSelect *select, DrCalcViewWork *view, grlib::CGLibVtxInstans *instans, f32 scale, _wkMpfObjBuff *buff, _wkMpfAlphaObjBuff *alphaBuff);
   void createAutoBillRenderList(_wkMpfObjSelect *select, DrCalcViewWork *view, grlib::CGLibVtxInstans *instans, f32 scale, _wkMpfObjBuff *buff, _wkMpfAlphaObjBuff *alphaBuff);
 
-  u8 _00[0x10 - 0x00];
+  u8 _00[0x08 - 0x00];
+  u8 *unknown08;                            // Inferred role: object work cleared by beginList; original member name unknown.
   _wkMpfObjBuff **m_wkMpfObjBuff;           // Inferred role: object buffers per object; original member name unknown.
   _wkMpfAlphaObjBuff **m_wkMpfAlphaObjBuff; // Inferred role: alpha object buffers per object; original member name unknown.
   _wkMpfObjSelect *m_wkMpfObjSelect;        // Inferred role: object select buffers; original member name unknown.
-  u8 _28[0x30 - 0x28];
-  DrMdoMpfMan *m_drMdoMpfMan;           // Inferred role: mpf manager; original member name unknown.
-  const MdsMpfObjData *m_mdsMpfObjData; // Inferred role: object data; original member name unknown.
+  DrResMdoPntAlphaMan *unknown28;           // Inferred role: point alpha manager; original member name unknown.
+  DrMdoMpfMan *m_drMdoMpfMan;               // Inferred role: mpf manager; original member name unknown.
+  const MdsMpfObjData *m_mdsMpfObjData;     // Inferred role: object data; original member name unknown.
+  s32 unknown40;                            // Inferred role: object count; original member name unknown.
 };
+
+static_assert(offsetof(DrMdoCtlMpfWork, unknown08) == 0x08, "");
+static_assert(offsetof(DrMdoCtlMpfWork, unknown28) == 0x28, "");
+static_assert(offsetof(DrMdoCtlMpfWork, unknown40) == 0x40, "");
 
 static_assert(offsetof(DrMdoCtlMpfWork, m_wkMpfObjBuff) == 0x10, "");
 static_assert(offsetof(DrMdoCtlMpfWork, m_wkMpfAlphaObjBuff) == 0x18, "");

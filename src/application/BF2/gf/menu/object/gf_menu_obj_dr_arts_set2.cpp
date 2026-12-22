@@ -29,6 +29,7 @@
 #include "gf/util/gf_equip_util.h"
 #include "gf/util/gf_item_util.h"
 #include "mm_math/mm_pnt.h"
+#include "mm_mtl/algorithm.h"
 #include "mm_mtl/fixed_array.h"
 #include "mm_mtl/fixstr.h"
 #include "mm_mtl/reference_object.h"
@@ -883,6 +884,114 @@ void GfMenuObjDrArtsSet2::refreshArtsNeedWP(ui::UIObjectAcc &acc, GfMenuArtsList
     } else {
       GfMenuObjUtil::setColMulandAdd(text.unknown10, "txt_warning");
       text.setBorderWeight(2.0f);
+    }
+  }
+}
+
+void GfMenuObjDrArtsSet2::setupWpnTypeIcon(ui::UIObjectAcc &acc, mm::mtl::FixedVector<u32, 27> &weaponTypes, GfMenuBladeList *blades) {
+  u32 driver = GfMenuReference::getReferenceDriverID(0);
+  mm::mtl::FixedVector<u32, 27> bladeTypes;
+  for (u32 i = 0; i < blades->getSize(); i++) {
+    bladeTypes.push_back(GfDataBlade::getBladeWpnType(blades->getContents(i).unknown00));
+  }
+  weaponTypes.clear();
+  GfDataDriver::getEquipWpnType(weaponTypes, driver);
+  for (u32 *it = weaponTypes.begin(); it != weaponTypes.end();) {
+    mm::mtl::FixedArray<u32, 4> arts;
+    GfMenuObjUtil::getEnableArts(arts, driver, *it);
+    u32 learned = 0;
+    while (learned < 4 && GfDataDriverArts::getArtsLevel(driver, arts[learned]) == 0) {
+      learned++;
+    }
+    if (*it == 0x11) {
+      if (GfMenuObjUtil::isValidBlade(GfDataDriver::getBlade(driver, -1))) {
+        weaponTypes.erase(it);
+      } else {
+        ++it;
+      }
+    } else if (learned == 4) {
+      weaponTypes.erase(it);
+    } else {
+      ++it;
+    }
+  }
+  // The five searches are written out: a helper taking the type gives 485 instructions with 34 differing lines.
+  u32 front = 0;
+  switch (driver) {
+  case 1:
+    for (u32 *it = weaponTypes.begin(); it != weaponTypes.end(); ++it) {
+      if (*it == 1) {
+        weaponTypes.erase(it);
+        front = 1;
+        break;
+      }
+    }
+    break;
+  case 2:
+    for (u32 *it = weaponTypes.begin(); it != weaponTypes.end(); ++it) {
+      if (*it == 3) {
+        weaponTypes.erase(it);
+        front = 3;
+        break;
+      }
+    }
+    break;
+  case 3:
+    for (u32 *it = weaponTypes.begin(); it != weaponTypes.end(); ++it) {
+      if (*it == 8) {
+        weaponTypes.erase(it);
+        front = 8;
+        break;
+      }
+    }
+    break;
+  case 5:
+    for (u32 *it = weaponTypes.begin(); it != weaponTypes.end(); ++it) {
+      if (*it == 9) {
+        weaponTypes.erase(it);
+        front = 9;
+        break;
+      }
+    }
+    break;
+  case 6:
+    for (u32 *it = weaponTypes.begin(); it != weaponTypes.end(); ++it) {
+      if (*it == 7) {
+        weaponTypes.erase(it);
+        front = 7;
+        break;
+      }
+    }
+    break;
+  }
+  if (front != 0) {
+    weaponTypes.insert(weaponTypes.begin(), front);
+  }
+  ui::UIObjectAcc bladeLayer(acc.unknown10, "LAY_wpn_blade");
+  bladeLayer.setDisp(true);
+  mm::mtl::FixStr<32> name;
+  for (u32 i = 0; i < 21; i++) {
+    name.format("IMG_wpn_icon@%02d", i + 1);
+    ui::UIObjectAcc icon(acc.searchChild(name.c_str()));
+    if (icon.unknown08 != nullptr) {
+      name.format("IMG_wpn_lvup@%02d", i + 1);
+      ui::UIObjectAcc levelUp(acc.searchChild(name.c_str()));
+      if (i < weaponTypes.size() && weaponTypes[i] != 0) {
+        icon.setImageIndex(weaponTypes[i] - 1);
+        icon.setDisp(true);
+        u32 &type = weaponTypes[i];
+        if (mm::mtl::find(bladeTypes.begin(), bladeTypes.end(), type) != bladeTypes.end()) {
+          icon.setMulColor("white");
+        } else if (weaponTypes[i] == 0x11) {
+          icon.setMulColor("white");
+          bladeLayer.setDisp(false);
+        } else {
+          icon.setMulColor("dr_thema01_light");
+        }
+      } else {
+        icon.setDisp(false);
+      }
+      levelUp.setDisp(icon.isDisp());
     }
   }
 }

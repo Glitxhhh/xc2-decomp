@@ -2,7 +2,9 @@
 
 #include <new>
 
+#include "cloud/cloud_man.h"
 #include "cloud/cloud_mdl_data_obj.h"
+#include "cloud/cloud_obj_man.h"
 #include "dr/dr_ap_cache.h"
 #include "dr/dr_calc_man.h"
 #include "dr/dr_calc_stm_list_obj.h"
@@ -484,6 +486,84 @@ void DrMdoCtlNom::occRender() {
   if (unknown168 & 4) {
     unknown724 *pos = unknown30->unknown160_2;
     m_drMan->m_drPixlMan->m_drPixlOccQuery->occRenderPosAABB(pos->m_drResQueryAcc, pos->unknown20, pos->unknown30, pos->unknown18);
+  }
+}
+
+void DrMdoCtlNom::resourceInit() {
+  bool isStm = m_drCalcStmListObj != nullptr && (m_drCalcStmListObj->unknown80 & 0x80) != 0;
+  setupResource(isStm);
+  if (m_drResMdoLight != nullptr) {
+    m_drResMdoLight->lgtCreate();
+  }
+  const unknown021 *header = static_cast<const unknown021 *>(unknown50);
+  if (header->unknown2c != 0) {
+    unknown210 = cloud::CloudMan::get()->unknown50->createMdlData(static_cast<const u8 *>(unknown50) + header->unknown2c);
+  }
+  if (!isStm && unknown30->unknown00 != nullptr) {
+    if (unknown30->unknownf0 != 0) {
+      DrMdoTextureMan *textureMan = m_drMan->m_drMdlMan->m_drMdoTextureMan;
+      DrResMdoTexList *list;
+      if (!(unknownfc & unknown027_1)) {
+        list = textureMan->createTextureObj(unknown30->unknown08);
+      } else {
+        const u8 *stmBytes = static_cast<const u8 *>(unknown50) + static_cast<const unknown021 *>(unknown50)->unknown24;
+        const unknown139 *stm = reinterpret_cast<const unknown139 *>(stmBytes);
+        if (stm->unknown00 == 0x1001) {
+          const u8 *texData = stmBytes + stm->unknown3c;
+          list = textureMan->createTextureObj(unknown30->unknown08, m_drCalcStmListObj, texData, reinterpret_cast<const u16 *>(stmBytes + stm->unknown38));
+        } else {
+          const u8 *texHeader = unknown30->unknown08;
+          const MdsTexHeader *stmHeader = reinterpret_cast<const MdsTexHeader *>(stmBytes + stm->unknown08);
+          list = textureMan->createTextureObj(texHeader, m_drCalcStmListObj, texHeader, stmHeader);
+        }
+      }
+      unknown30->m_drResMdoTexList = list;
+      for (int i = 0; i < unknown30->m_drResMdoTexList->unknown68; i++) {
+        unknown30->unknowne8[i] = unknown30->m_drResMdoTexList->getTexObj(i);
+      }
+      oneTextureStream();
+      unknown30->m_drResMdoTexList->update();
+    }
+    if (reinterpret_cast<const unknown055 *>(unknown30->unknown00)->unknown28 != 0) {
+      DrShdUniformBlockMan::createMotionBlendObj(unknown30->unknowna8, unknown30->unknown00, unknown30->m_drResMdoVertex);
+    }
+    if (m_drResMdoVtxMeshObj != nullptr) {
+      m_drResMdoVtxMeshObj->resourceInit(unknown30->m_drResMdoVertex);
+    }
+    if (m_drResMdoShdObj != nullptr) {
+      m_drResMdoShdObj->bindShader(unknown30->m_drShdMdoExtTblObj);
+    }
+  }
+  if ((unknownfc & unknown027_8) && unknown1a == 0) {
+    m_drMan->m_drPixlMan->m_drPixlShadowCacheMan->addShadowCacheUpdate(false);
+  }
+  const MdsMdlTopHeader *top = unknown30->m_mdsMdlTopHeader;
+  for (int i = 0; i < unknown30->unknown170; i++, top++) {
+    int count = top->unknown04;
+    const MdsMdlInfoHeader *info = reinterpret_cast<const MdsMdlInfoHeader *>(unknown30->unknown18 + top->unknown00);
+    for (int j = 0; j < count; j++, info++) {
+      if (info->unknown04 & MdsMdlInfoHeader::PASS_FLAG_UNKNOWN_0) {
+        unknown100 |= unknown029_0;
+      }
+      if (info->unknown04 & MdsMdlInfoHeader::PASS_FLAG_UNKNOWN_1) {
+        unknown100 |= unknown029_1;
+      }
+      if (info->unknown04 & MdsMdlInfoHeader::PASS_FLAG_UNKNOWN_13) {
+        unknown100 |= unknown029_4;
+      }
+      if (info->unknown04 & MdsMdlInfoHeader::PASS_FLAG_UNKNOWN_3) {
+        unknown100 |= unknown029_3;
+      }
+      if (info->unknown04 & MdsMdlInfoHeader::PASS_FLAG_UNKNOWN_2) {
+        unknown100 |= unknown029_2;
+      }
+      if (info->unknown04 & MdsMdlInfoHeader::PASS_FLAG_UNKNOWN_15) {
+        unknown100 |= unknown029_5;
+      }
+      if (info->unknown00 & MdsMdlInfoHeader::FLAG_UNKNOWN_15) {
+        unknownfc |= unknown027_12;
+      }
+    }
   }
 }
 
