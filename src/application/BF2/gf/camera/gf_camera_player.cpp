@@ -614,6 +614,30 @@ void PlayerCamera::updatePadControl(const fw::UpdateInfo &info, const fw::Transf
   }
 }
 
+f32 PlayerCamera::getRotateRevise() {
+  const unknown002 *param = m_paramAdapter.get<unknown002>();
+  u32 index = GfDataManager::getDataOption()->unknown04[4];
+  if (unknown52d7 <= index) {
+    index = 0;
+  }
+  f32 revise = unknown52d8[index].unknown10;
+  if (m_manual) {
+    revise = param->rotate_revise_at_manual;
+  } else if (unknown121) {
+    u32 reset = GfDataManager::getDataOption()->unknown04[3];
+    if (unknown52d6 <= reset) {
+      reset = 0;
+    }
+    revise = unknown52d8[reset].unknown0c;
+  } else if (unknown122) {
+    revise = unknownec;
+    if (revise > 0.1f) {
+      revise = 0.1f;
+    }
+  }
+  return revise;
+}
+
 // The camera position of resetClimb(), reset() and resetLoad() is the product of unitZ * unknownd0 rotated by the yaw quaternion, stored in unknown5180 and then added to unknown100
 // (1.0.0: 0x71001dc364 is the first of the three final fadd of resetClimb(), with the sum in the game's operand order). Measured on resetClimb(): the sum in one expression
 // (`unknown5180 = rotation.rotate(...) + unknown100`) gives 17 differing lines, the sum through the member as written here matches. A helper for the three statements keeps the 153

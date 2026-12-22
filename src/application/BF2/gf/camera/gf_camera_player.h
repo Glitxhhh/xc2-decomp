@@ -109,6 +109,7 @@ public:
   void updateCollisionUp(const mm::Vec3 &start, mm::Vec3 &position, mm::Vec3 &target);
   void updatePadControl(const fw::UpdateInfo &info, const fw::Transform &transform);
   void updateTracking(bool param1, bool param2);
+  f32 getRotateRevise();
   void updateCollisionSide(mm::Vec3 &position, mm::Vec3 &target);
   void updateTarget(const fw::Transform &transform, bool param2);
   static mm::mtl::IntrusivePtr<fw::Camera> create();

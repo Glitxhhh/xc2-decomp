@@ -456,6 +456,7 @@ public:
   static const char *getFieldSkillVoice(u32 blade, u32 skill);
   static u32 getAchievementQuestPrefix(u32 blade, u32 line, u32 level);
   static void setupAchievQuest(AchievQuest &achievQuest);
+  static void setupAchievInfo(AchievInfo &achievInfo, u32 line, u32 blade);
   static u32 getKizunaringCompleteNum(u32 blade);
   static SDataBladeAchievement *getAchievInfo(u32 blade, u32 line);
   static u32 getKizunaringCompleteNumWithoutKey(u32 blade);

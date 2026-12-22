@@ -32,6 +32,7 @@
 #include "gf/data/gf_game_flag.h"
 #include "gf/data/gf_object_type.h"
 #include "gf/event/gf_event.h"
+#include "gf/game/quest/gf_achiev_quest.h"
 #include "gf/game/quest/gf_quest_id.h"
 #include "gf/game/quest/gf_quest_task_param.h"
 #include "mm_mtl/algorithm.h"
@@ -140,6 +141,78 @@ u32 unknown004(u32 blade) {
 }
 
 } // namespace
+
+// Inferred name; kept as an exception to the unknown-name rule (AGENTS.md): single-user helper whose existence only the match proves; rename if a sibling build gives a symbol.
+// The loop body of 0x710029cf5c written in the loop bases both unswitched loops on the flags (6 rows) or, without the reference, both on the achievement field.
+static inline void setupAchievementLevel(SDataBladeAchievement &achievInfo, AchievQuest &achievQuest, QuestListAcc *questListAcc, u32 line, u32 blade, u32 level) {
+  u32 achievement = questListAcc->getFLD_AchievementSetAchievementID(achievInfo.unknown00, level - 1);
+  u32 index = GfDataBlade::getAchievementQuestPrefix(blade, line, level);
+  GfDataQuest::registAchievementBlade(static_cast<u16>(index), blade);
+  if (achievement == 0) {
+    return;
+  }
+  if (line == 9 && level == 1) {
+    achievQuest.unknown0c |= 1;
+  }
+  u32 task = questListAcc->getFLD_AchievementListTask(achievement);
+  QuestID quest(task, index);
+  if (quest.unknown02 == 0) {
+    quest.unknown02 = task >> 16;
+  }
+  if (!quest.empty()) {
+    achievQuest.m_questID = quest;
+    achievQuest.unknown18 = achievement;
+  }
+}
+
+// Inferred role: registers the achievements of one line for a blade, fills the quests of the achievements and raises the line to the number of completed ones; no game symbol, original name unknown
+// (game: 0x710029cf5c).
+static void unknown053(SDataBladeAchievement &achievInfo, u32 line, u32 blade) {
+  if (achievInfo.unknown00 == 0) {
+    return;
+  }
+  QuestListAcc *questListAcc = QuestListAcc::get();
+  for (u32 level = 1; level <= ACHIEVEMENT_UNKNOWN_5; level++) {
+    setupAchievementLevel(achievInfo, achievInfo.m_achievQuest[level - 1], questListAcc, line, blade, level);
+  }
+
+  u32 count = 0;
+  for (u32 level = 0; level < ACHIEVEMENT_UNKNOWN_5; level++) {
+    if ((achievInfo.m_achievQuest[level].unknown0c & 1) != 0) {
+      count++;
+    }
+  }
+  if (GfDataBlade::getSkillLineLevel(blade, line) < count) {
+    GfDataBlade::setSkillLevel(blade, line, count);
+  }
+}
+
+void GfDataBlade::setupSDataBladeAchievement(SDataBlade &dataBlade, bool isNew) {
+  u32 blade = dataBlade.unknown06;
+  if (!isNew) {
+    setupAchievInfo(dataBlade.unknownc4[0], 0, blade);
+    setupAchievInfo(dataBlade.unknownc4[1], 1, blade);
+    setupAchievInfo(dataBlade.unknownc4[2], 2, blade);
+    setupAchievInfo(dataBlade.unknown274[0], 3, blade);
+    setupAchievInfo(dataBlade.unknown274[1], 4, blade);
+    setupAchievInfo(dataBlade.unknown274[2], 5, blade);
+    setupAchievInfo(dataBlade.unknown424[0], 6, blade);
+    setupAchievInfo(dataBlade.unknown424[1], 7, blade);
+    setupAchievInfo(dataBlade.unknown424[2], 8, blade);
+    setupAchievInfo(dataBlade.m_achievInfo, 9, blade);
+    dataBlade.unknown664 = 1;
+  }
+  unknown053(dataBlade.unknownc4[0], 0, blade);
+  unknown053(dataBlade.unknownc4[1], 1, blade);
+  unknown053(dataBlade.unknownc4[2], 2, blade);
+  unknown053(dataBlade.unknown274[0], 3, blade);
+  unknown053(dataBlade.unknown274[1], 4, blade);
+  unknown053(dataBlade.unknown274[2], 5, blade);
+  unknown053(dataBlade.unknown424[0], 6, blade);
+  unknown053(dataBlade.unknown424[1], 7, blade);
+  unknown053(dataBlade.unknown424[2], 8, blade);
+  unknown053(dataBlade.m_achievInfo, 9, blade);
+}
 
 void GfDataBlade::initSaveData(SDataGame &dataGame) {
   for (u32 i = 0; i < BLADE_UNKNOWN_422; i++) {
