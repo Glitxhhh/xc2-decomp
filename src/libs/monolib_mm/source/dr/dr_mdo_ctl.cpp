@@ -12,6 +12,7 @@
 #include "dr/dr_res_etc_uniform_obj.h"
 #include "dr/dr_res_mdo_vertex.h"
 #include "dr/dr_res_mpf_sampler.h"
+#include "dr/dr_res_shd.h"
 #include "dr/dr_shd_data_list.h"
 #include "dr/dr_shd_man.h"
 #include "dr/dr_shd_mdo_dec_ext_tbl.h"
@@ -20,11 +21,16 @@
 #include "grlib/cglib_ctl_vertex.h"
 #include "grlib/cglib_dbl_uniform_block.h"
 #include "grlib/cglib_one_uniform_block.h"
+#include "grlib/cglib_polygon.h"
 #include "grlib/cglib_tri_uniform_block.h"
 #include "grlib/cglib_uniform_array.h"
 #include "grlib/cglib_vtx_stm_out.h"
 #include "mm_math/mm_mat44.h"
 #include "mm_math/mm_vec3.h"
+
+namespace grlib {
+class CGLibVtxVertex;
+} // namespace grlib
 
 namespace ml {
 
@@ -675,6 +681,113 @@ void DrMdoCtl::createMaterialLgtPrePassDisplaList(const MdsMatInfoHeader *header
   m_drShdMdoDecExtTbl->bindShader();
   // The game never sets x1 for the setShader tail call (0x71007f4c8c): same as createMaterialDisplaList.
   setShader(mat, header, unknown30->m_mdsMatTechnique + shader->unknown00, shader->unknown06, 0, 0);
+}
+
+// Inferred role: binds the two weight uniform blocks of a stream out shader, the old ones for the pre pass; original name unknown.
+static inline void unknown923(const MdoWrkMatRes &matRes, const DrResShdStreamOut &shader, bool isPrePass) {
+  grlib::CGLibTriUniformBlock *mofBlock = matRes.unknown98;
+  grlib::CGLibTriUniformBlock &mdlBlock = (*matRes.unknowna0)[0];
+  if (isPrePass) {
+    mofBlock->setOldUniformBlock(shader.unknown08[1]);
+    mdlBlock.setOldUniformBlock(shader.unknown08[0]);
+  } else {
+    mofBlock->setUniformBlock(shader.unknown08[1]);
+    mdlBlock.setUniformBlock(shader.unknown08[0]);
+  }
+}
+
+void DrMdoCtl::createWeightVtx(int renderType, u32 alphaFlags, u32 lodFlags, bool isPrePass) {
+  DrShdDataList *list = m_drMan->m_drShdMan->m_drShdDataList;
+  grlib::CGLibPolygon::setRasterizer(1);
+  grlib::CGLibVtxStmOut &streamOut = isPrePass ? list->unknown980 : list->unknown958;
+  if (unknown30->m_drResMdoVertex->unknown40 != nullptr) {
+    DrResShdStreamOut *shader = list->getStmOutObj(4);
+    grlib::CGLibVtxVertex *vertex = unknown30->m_drResMdoVertex->getWeightVertex();
+    int types[2] = {renderType, 0};
+    int count = 1;
+    if (renderType == 0) {
+      if (!(alphaFlags & 1)) {
+        types[0] = 4;
+      } else if (alphaFlags & 0x30) {
+        types[1] = 4;
+        count = 2;
+      }
+    } else if (renderType == 4 || renderType == 5) {
+      types[0] = 4;
+    } else if (renderType == 6) {
+      types[0] = 0;
+    }
+    grlib::CGLibTriUniformBlock *mofBlock = unknown30->unknown98;
+    grlib::CGLibTriUniformBlock &mdlBlock = (*unknown30->unknowna0)[0];
+    int decNum = -1;
+    for (int i = 0; i < count; i++) {
+      // The binding is written out here although unknown923 does the same (ruling 8, by measure): calling it in this loop gives 294 of 295 instructions.
+      for (int pass = 0; pass < 4; pass++) {
+        if (lodFlags & (1 << pass)) {
+          const unknown054 *info = unknown30->m_drResMdoVertex->getWeightVertexInfo(types[i], pass);
+          if (info != nullptr) {
+            int num = info->unknown1e;
+            if (decNum != num) {
+              shader->setDecNum(num);
+              shader->setupStreamShader(0);
+              if (decNum == -1) {
+                if (isPrePass) {
+                  mofBlock->setOldUniformBlock(shader->unknown08[1]);
+                  mdlBlock.setOldUniformBlock(shader->unknown08[0]);
+                } else {
+                  mofBlock->setUniformBlock(shader->unknown08[1]);
+                  mdlBlock.setUniformBlock(shader->unknown08[0]);
+                }
+              }
+              decNum = num;
+            }
+            grlib::CGLibCtlVertex::setVertex(*vertex, info->unknown04 * 0xc);
+            int offset = info->unknown00 * 0x30;
+            streamOut.setStorageBuffer(0, offset, streamOut.getSize() - offset);
+            list->renderPoint(info->unknown08);
+          }
+        }
+      }
+    }
+  } else {
+    DrResShdStreamOut *shader = list->getStmOutObj(0);
+    if (renderType == 4) {
+      u32 count = unknown30->m_drResMdoVertex->setWeightVertexBind(4);
+      shader->setupStreamShader(0);
+      unknown923(*unknown30, *shader, isPrePass);
+      streamOut.setStorageBuffer(2, 0, streamOut.getSize());
+      list->renderPoint(count);
+    } else {
+      bool isSecond = false;
+      u32 type;
+      if (renderType == 0) {
+        if (alphaFlags & 1) {
+          u32 lod = alphaFlags & 0x10;
+          isSecond = lod != 0;
+          type = lod >> 2;
+        } else {
+          type = 4;
+        }
+      } else if (renderType == 5 || renderType == 6) {
+        type = 0;
+      } else {
+        type = renderType;
+      }
+      u32 count = unknown30->m_drResMdoVertex->setWeightVertexBind(type);
+      shader->setupStreamShader(0);
+      unknown923(*unknown30, *shader, isPrePass);
+      streamOut.setStorageBuffer(2, 0, streamOut.getSize());
+      list->renderPoint(count);
+      if (isSecond) {
+        u32 secondCount = unknown30->m_drResMdoVertex->setWeightVertexBind(renderType);
+        if (secondCount != 0) {
+          streamOut.setStorageBuffer(2, count * 0x30, streamOut.getSize());
+          list->renderPoint(secondCount);
+        }
+      }
+    }
+  }
+  grlib::CGLibPolygon::setRasterizer(0);
 }
 
 void DrMdoCtl::waitWeightVtx() { grlib::CGLibCtlShader::setMemoryBarrierBit(0x21); }
