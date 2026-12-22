@@ -1,5 +1,7 @@
 #include "dr/dr_mdo_ctl.h"
 
+#include "dr/dr_res_mdo_alp_tbl.h"
+
 #include "dr/dr_ap_cache.h"
 #include "dr/dr_ap_gx_type.h"
 #include "dr/dr_man.h"
@@ -370,6 +372,101 @@ void DrMdoCtl::partsMaterialSetup(const MdsMdlInfoHeader *header) {
   // The game never sets x1 for the setShader tail call (0x71007f1698): setShader, defined in this unit, never reads its first parameter, so the compiler erased the
   // argument (ruling 2026-11-13 #6); the original expression cannot be checked and this function has no material resource, so nullptr is the plausible one.
   setShader(nullptr, mat, technique, uniformIndex, 0, 0);
+}
+
+void DrMdoCtl::partsThicknessRender(const MdsMdlInfoHeader *header, int shaderParam0, int shaderParam1, DrResMdoAlpTbl *alpTbl, u32 alpIndex, bool isFirst) {
+  const MdsMatInfoHeader *mat = unknown30->unknown28 + header->unknown0e;
+  if (!(mat->unknown08 & MdsMatInfoHeader::unknown030_9)) {
+    DrAPCache *apCache = m_drMan->m_drAPCache;
+    apCache->setupCulling(static_cast<DrApCullType>(isFirst));
+    unknown30->m_drResMdoVertex->setVertexBind(header->unknown08);
+    u16 matIndex = header->unknown0e;
+    bool isZRender = false;
+    if (alpTbl != nullptr && alpTbl->unknown004(alpIndex) < 1.0f) {
+      if (alpTbl->unknown38[alpIndex >> 5] & (1 << (alpIndex & 0x1f))) {
+        unknownf8 |= 0x20000000;
+        MdoWrkMatSetupArg arg;
+        getSetupMaterial(arg, mat, 3);
+        DrAPCache *cache = m_drMan->m_drAPCache;
+        cache->depthBegin();
+        isZRender = true;
+        cache->setupDepthStencil(arg.unknown14 | 0x20, 1, 1, 2);
+      } else {
+        unknownf8 &= ~0x20000000;
+      }
+      if (shaderParam1 != 0) {
+        if (!(mat->unknown04 & MdsMatInfoHeader::unknown015_2)) {
+          setupThicknessShader(18, mat, 0, matIndex, isFirst);
+        } else if (!(mat->unknown04 & MdsMatInfoHeader::unknown015_11)) {
+          if (!(mat->unknown04 & MdsMatInfoHeader::unknown015_3)) {
+            setupThicknessShader(19, mat, 0, matIndex, isFirst);
+          } else {
+            setupThicknessShader(20, mat, 0, matIndex, isFirst);
+          }
+        } else if (!(mat->unknown04 & MdsMatInfoHeader::unknown015_3)) {
+          setupThicknessShader(21, mat, 0, matIndex, isFirst);
+        } else {
+          setupThicknessShader(22, mat, 0, matIndex, isFirst);
+        }
+      } else {
+        if (!(mat->unknown04 & MdsMatInfoHeader::unknown015_2)) {
+          setupThicknessShader(13, mat, shaderParam0, matIndex, isFirst);
+        } else if (!(mat->unknown04 & MdsMatInfoHeader::unknown015_11)) {
+          if (!(mat->unknown04 & MdsMatInfoHeader::unknown015_3)) {
+            setupThicknessShader(14, mat, shaderParam0, matIndex, isFirst);
+          } else {
+            setupThicknessShader(15, mat, shaderParam0, matIndex, isFirst);
+          }
+        } else if (!(mat->unknown04 & MdsMatInfoHeader::unknown015_3)) {
+          setupThicknessShader(16, mat, shaderParam0, matIndex, isFirst);
+        } else {
+          setupThicknessShader(17, mat, shaderParam0, matIndex, isFirst);
+        }
+      }
+      grlib::CGLibCtlVertex::setInstanceVertex(*alpTbl, 4, alpIndex << 2, 1, 1);
+    } else {
+      if (shaderParam1 != 0) {
+        if (!(mat->unknown04 & MdsMatInfoHeader::unknown015_2)) {
+          setupThicknessShader(5, mat, 0, matIndex, isFirst);
+        } else if (!(mat->unknown04 & MdsMatInfoHeader::unknown015_11)) {
+          if (!(mat->unknown04 & MdsMatInfoHeader::unknown015_3)) {
+            setupThicknessShader(6, mat, 0, matIndex, isFirst);
+          } else {
+            setupThicknessShader(7, mat, 0, matIndex, isFirst);
+          }
+        } else if (!(mat->unknown04 & MdsMatInfoHeader::unknown015_3)) {
+          setupThicknessShader(8, mat, 0, matIndex, isFirst);
+        } else {
+          setupThicknessShader(9, mat, 0, matIndex, isFirst);
+        }
+      } else {
+        if (!(mat->unknown04 & MdsMatInfoHeader::unknown015_2)) {
+          setupThicknessShader(0, mat, shaderParam0, matIndex, isFirst);
+        } else if (!(mat->unknown04 & MdsMatInfoHeader::unknown015_11)) {
+          if (!(mat->unknown04 & MdsMatInfoHeader::unknown015_3)) {
+            setupThicknessShader(1, mat, shaderParam0, matIndex, isFirst);
+          } else {
+            setupThicknessShader(2, mat, shaderParam0, matIndex, isFirst);
+          }
+        } else if (!(mat->unknown04 & MdsMatInfoHeader::unknown015_3)) {
+          setupThicknessShader(3, mat, shaderParam0, matIndex, isFirst);
+        } else {
+          setupThicknessShader(4, mat, shaderParam0, matIndex, isFirst);
+        }
+      }
+    }
+    if (header->unknown00 & MdsMdlInfoHeader::FLAG_UNKNOWN_24) {
+      unknown30->m_drResMdoVertex->setMofBlendVertexBind(unknown30->unknowna8, header->unknown08, 2);
+    }
+    if (header->unknown00 & MdsMdlInfoHeader::FLAG_UNKNOWN_13) {
+      unknown30->m_drResMdoVertex->render(header->unknown0c);
+    } else {
+      unknown30->m_drResMdoVertex->render(header->unknown0a);
+    }
+    if (isZRender) {
+      apCache->beginZRender();
+    }
+  }
 }
 
 // Measured forms (1.0.0: 0x71007f1930, 295 instructions): the first part is the body of partsMaterialSetup with the two shader parameters of the caller instead of 0 (the game's copy

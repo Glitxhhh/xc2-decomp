@@ -7,7 +7,9 @@
 #include "dr/dr_calc_man.h"
 #include "dr/dr_calc_view_work.h"
 #include "dr/dr_man.h"
+#include "dr/dr_pixl_format.h"
 #include "dr/dr_pixl_man.h"
+#include "dr/dr_pixl_mem_man.h"
 #include "dr/dr_pixl_post_parm.h"
 #include "dr/dr_pixl_render_target.h"
 #include "dr/dr_res_filter_data.h"
@@ -119,6 +121,26 @@ void DrPixlPostObjDepthofField::releaseColorBuff() {
   unknown30->releaseTexture();
   unknown38->releaseTexture();
   unknown48->releaseTexture();
+}
+
+void DrPixlPostObjDepthofField::resetColorBuff() {
+  unknown057 *screen = m_drMan->unknown5b8;
+  f32 scale = unknown50 == 1 ? 0.5f : (unknown50 == 2 ? 1.0f : 0.25f);
+  f32 width = screen->unknown18 * scale;
+  f32 height = scale * screen->unknown1c;
+  s32 evenWidth = static_cast<s32>(width);
+  s32 evenHeight = static_cast<s32>(height);
+  evenWidth += evenWidth & 1;
+  evenHeight += evenHeight & 1;
+  width = static_cast<f32>(evenWidth);
+  height = static_cast<f32>(evenHeight);
+  DrPixlMemMan *memMan = DrPixlMemMan::get();
+  unknown18->setTextureInfo(width, height, DrPixlFormat::s_DofCalcFormat, true, memMan->unknown010[DrMan::getIns()->unknown1c98].unknown15c[0]);
+  unknown20->setTextureInfo(width, height, DrPixlFormat::s_DofCalcFormat, true, memMan->unknown010[DrMan::getIns()->unknown1c98].unknown15c[1]);
+  unknown28->setTextureInfo(width, height, DrPixlFormat::s_DofCalcFormat, true, memMan->unknown010[DrMan::getIns()->unknown1c98].unknown15c[2]);
+  unknown30->setTextureInfo(width, height, DrPixlFormat::s_DofLastFormat, true, memMan->unknown010[DrMan::getIns()->unknown1c98].unknown15c[3]);
+  unknown48->setTextureInfo(1.0f, 1.0f, DrPixlFormat::s_DofCalcSampFormat, true, memMan->unknown010[DrMan::getIns()->unknown1c98].unknown15c[4]);
+  unknown38->setTextureInfo(4.0f, 4.0f, DrPixlFormat::s_DofAutoFormat, true, memMan->unknown010[DrMan::getIns()->unknown1c98].unknown15c[5]);
 }
 
 void DrPixlPostObjDepthofField::renderDepthAllSample() {

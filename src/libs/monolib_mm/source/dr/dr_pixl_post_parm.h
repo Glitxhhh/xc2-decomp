@@ -565,13 +565,13 @@ public:
   bool unknown1000;    // Inferred role: debug blur mask render; original member name unknown.
   u8 _1001[0x1008 - 0x1001];
   s32 unknown1008; // Inferred role: debug mode of DrPixlShadowRaytrace::debugRender (1 draws three targets, 2 to 4 one); original member name unknown. Split out of _1001 (decision 2026-11-14 #17).
-  u8 _100c[0x1010 - 0x100c];
+  u32 unknown100c; // Inferred role: source of the shadow raytrace light direction, 0 to 5; original member name unknown.
   f32 unknown1010; // Inferred role: shw raytrace temporal filtering depth scale, its inverse is the third value of gParam (DrPixlShadowRaytrace::temporalFiltering, 0x71008c6420); original member name
                    // unknown.
-  u8 _1014[0x1018 - 0x1014];
+  f32 unknown1014; // Inferred role: yaw of the shadow raytrace light in degrees; original member name unknown.
   f32 unknown1018; // Inferred role: value of the system ini key shadowRaytracePitch; original member name unknown.
   f32 unknown101c; // Inferred role: unbranch to depth quarter size scale parameter; original member name unknown.
-  u8 _1020[0x1024 - 0x1020];
+  f32 unknown1020; // Inferred role: third value of the gParam of the shadow raytrace pass; original member name unknown.
   bool unknown1024; // Inferred role: shw raytrace temporal; original member name unknown.
   bool unknown1025; // Inferred role: debug shadow render; original member name unknown.
   u8 _1026[0x1027 - 0x1026];

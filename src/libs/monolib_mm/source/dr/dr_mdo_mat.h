@@ -105,6 +105,7 @@ struct MdsMatInfoHeader {
     unknown015_3 = 1 << 3,    // Inferred role: unknown, selects another shadow shader of an alpha test material; original name unknown.
     unknown015_6 = 1 << 6,    // Inferred role: unknown, tested by getSetupMaterial; original name unknown.
     unknown015_10 = 1 << 10,  // Inferred role: unknown, tested by getSetupMaterial; original name unknown.
+    unknown015_11 = 1 << 11,  // Inferred role: unknown, selects the thickness and z prepass shaders of an alpha test material; original name unknown.
     unknown015_13 = 1 << 13,  // Inferred role: unknown, selects the mesh parts shadow shaders and guards the flag wave uniforms of partsDefRender (0x71007f1b4c); original name unknown.
     unknown015_15 = 1 << 15,  // Inferred role: seam material; original name unknown.
     unknown015_16 = 1 << 16,  // Inferred role: uv animation; original name unknown.

@@ -40,7 +40,8 @@ public:
     u32 unknown120[5][2]; // Inferred role: memory areas of the bloom mip targets; original member name unknown.
     u32 unknown148;       // Inferred role: bloom target memory area; original member name unknown.
     u32 unknown14c;       // Inferred role: bloom target memory area; original member name unknown.
-    u8 _150[0x174 - 0x150];
+    u8 _150[0x15c - 0x150];
+    u32 unknown15c[6]; // Inferred role: memory areas of the depth of field targets (DrPixlPostObjDepthofField::resetColorBuff 0x710084e20c); original member name unknown.
     u32 unknown174;    // Inferred role: velocity buffer memory offset; original member name unknown.
     u32 unknown178;    // Inferred role: velocity blur buffer memory offset; original member name unknown.
     u32 unknown17c;    // Inferred role: blur output buffer memory offset; original member name unknown.
@@ -55,13 +56,16 @@ public:
     u32 unknown1c8;    // Inferred role: ssao render target memory area; original member name unknown.
     u32 unknown1cc;    // Inferred role: ssao render target memory area; original member name unknown.
     u32 unknown1d0;    // Inferred role: ssao half size render target memory area; original member name unknown.
-    u8 _1d4[0x1e8 - 0x1d4];
-    u32 unknown1e8; // Inferred role: shadow cache objects memory offset; original member name unknown.
-    u32 unknown1ec; // Inferred role: shadow direction depth target memory offset; original member name unknown.
-    u32 unknown1f0; // Inferred role: memory size of one shadow cache object; original member name unknown.
-    u32 unknown1f4; // Inferred role: last shadow cache objects memory offset; original member name unknown.
-    u32 unknown1f8; // Inferred role: last shadow direction depth target memory offset; original member name unknown.
-    u32 unknown1fc; // Inferred role: memory size of one last shadow cache object; original member name unknown.
+    u32 unknown1d4[2]; // Inferred role: memory areas of the two raytrace shadow history targets; original member name unknown.
+    u32 unknown1dc;    // Inferred role: memory area of the raytrace shadow target; original member name unknown.
+    u32 unknown1e0;    // Inferred role: memory area of the first blur target of the raytrace shadow; original member name unknown.
+    u32 unknown1e4;    // Inferred role: memory area of the second blur target of the raytrace shadow; original member name unknown.
+    u32 unknown1e8;    // Inferred role: shadow cache objects memory offset; original member name unknown.
+    u32 unknown1ec;    // Inferred role: shadow direction depth target memory offset; original member name unknown.
+    u32 unknown1f0;    // Inferred role: memory size of one shadow cache object; original member name unknown.
+    u32 unknown1f4;    // Inferred role: last shadow cache objects memory offset; original member name unknown.
+    u32 unknown1f8;    // Inferred role: last shadow direction depth target memory offset; original member name unknown.
+    u32 unknown1fc;    // Inferred role: memory size of one last shadow cache object; original member name unknown.
     u8 _200[0x210 - 0x200];
   };
 
@@ -101,6 +105,7 @@ static_assert(offsetof(DrPixlMemMan::unknown001, unknown10c) == 0x10c, "");
 static_assert(offsetof(DrPixlMemMan::unknown001, unknown110) == 0x110, "");
 static_assert(offsetof(DrPixlMemMan::unknown001, unknown11c) == 0x11c, "");
 static_assert(offsetof(DrPixlMemMan::unknown001, unknown148) == 0x148, "");
+static_assert(offsetof(DrPixlMemMan::unknown001, unknown15c) == 0x15c, "");
 static_assert(offsetof(DrPixlMemMan::unknown001, unknown174) == 0x174, "");
 static_assert(offsetof(DrPixlMemMan::unknown001, unknown18c) == 0x18c, "");
 static_assert(offsetof(DrPixlMemMan::unknown001, unknown1b4) == 0x1b4, "");
