@@ -451,10 +451,7 @@ void DrPixlPostObjBloom::bloomRender() {
   f32 height = static_cast<f32>(color->unknownc0);
   f32 width = static_cast<f32>(color->unknownbc);
   f32 work[4];
-  work[0] = (width - 1.0f) / width;
-  work[1] = (height - 1.0f) / height;
-  work[2] = 1.0f / (width + width);
-  work[3] = 1.0f / (height + height);
+  unknown950(work, width, height);
   uniform.setF32SetVec4(scaleOffset, work);
   int location = (shader->unknown38 + shader->unknown58)->getTextureLocation("s0");
   DrAPCache *apCache = m_drMan->m_drAPCache;
