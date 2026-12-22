@@ -47,6 +47,8 @@ public:
   int unistatic_lightNotUse(f32 *work);
   int unistatic_depth_change(f32 *work, bool isJitter);
   int unitoon_rim_mat(f32 *work);
+  int unitoon_param(f32 *work);
+  int unitoon_param2(f32 *work);
   int unistatic_lightAmb(f32 *work);
   int unistatic_diffuseIBL(f32 *work);
   int unistatic_specularIBL(f32 *work);

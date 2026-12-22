@@ -419,7 +419,9 @@ public:
   bool unknown2f0; // Inferred role: enables the movement of unknown2e4; original member name unknown.
   u8 _02f1[0x02f4 - 0x02f1];
   f32 unknown2f4; // Inferred role: value of the system ini key toonDirPntSptRatio; original member name unknown.
-  u8 _02f8[0x0304 - 0x02f8];
+  u8 _02f8[0x02fc - 0x02f8];
+  f32 unknown2fc;       // Inferred role: end of the toon range; original member name unknown.
+  f32 unknown300;       // Inferred role: start of the toon range; original member name unknown.
   bool m_defferedColor; // Inferred role: deffered color; named after the game accessor ml::ScnRenderDrSysParmAcc::isDefferedColor.
   // Inferred role: deferred debug render flags 0x305 to 0x31d, read with m_defferedColor by DrPixlPostMan::debugDeferredRenderImpl (0x7100850af4), which lists them
   // in the order of the entries it renders (the entries 16, 19 and 21 are the bytes 0x313, 0x311 and 0x312); original member names unknown.
@@ -595,7 +597,9 @@ public:
   u8 _1063[0x1064 - 0x1063];
   f32 unknown1064;  // Inferred role: toon gradation value set from the ambient light data; original member name unknown.
   bool unknown1068; // Inferred role: keeps the toon gradation value from the time data; original member name unknown.
-  u8 _1069[0x1074 - 0x1069];
+  u8 _1069[0x106a - 0x1069];
+  bool unknown106a; // Inferred role: enables unknown2f4; original member name unknown.
+  u8 _106b[0x1074 - 0x106b];
   bool unknown1074; // Inferred role: 3D LUT debug display flag, read by DrPixlPostObj3dLut::debugRender; original member name unknown.
   u8 _1075[0x1078 - 0x1075];
   s32 unknown1078; // Inferred role: 3D LUT debug display slice, read by DrPixlPostObj3dLut::debugRender; original member name unknown.
@@ -754,6 +758,9 @@ static_assert(offsetof(DrPixlPostParm, unknown298) == 0x0298, "");
 static_assert(offsetof(DrPixlPostParm, m_colorFilterFrm) == 0x0270, "");
 static_assert(offsetof(DrPixlPostParm, m_colorFilterTransZ) == 0x0274, "");
 static_assert(offsetof(DrPixlPostParm, unknown2a0) == 0x02a0, "");
+static_assert(offsetof(DrPixlPostParm, unknown2fc) == 0x02fc, "");
+static_assert(offsetof(DrPixlPostParm, unknown106a) == 0x106a, "");
+static_assert(offsetof(DrPixlPostParm, unknownb8) == 0x00b8, "");
 static_assert(offsetof(DrPixlPostParm, unknown2c4) == 0x02c4, "");
 static_assert(offsetof(DrPixlPostParm, unknown2cc) == 0x02cc, "");
 static_assert(offsetof(DrPixlPostParm, unknown2d0) == 0x02d0, "");

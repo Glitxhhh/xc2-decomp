@@ -10,6 +10,7 @@
 #include "libs/movie/stream_reader.h"
 #include "libs/movie/video_renderer.h"
 #include "mm_mtl/allocator.h"
+#include "mm_mtl/fixstr.h"
 #include "mtl/mem_manager.h"
 #include "nn/audio.h"
 #include "nn/fs.h"
@@ -83,6 +84,60 @@ void CMovie::finalize() {
     unknown20->deallocate(unknown10);
     unknown10 = nullptr;
   }
+}
+
+int CMovie::set_file(const char *path) {
+  *static_cast<u32 *>(unknown10) = 0xdeadbeef;
+  mm::mtl::FixStr<256> fullPath;
+  fullPath.format("rom:/%s", path);
+  unknown08 = new MovieDecoderPlayer();
+  movie::Status status = unknown08->Initialize(5);
+  unknown08->unknownb0a = false;
+  if (status != movie::Status_Success) {
+    return 1;
+  }
+  if (unknown08 != nullptr && unknown08->CreateExtractor(fullPath.c_str(), static_cast<movie::ContainerType>(3), &unknown08->unknown00, &unknown08->unknownb20) == movie::Status_Success &&
+      unknown08->CreateDecoders(unknown08->unknown00) == movie::Status_Success) {
+    unknown08->CreateAudioVideoRenderer();
+    if (unknown08->unknownb08) {
+      if (unknown08->unknown430->Initialize(unknown08->unknownb28) != movie::Status_Success) {
+        return 1;
+      }
+      if (unknown08->unknown430->Open(unknown08->unknown08, 48000, 2, true) != movie::Status_Success) {
+        return 1;
+      }
+    }
+    if (unknown08->unknownb09) {
+      if (unknown08->unknown438->Initialize(static_cast<char *>(unknown10), unknown18, unknown08->unknownb28) != movie::Status_Success) {
+        return 1;
+      }
+      if (unknown08->unknownb08) {
+        unknown08->unknown458 = -1.0;
+      }
+      unknown08->unknown438->Open(unknown08->unknown10, unknown08->unknown444, unknown08->unknown448, unknown08->unknown458);
+    }
+    unknown08->StartAudioInputReaderThread();
+    unknown08->StartVideoInputReaderThread();
+    unknown08->StartAudioVideoWorkerThread();
+    movie::Status startStatus = movie::Status_Success;
+    if (unknown08->unknown08 != nullptr) {
+      startStatus = unknown08->unknown08->unknown004();
+    }
+    if (unknown08->unknown10 != nullptr) {
+      startStatus = unknown08->unknown10->unknown004();
+    }
+    if (startStatus == movie::Status_Success) {
+      if (unknown08->unknown430 != nullptr) {
+        unknown08->unknown430->Start();
+      }
+      if (unknown08->unknown438 != nullptr) {
+        unknown08->unknown438->Start(unknown08->unknown444, unknown08->unknown448);
+      }
+      unknown001 = true;
+      return 0;
+    }
+  }
+  return 1;
 }
 
 float CMovie::get_length() { return 0.0f; }
@@ -473,9 +528,9 @@ void AudioOutRendererThreadFunction(void *argument) {
 }
 movie::Status AudioOutRenderer::Open(movie::Decoder *decoder, u32 unknown01, int unknown02, bool unknown03) {
   const unknown001 format = {48000, 2};
-  unknown10 = format;
   unknown18 = unknown01;
   unknown1c = unknown02;
+  unknown10 = format;
   unknown00 = decoder;
   unknown20 = 4;
   nn::audio::AudioOutParameter parameter;
@@ -641,10 +696,10 @@ MovieDecoderPlayer::MovieDecoderPlayer() {
   unknown46c = -2;
   unknown458 = -1.0;
   unknown460 = -1;
-  unknownb08 = false;
-  unknownb09 = false;
   unknownb48 = true;
   unknownb49 = true;
+  unknownb08 = false;
+  unknownb09 = false;
   unknownb20 = nullptr;
   unknownb28 = nullptr;
   unknownb30 = false;

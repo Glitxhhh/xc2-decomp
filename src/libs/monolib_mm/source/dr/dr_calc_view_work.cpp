@@ -4,6 +4,7 @@
 #include <math.h>
 #include <string.h>
 
+#include "dr/dr_calc_man.h"
 #include "dr/dr_draw_work_info.h"
 #include "dr/dr_fog_man.h"
 #include "dr/dr_ini_sys.h"
@@ -755,6 +756,68 @@ int DrCalcViewWork::unistatic_lightDir(f32 *work) {
 int DrCalcViewWork::unistatic_mpf_Fade(f32 *work) {
   grlib::ShdF32SetF32Array(work, unknown490, 12);
   return 48;
+}
+
+// Inferred helper: the toon parameter block of unitoon_param (12 floats) and unitoon_param2 (16 floats); original name unknown.
+template <int num> static inline void unknown992(const DrCalcViewWork &self, f32 *work) {
+  DrPixlPostParm *postParm = self.m_drMan->unknown120[self.m_drMan->unknown1c98];
+  DrCalcViewWork *view = self.m_drMan->m_drCalcMan->m_drCalcViewWork;
+  DrLightMan *lightMan = self.m_drMan->unknown588;
+  mm::Vec4 value[4];
+  value[0].x = postParm->unknown2a4;
+  value[0].y = postParm->unknown2a8;
+  value[0].z = postParm->getToonDirLightScale() * 0.31830987f;
+  value[0].w = postParm->unknown2ac;
+  value[1].x = 1.0f / (self.m_drMan->m_drPixlMan->unknown7f0->unknown190 * 7.0f + 0.0001f);
+  value[1].y = postParm->unknown2e4;
+  value[1].z = postParm->unknown2ec;
+  value[1].w = postParm->unknown2b0;
+  value[3] = mm::Vec4::zero;
+  f32 end = postParm->unknown2fc;
+  value[3].x = postParm->unknown300 > end ? end : postParm->unknown300;
+  value[3].y = 1.0f / fmaxf(end - value[3].x, 0.000001f);
+  value[2] = mm::Vec4::zero;
+  value[2].w = postParm->unknown106a ? postParm->unknown2f4 : 0.0f;
+  mm::Vec3 front = lightMan->unknown110;
+  mm::Vec3 dir = lightMan->unknown150;
+  bool isAngleFade = postParm->unknown2dc == 1;
+  mm::Vec3 viewDir(view->unknown40.rows[0][0] * dir.x + view->unknown40.rows[1][0] * dir.y + view->unknown40.rows[2][0] * dir.z,
+                   view->unknown40.rows[0][1] * dir.x + view->unknown40.rows[1][1] * dir.y + view->unknown40.rows[2][1] * dir.z,
+                   view->unknown40.rows[0][2] * dir.x + view->unknown40.rows[1][2] * dir.y + view->unknown40.rows[2][2] * dir.z);
+  if (isAngleFade) {
+    viewDir.unknown001();
+    value[2].x = viewDir.x;
+    value[2].y = viewDir.y;
+    value[2].z = viewDir.z;
+    mm::Vec3 horizontal(dir.x, 0.0f, dir.z);
+    if (sqrtf(horizontal.unknown005(horizontal)) > 0.00001f) {
+      horizontal.unknown006();
+      mm::Vec3 back(-front.x, 0.0f, -front.z);
+      back.unknown006();
+      value[1].z = (0.5f - horizontal.unknown005(back) * 0.5f) * postParm->unknown2e0;
+    } else {
+      value[1].z = dir.y > 0.0f ? 1.0f : 0.0f;
+    }
+  } else {
+    viewDir.unknown006();
+    value[2].x = viewDir.x;
+    value[2].y = viewDir.y;
+    value[2].z = viewDir.z;
+    value[1].x = 0.0f;
+    value[1].y = 0.0f;
+    value[1].z = 0.0f;
+  }
+  grlib::ShdF32SetF32Array(work, &value[0].x, num);
+}
+
+int DrCalcViewWork::unitoon_param(f32 *work) {
+  unknown992<12>(*this, work);
+  return DrResMdoUniformBlock::s_nVarSizeTbl[DrResMdoUniformBlock::VAR_TYPE_UNKNOWN_76];
+}
+
+int DrCalcViewWork::unitoon_param2(f32 *work) {
+  unknown992<16>(*this, work);
+  return DrResMdoUniformBlock::s_nVarSizeTbl[DrResMdoUniformBlock::VAR_TYPE_UNKNOWN_119];
 }
 
 } // namespace ml
