@@ -171,6 +171,13 @@ public:
   ~DrPixlPostParm();
   DrPixlPostParm &operator=(const DrPixlPostParm &parm);
   void calcOfsRenderCheck(f32 x, f32 y);
+  // Inferred name; kept as an exception to the unknown-name rule (AGENTS.md): single-user helper whose existence only the match proves; rename if a sibling build gives a symbol.
+  // Role: restarts the reduction with a render mode. User: DrMan::beginSetup (0x71007c9c30, 768 instructions, three call sites). Forms tried without the helper: the two stores
+  // written through unknown120[unknown1c98] at each site give 774 instructions.
+  void restartReduction(s32 mode) {
+    unknownfe4 = mode;
+    unknownfe8 = 0;
+  }
   void calcReductionBuffer(int &width, int &height);
   bool isReductionBuffer(const DrCalcGpuCost *gpuCost, bool isAuto, int width, int height);
   bool updateSpec();

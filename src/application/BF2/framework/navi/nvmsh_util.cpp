@@ -79,6 +79,23 @@ void NvmshUtil::getPosCenterToXZLineLength(mm::Vec3 &result, const mm::Vec3 &pos
   result.z = begin.z + d.z;
 }
 
+// Inferred helper: world position of a mesh vertex. It takes the vertex by value: only then does the game's word load of x and y appear; original name unknown.
+static mm::Vec3 unknown034(const unknown001 *header, unknown033 vertex) {
+  return mm::Vec3(vertex.unknown00, vertex.unknown02, vertex.unknown04) * header->unknown68 + mm::Vec3(header->unknown5c, header->unknown60, header->unknown64);
+}
+
+void NvmshUtil::getPoliCenter(mm::Vec3 &result, const NvmshResObj *obj, int index) {
+  const unknown033 *vertices = obj->unknown20;
+  const unknown001 *header = obj->unknown10;
+  const unknown030 *mesh = &obj->unknown18[index];
+  const u16 *indices = reinterpret_cast<const u16 *>(obj->unknown08 + mesh->unknown04);
+  f32 inverse = 1.0f / mesh->unknown00;
+  result = unknown034(header, vertices[indices[0]]) * inverse;
+  for (int i = 1; i < mesh->unknown00; i++) {
+    result += unknown034(header, vertices[indices[i]]) * inverse;
+  }
+}
+
 void NvmshUtil::getConectDirXY(int &x, int &y, const _NvMhMeshAdjacency *adjacency) {
   int index = (adjacency->unknown02 >> 4) & 3;
   x = NAVI_UTIL_OFFX[index];
@@ -197,16 +214,16 @@ bool NvmshUtil::getSubLineToLine(const mm::Vec3 &origin, const mm::Vec3 &directi
 
 NvmshUtilConect::NvmshUtilConect() { unknown09 = false; }
 
-void NvmshUtilConect::seachConectAStar(NvmshConectResult *result, bool unknown) {
+bool NvmshUtilConect::seachConectAStar(NvmshConectResult *result, bool unknown) {
   unknown00 = result;
   unknown08 = unknown;
-  calcConectAStar();
+  return calcConectAStar();
 }
 
-void NvmshUtilConect::seachSeamConectAStar(NvmshConectResult *result, bool unknown) {
+bool NvmshUtilConect::seachSeamConectAStar(NvmshConectResult *result, bool unknown) {
   unknown00 = result;
   unknown08 = unknown;
-  calcSeamAStar();
+  return calcSeamAStar();
 }
 
 int NvmshUtilConect::stockFastResult(u16 *route, int mesh, int count) {

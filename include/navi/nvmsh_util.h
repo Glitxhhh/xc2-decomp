@@ -83,10 +83,10 @@ static_assert(offsetof(NvmshConectResult, unknown08) == 0x08, "");
 class NvmshUtilConect {
 public:
   NvmshUtilConect();
-  void seachConectAStar(NvmshConectResult *result, bool unknown);
-  void seachSeamConectAStar(NvmshConectResult *result, bool unknown);
-  void calcConectAStar();
-  void calcSeamAStar();
+  bool seachConectAStar(NvmshConectResult *result, bool unknown);
+  bool seachSeamConectAStar(NvmshConectResult *result, bool unknown);
+  bool calcConectAStar();
+  bool calcSeamAStar();
   int stockFastResult(u16 *route, int mesh, int count);
 
   NvmshConectResult *unknown00; // Inferred role: search result; original member name unknown.
