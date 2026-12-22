@@ -671,6 +671,48 @@ u32 GfDataDriver::getLuckRev(u32 driver) { return getLuckRev(getSDataDriver(driv
 
 u32 GfDataDriver::getClass(u32 driver) { return getClass(getSDataDriver(driver)); }
 
+u32 GfDataDriver::getClass(const SDataDriver &dataDriver) {
+  GfBdatBtl *bdat = GfBdatBtl::get();
+  u32 role3Count = 0;
+  u32 role1Count = 0;
+  u32 role2Count = 0;
+  for (u32 slot = 0; slot < 3; slot++) {
+    switch (GfDataBlade::getRole(dataDriver.unknown26[slot])) {
+    case 3:
+      role3Count++;
+      break;
+    case 2:
+      role2Count++;
+      break;
+    case 1:
+      role1Count++;
+      break;
+    }
+  }
+  for (u32 i = bdat->getBTL_ClassStart(), end = bdat->getBTL_ClassEnd(); i < end; i++) {
+    u32 rowRole2Count = 0;
+    u32 rowRole3Count = 0;
+    u32 rowRole1Count = 0;
+    for (u32 slot = 0; slot < 3; slot++) {
+      switch (bdat->getBTL_ClassRole(i, slot)) {
+      case 3:
+        rowRole3Count++;
+        break;
+      case 2:
+        rowRole2Count++;
+        break;
+      case 1:
+        rowRole1Count++;
+        break;
+      }
+    }
+    if (rowRole2Count == role2Count && rowRole3Count == role3Count && rowRole1Count == role1Count) {
+      return i;
+    }
+  }
+  return 0;
+}
+
 int GfDataDriver::getWeaponEabFileIdx(u32 driver, int slot) {
   {
     DataParamAcc dataParamAcc(OBJECT_TYPE_PC, driver, static_cast<GimmickType>(0));

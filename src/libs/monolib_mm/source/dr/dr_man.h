@@ -350,7 +350,7 @@ public:
   bool unknown1d6a; // Inferred role: occlusion render skip; original member name unknown.
   bool unknown1d6b; // Inferred role: seam mpf map render skip; original member name unknown.
   bool unknown1d6c; // Inferred role: seam env map render skip; original member name unknown.
-  u8 _1d6d[0x1d6e - 0x1d6d];
+  bool unknown1d6d; // Inferred role: seam low map render skip; original member name unknown.
   bool unknown1d6e; // Inferred role: skips the light buffer render of DrPixlDeferred::fastDeferredRender; original member name unknown.
   u8 _1d6f[0x1d70 - 0x1d6f];
   bool unknown1d70; // Inferred role: shadow light skip; original member name unknown.
