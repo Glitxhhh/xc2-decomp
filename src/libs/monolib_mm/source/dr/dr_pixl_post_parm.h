@@ -541,8 +541,9 @@ public:
   bool unknown1060; // Inferred role: jitter offset flag of the global IBL gScreenInfo (DrShdLgtGlobalIBL::renderByLinkList, 0x7100896f80); original member name unknown.
   bool unknown1061; // Inferred role: selects the IBL pixl objs; original member name unknown.
   u8 _1062[0x1064 - 0x1062];
-  f32 unknown1064; // Inferred role: toon gradation value set from the ambient light data; original member name unknown.
-  u8 _1068[0x1074 - 0x1068];
+  f32 unknown1064;  // Inferred role: toon gradation value set from the ambient light data; original member name unknown.
+  bool unknown1068; // Inferred role: keeps the toon gradation value from the time data; original member name unknown.
+  u8 _1069[0x1074 - 0x1069];
   bool unknown1074; // Inferred role: 3D LUT debug display flag, read by DrPixlPostObj3dLut::debugRender; original member name unknown.
   u8 _1075[0x1078 - 0x1075];
   s32 unknown1078; // Inferred role: 3D LUT debug display slice, read by DrPixlPostObj3dLut::debugRender; original member name unknown.
