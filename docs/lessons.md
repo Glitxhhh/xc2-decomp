@@ -983,7 +983,7 @@ About fifty commits of undefined functions in classes that otherwise matched. Mo
 - **A caller that leaves an argument register unset was compiled with the callee in its unit.** `GfGameObj::update` (0x710031ffc4) has its exact 103 instructions once `GfGameObjEnemy::update` is defined, and `DrMdoCtlMpf::calcMpfMatSetup` (0x71007fa394, 241) once `createPosBillRenderList` is: write the callee first.
 - **`getIns()->m_gblIdx[id >> 5]` with the `u32` member written in the subscript shifts before the `getIns` call.** `ml::DrResMdoInstMdlObj::update` (0x7100875b30, 279 instructions); a local for the word is not needed.
 - **Records about an uninitialised copy, a missing declaration or the `ui::EventData` store order go stale.** Measure on current `main` before skipping the function.
-- **A template helper is always inlined when each instance has one caller.** `template <typename T> static` functions get the last-call bonus per instance; one shared static function called from many instances does not.
+- **A file-local template helper with one caller per instance gets the last-call inlining bonus.** One shared static function called from many instances does not. Measure in the unity root.
 - **A big listener with the right count and wrong stack slots wants one inlined helper per case, page or item, with its accessors and name strings declared inside.** `GfMenuObjDrDetail` (0x7100450ed8, 1487 instructions), `GfMenuObjBlDetail` (0x7100410a38, 1630) and `GfMenuObjCommonDetail` (0x7100437a4c, 1475) `DetailListener::reciveEvent`.
 - **An arm written as an inlined static helper stops clang from hoisting the call both arms start with.** `GfObjFactory::createBlade` (0x7100586858, 516 instructions).
 - **A flag read before a setup call is a `bool` parameter of the helper that holds the call.** `event::ModelObj::setupModel` (0x710009aa84, 430 instructions).
@@ -991,3 +991,10 @@ About fifty commits of undefined functions in classes that otherwise matched. Mo
 - **A zero-extension folded once in the entry block comes from `if / else if / else` whose first two arms both start with it.** `ml::DrMdoCtlMpfWork::createPosBillRenderList` (0x7100801808, 393 instructions).
 - **`!(x <= 0.0f)` gives `b.ls` where `x > 0.0f` gives `b.le`.** `ml::DrMdoCtlMpfAuto::calcFreeMemWork` (0x71007faf44, 149 instructions).
 - **Locally declared SDK types with the nnheaders names unblock their users.** `ml::DevTouchNx::Impl::update` (0x71007282f4, 233 instructions).
+
+## Point transforms, shared rotations and resource layouts (2026-12-22)
+
+- **A point transform can be a matrix product.** `ScnDebugManipuObj::unknown010` makes a translation matrix from the point, multiplies it in place with `Mat44::unknown002`, and reads the translation row. This matched seven manipulator functions, including `ScnDebugManipuTrans2D::render` (516 instructions). The two route-point lists use the same form (166 each); it did not by itself match the generic `TGmkList::createGmk`.
+- **Measure rotation helpers in old callers as well as new ones.** Writing the Z rotation in row order matches `DrEnvironmentAnim::calcAnmMatrix` (424 instructions) and `DrCalcViewWork::begin` (3248), but moves one store in `DrMdoAnim::calcPlaneMatrix` (588). A local `setRotZ` in that caller preserves its order without changing the shared helper.
+- **Check the layout before retrying an old “missing type” record.** `DrMdoCtlSeamLowMap::renderSeamLowMap` (179 instructions) matched once `MdoWrkMatSetupArg` was already available. `CharaObj::tail` (131) likewise matched after `CharaLensPlayer::update` was defined.
+- **Parallel spelling search is most useful after a complete draft.** Changing when `CharaWalkCalculator` reads the clamped frame and writing the shared call in each branch matched `calcPos` (677 instructions) without a single-use load alias. If a candidate changes the instruction count, examine both the count and the differing rows rather than ranking on rows alone.
