@@ -78,6 +78,26 @@ public:
     mm::Vec4 unknown20; // Inferred role: depth slice parameters: negated log of the first slice, reciprocal log of the ratio, last slice and light list count; original member name unknown.
   };
 
+  // Inferred role: spt light entry of the light buffer; original type name unknown.
+  struct unknown005 {
+    f32 unknown00; // Inferred role: color r; original member name unknown.
+    f32 unknown04; // Inferred role: color g; original member name unknown.
+    f32 unknown08; // Inferred role: color b; original member name unknown.
+    f32 unknown0c; // Inferred role: light value; original member name unknown.
+    f32 unknown10; // Inferred role: view position x; original member name unknown.
+    f32 unknown14; // Inferred role: view position y; original member name unknown.
+    f32 unknown18; // Inferred role: view position z; original member name unknown.
+    f32 unknown1c; // Inferred role: size; original member name unknown.
+    f32 unknown20; // Inferred role: cosine of the half angle; original member name unknown.
+    f32 unknown24; // Inferred role: reciprocal of the cosine difference; original member name unknown.
+    f32 unknown28; // Inferred role: spot param 1; original member name unknown.
+    f32 unknown2c; // Inferred role: color intensity; original member name unknown.
+    f32 unknown30; // Inferred role: view direction x; original member name unknown.
+    f32 unknown34; // Inferred role: view direction y; original member name unknown.
+    f32 unknown38; // Inferred role: view direction z; original member name unknown.
+    f32 unknown3c; // Inferred role: reciprocal size; original member name unknown.
+  };
+
   DrShdLgtClustered(DrMan *drMan, bool isLowResolution);
   ~DrShdLgtClustered() override;
   void createWork();
@@ -137,6 +157,7 @@ public:
 
 static_assert(sizeof(DrShdLgtClustered::unknown001) == 0x14, "");
 static_assert(sizeof(DrShdLgtClustered::unknown004) == 0x30, "");
+static_assert(sizeof(DrShdLgtClustered::unknown005) == 0x40, "");
 static_assert(offsetof(DrShdLgtClustered::unknown002, unknown15c) == 0x15c, "");
 static_assert(offsetof(DrShdLgtClustered::unknown002, unknown160) == 0x160, "");
 static_assert(offsetof(DrShdLgtClustered::unknown002, unknown168) == 0x168, "");

@@ -20,6 +20,7 @@
 #include "dr/dr_mdo_vertex_man.h"
 #include "dr/dr_pixl_man.h"
 #include "dr/dr_pixl_occ_query.h"
+#include "dr/dr_pixl_post_parm.h"
 #include "dr/dr_pixl_shadow_cache_man.h"
 #include "dr/dr_pixl_shadow_cache_obj.h"
 #include "dr/dr_pixl_shadow_man.h"
@@ -51,6 +52,7 @@
 #include "mm_math/mm_col4.h"
 #include "mm_math/mm_mat44.h"
 #include "mm_math/mm_vec3.h"
+#include "mm_mtl/fixed_array.h"
 #include "mtl/alloc_handle.h"
 #include "mtl/mem_manager.h"
 
@@ -645,6 +647,81 @@ void DrMdoCtlNom::updateEtcMdl() {
   if (isChange) {
     m_disp &= ~(unknown038_5 | unknown038_6);
   }
+}
+
+void DrMdoCtlNom::updateNom() {
+  unknownc0 = m_matrix.unknown004();
+  mm::Vec3 offset = m_offsetPos;
+  if (offset.x != 0.0f || offset.y != 0.0f || offset.z != 0.0f) {
+    // The member is read again: `unknownc0 + offset` swaps the operands of the three adds (3 rows).
+    m_matrix.setTrans(unknownc0 + m_offsetPos);
+  }
+  if (unknown168 & 8) {
+    unknownfc |= unknown027_26;
+  } else {
+    unknownfc &= ~unknown027_26;
+  }
+  unknownf8 = 0;
+  unknown168 = 0;
+  updateMdlPos();
+  updateEtcMdl();
+  updateMatFstCallBack();
+  unknown1a0 = 0;
+  bool isRender = createRenderList();
+  createShadowRenderList(isRender);
+  if (isRender) {
+    if (!(unknown168 & 8)) {
+      if (m_nodeMax != 0) {
+        calcOfsMat();
+      }
+      updateMdlUniformBlock();
+      unknown168 |= 8;
+    }
+    updateAnimEnd(m_frameSpd * m_drMan->unknown1c8c, unknown30->unknown108, m_drResEtcPamObj);
+    updateMatCallBack(unknown30->unknown108);
+    updateUniformBlock(unknown30->unknown108);
+    updateFlagWaveTbl();
+    updateVolTexCalcUniformBlock();
+    updateRimBloomCalcUniformBlock();
+    updateAvatarTbl();
+    updateBillTbl();
+    updateDispCall();
+    updateShdMdl();
+    updateNomOcc();
+    unknownfc |= unknown027_22;
+    createDisplayList();
+  } else {
+    if (unknownf8 & unknown028_28) {
+      createDisplayList();
+    }
+    unknownfc &= ~(unknown027_22 | unknown027_23);
+  }
+  if (m_drResMdoShdObj != nullptr && (unknownfc & unknown027_0)) {
+    int index = m_drResMdoShdObj->getDecShdIdx("DECL_CLUSTERED_SHADING");
+    if (index >= 0) {
+      m_drResMdoShdObj->setDecShdParm(index, 1);
+    }
+  }
+  if (unknownec != 0) {
+    DrPixlPostParm *parm = m_drMan->unknown120[m_drMan->unknown1c98];
+    f32 area = parm->unknownfc0 * parm->unknownfc4;
+    u32 limit = static_cast<u32>(area * static_cast<f32>(m_drMan->unknown1cf8));
+    if (limit == 0) {
+      limit = 1;
+    }
+    if (unknownec >= limit) {
+      unknown16b = 10;
+      m_gpuRender = true;
+      updateAfterImage();
+      return;
+    }
+  }
+  unknown16b--;
+  if (unknown16b < 0) {
+    m_gpuRender = false;
+    unknown16b = 0;
+  }
+  updateAfterImage();
 }
 
 void DrMdoCtlNom::updateVanishEffectParams() {

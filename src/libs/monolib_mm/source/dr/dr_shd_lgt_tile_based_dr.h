@@ -37,6 +37,26 @@ public:
     f32 unknown2c; // Inferred role: intensity; original member name unknown.
   };
 
+  // Inferred role: spt light entry of the light buffer; original type name unknown.
+  struct unknown003 {
+    f32 unknown00; // Inferred role: color r; original member name unknown.
+    f32 unknown04; // Inferred role: color g; original member name unknown.
+    f32 unknown08; // Inferred role: color b; original member name unknown.
+    f32 unknown0c; // Inferred role: light value; original member name unknown.
+    f32 unknown10; // Inferred role: view position x; original member name unknown.
+    f32 unknown14; // Inferred role: view position y; original member name unknown.
+    f32 unknown18; // Inferred role: view position z; original member name unknown.
+    f32 unknown1c; // Inferred role: size; original member name unknown.
+    f32 unknown20; // Inferred role: cosine of the half angle; original member name unknown.
+    f32 unknown24; // Inferred role: reciprocal of the cosine difference; original member name unknown.
+    u32 unknown28; // Inferred role: light value scaled to 0..255 and spe enable in bit 31; original member name unknown.
+    f32 unknown2c; // Inferred role: color intensity; original member name unknown.
+    f32 unknown30; // Inferred role: view direction x; original member name unknown.
+    f32 unknown34; // Inferred role: view direction y; original member name unknown.
+    f32 unknown38; // Inferred role: view direction z; original member name unknown.
+    f32 unknown3c; // Inferred role: reciprocal size; original member name unknown.
+  };
+
   DrShdLgtTileBasedDr(DrMan *drMan);
   ~DrShdLgtTileBasedDr() override;
   void createWork();
@@ -63,6 +83,7 @@ static_assert(offsetof(DrShdLgtTileBasedDr::unknown001, unknown38) == 0x38, "");
 static_assert(offsetof(DrShdLgtTileBasedDr::unknown001, unknowna8) == 0xa8, "");
 static_assert(offsetof(DrShdLgtTileBasedDr::unknown001, unknownd0) == 0xd0, "");
 static_assert(sizeof(DrShdLgtTileBasedDr::unknown001) == 0xd8, "");
+static_assert(sizeof(DrShdLgtTileBasedDr::unknown003) == 0x40, "");
 static_assert(offsetof(DrShdLgtTileBasedDr, m_drMan) == 0x10, "");
 static_assert(offsetof(DrShdLgtTileBasedDr, unknown18) == 0x18, "");
 static_assert(offsetof(DrShdLgtTileBasedDr, unknown380) == 0x380, "");

@@ -65,6 +65,46 @@ void DrShdLgtClustered::stockPntList(DrLightObjPnt *light) {
   view.unknown150++;
 }
 
+void DrShdLgtClustered::stockSptList(DrLightObjSpt *light) {
+  unknown002 &view = unknown20[unknown08];
+  const unknown001 *setting = getClusterSetting(unknown08);
+  if (setting->unknown10 == view.unknown154) {
+    return;
+  }
+  const mm::Mat44 &matrix = m_drMan->m_drCalcMan->m_drCalcViewWork->unknown40;
+  unknown66c -= sizeof(unknown005);
+  unknown005 *entry = static_cast<unknown005 *>(unknown678);
+  unknown678 = entry + 1;
+  mm::Vec3 viewPosition = matrix.unknown023(light->m_pos);
+  mm::Vec3 direction = mm::unknown019(matrix, -light->unknown90);
+  direction.unknown001();
+  f32 halfAngle = light->unknownbc * 0.5f;
+  f32 innerAngle = halfAngle * (1.0f - light->unknowne0);
+  f32 range = fabsf(halfAngle - innerAngle);
+  entry->unknown10 = viewPosition.x;
+  entry->unknown14 = viewPosition.y;
+  entry->unknown18 = viewPosition.z;
+  entry->unknown1c = light->m_size;
+  entry->unknown00 = light->unknownb0.r;
+  entry->unknown04 = light->unknownb0.g;
+  entry->unknown08 = light->unknownb0.b;
+  entry->unknown0c = light->unknowndc;
+  f32 intensity = selectIntensity(light->unknownc4, light->unknownc8);
+  entry->unknown20 = cosf(halfAngle);
+  if (range > 0.0001f) {
+    entry->unknown24 = 1.0f / (cosf(innerAngle) - cosf(halfAngle));
+  } else {
+    entry->unknown24 = 999999995904.0f;
+  }
+  entry->unknown28 = light->unknowne4;
+  entry->unknown2c = intensity;
+  entry->unknown30 = direction.x;
+  entry->unknown34 = direction.y;
+  entry->unknown38 = direction.z;
+  entry->unknown3c = 1.0f / light->m_size;
+  view.unknown154++;
+}
+
 void DrShdLgtClustered::stockBegin() {
   unknown002 &view = unknown20[unknown08];
   const unknown001 *setting = getClusterSetting(unknown08);

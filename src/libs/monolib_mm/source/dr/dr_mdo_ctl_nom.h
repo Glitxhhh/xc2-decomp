@@ -112,6 +112,11 @@ public:
   void createDisplayList();
   void updateMdlUniformBlock();
   void updateNom();
+  bool createRenderList();
+  void createShadowRenderList(bool isRender);
+  void updateVolTexCalcUniformBlock();
+  void updateRimBloomCalcUniformBlock();
+  void updateNomOcc();
   void callNomSetupRender();
   void callZSortNomZpreePassRender();
   void callZSortThicknessRenderFirst();

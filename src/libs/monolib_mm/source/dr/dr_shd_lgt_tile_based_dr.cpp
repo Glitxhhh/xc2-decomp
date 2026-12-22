@@ -6,8 +6,10 @@
 #include "dr/dr_man.h"
 #include "mm_math/mm_col3.h"
 #include "mm_math/mm_mat44.h"
+#include "mm_math/mm_math.h"
 #include "mm_math/mm_vec3.h"
 #include "mtl/mem_manager.h"
+#include <math.h>
 
 namespace ml {
 
@@ -69,6 +71,45 @@ void DrShdLgtTileBasedDr::stockPntList(DrLightObjPnt *light) {
   entry->unknown28 = (static_cast<u32>(light->unknowna0) << 31) | (static_cast<u32>(static_cast<int>(light->unknownb4[1] * 255.0f)) & 0x7fffffff);
   entry->unknown2c = light->unknowna4;
   view.unknownd0++;
+}
+
+void DrShdLgtTileBasedDr::stockSptList(DrLightObjSpt *light) {
+  unknown001 &view = unknown18[unknown08];
+  int num = unknown08 == 0 ? 0x100 : 0x10;
+  if (num == view.unknownd4) {
+    return;
+  }
+  const mm::Mat44 &matrix = m_drMan->m_drCalcMan->m_drCalcViewWork->unknown40;
+  unknown384 -= sizeof(unknown003);
+  unknown003 *entry = static_cast<unknown003 *>(unknown390);
+  unknown390 = entry + 1;
+  mm::Vec3 viewPosition = matrix.unknown023(light->m_pos);
+  mm::Vec3 direction = mm::unknown019(matrix, -light->unknown90);
+  direction.unknown001();
+  f32 halfAngle = light->unknownbc * 0.5f;
+  f32 innerAngle = halfAngle * (1.0f - light->unknowne0);
+  f32 range = fabsf(halfAngle - innerAngle);
+  entry->unknown10 = viewPosition.x;
+  entry->unknown14 = viewPosition.y;
+  entry->unknown18 = viewPosition.z;
+  entry->unknown1c = light->m_size;
+  entry->unknown00 = light->unknownb0.r;
+  entry->unknown04 = light->unknownb0.g;
+  entry->unknown08 = light->unknownb0.b;
+  entry->unknown0c = light->unknowndc;
+  entry->unknown20 = cosf(halfAngle);
+  if (range > 0.0001f) {
+    entry->unknown24 = 1.0f / (cosf(innerAngle) - cosf(halfAngle));
+  } else {
+    entry->unknown24 = 999999995904.0f;
+  }
+  entry->unknown28 = (static_cast<u32>(light->unknownc4) << 31) | (static_cast<u32>(static_cast<int>(light->unknowne4 * 255.0f)) & 0x7fffffff);
+  entry->unknown2c = light->unknownc8;
+  entry->unknown30 = direction.x;
+  entry->unknown34 = direction.y;
+  entry->unknown38 = direction.z;
+  entry->unknown3c = 1.0f / light->m_size;
+  view.unknownd4++;
 }
 
 void DrShdLgtTileBasedDr::stockBegin() {

@@ -1,4 +1,5 @@
 #include "ml/scn_util.h"
+#include <math.h>
 
 #include "mm_math/mm_plane.h"
 #include "mm_math/mm_pnt.h"
@@ -13,7 +14,41 @@ namespace {
 // Inferred role: lifts a screen point to the z = 0 plane; original name unknown.
 mm::Vec3 unknown001(const mm::Pnt<int> &point) { return mm::Vec3(point.x, point.y, 0.0f); }
 
+// Inferred name; kept as an exception to the unknown-name rule (AGENTS.md): single-user helper whose existence only the match proves; rename if a sibling build gives a symbol.
+// Role: point where the line through `point` along `direction` crosses the plane, false when they are parallel. Its user is getLine2Point(const mm::Vec3 &, ...) (1.0.0:
+// 0x7100746f40, 233 instructions; the add of the x component is at 0x7100747254). Forms tried without it, all 233 instructions: the block written in the caller (1 row, the
+// operand order of that add), with `lineCD *= ratio` before the copy to result (9 rows), and this helper without its own copy of `direction` or taking it by value (1 row each).
+bool getPlaneCross(const mm::Plane &plane, const mm::Vec3 &point, const mm::Vec3 &direction, mm::Vec3 &result) {
+  mm::Vec3 line = direction;
+  f32 denominator = plane.normal.unknown005(line);
+  if (fabsf(denominator) < 0.000001f) {
+    return false;
+  }
+  f32 ratio = -(plane.normal.unknown005(point) + plane.distance) / denominator;
+  result = line;
+  result *= ratio;
+  result += point;
+  return true;
+}
+
 } // namespace
+
+bool ScnUtil::getLine2Point(const mm::Vec3 &a, const mm::Vec3 &b, const mm::Vec3 &c, const mm::Vec3 &d, mm::Vec3 &result) {
+  mm::Vec3 toStart = a - c;
+  f32 distance = sqrtf(toStart.unknown005(toStart));
+  mm::Vec3 directionAB = b - a;
+  mm::Vec3 directionAC = c - a;
+  directionAB.unknown001();
+  directionAC.unknown001();
+  f32 cosine = directionAB.unknown005(directionAC);
+  mm::Vec3 foot = a + directionAB * cosine * distance;
+  mm::Plane plane;
+  plane.set(a, c - foot);
+  if (!getPlaneCross(plane, c, d - c, result)) {
+    return false;
+  }
+  return (a - result).unknown005(b - result) < 0.0f;
+}
 
 bool ScnUtil::isCrossLine(const mm::Pnt<int> &a, const mm::Pnt<int> &b, const mm::Pnt<int> &c, const mm::Pnt<int> &d) {
   mm::Vec3 directionAB = unknown001(a) - unknown001(b);
