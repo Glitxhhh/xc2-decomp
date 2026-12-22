@@ -26,7 +26,8 @@ public:
     u32 unknown0d0;    // Inferred role: quarter size depth memory area; original member name unknown.
     u32 unknown0d4;    // Inferred role: global IBL fade list memory area; original member name unknown.
     u32 unknown0d8;    // Inferred role: global IBL index mask memory area; original member name unknown.
-    u8 _0dc[0x0e8 - 0x0dc];
+    u32 unknown0dc;    // Inferred role: global IBL prefiltered cube map array memory area; original member name unknown.
+    u8 _0e0[0x0e8 - 0x0e0];
     u32 unknown0e8[3]; // Inferred role: memory areas of the temporal shadow buffers; original member name unknown.
     u32 unknown0f4[2]; // Inferred role: memory areas of the down depth targets (DrPixlPostMan::setupDepthBuff 0x710084da70); original member name unknown.
     u8 _0fc[0x100 - 0x0fc];
