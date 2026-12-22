@@ -154,6 +154,36 @@ bool GfDataMercenaries::getReserver(mm::mtl::FixedVector<u16, 422> &reservers) {
   return !reservers.empty();
 }
 
+// Inferred role: keeps the common blade at `it` or erases the other one, and tells whether blades are left to visit; original name unknown.
+static bool unknown001(mm::mtl::FixedVector<u16, 422> &reservers, u16 *&it) {
+  if (GfDataBlade::isCommonBlade(*it)) {
+    ++it;
+  } else {
+    it = reservers.erase(it);
+  }
+  return it != reservers.end();
+}
+
+u32 GfDataMercenaries::getReserverNum() {
+  mm::mtl::FixedVector<u16, 422> reservers;
+  GfDataBlade::getListReserver(reservers);
+  u16 *it = reservers.begin();
+  bool isNext = !reservers.empty();
+  while (isNext) {
+    isNext = unknown001(reservers, it);
+  }
+  return reservers.size();
+}
+
+bool GfDataMercenaries::isReserverFill() { return getReserverNum() >= getReserverMax(); }
+
+bool GfDataMercenaries::isTeamEnableDestroy(u32 teamID) {
+  if (getTeamByTeamID(teamID) == nullptr) {
+    return false;
+  }
+  return getReserverNum() + 6 <= getReserverMax();
+}
+
 bool GfDataMercenaries::isValidTeamID(u32 teamID) { return getTeamByTeamID(teamID) != nullptr; }
 
 unknown120 *GfDataMercenaries::getTeamByTeamID(u32 teamID) {

@@ -67,6 +67,8 @@ class GfDataMercenaries {
 public:
   static u32 getReserverMax();
   static u32 getReserverNum();
+  static bool isReserverFill();
+  static bool isTeamEnableDestroy(u32 teamID);
   static unknown122 *getSDataMercenaries();
   static u32 getLevel();
   static u32 getLevelMax();
