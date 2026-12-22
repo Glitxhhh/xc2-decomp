@@ -22,6 +22,7 @@
 #include "framework/framework.h"
 #include "framework/memory/framework_memory.h"
 #include "fw/fw_render_resource.h"
+#include "fw/fw_update_info.h"
 #include "grlib/cglib_tex_swizzle.h"
 #include "grlib/cglib_texture.h"
 #include "grlib/cglib_texture_buffer.h"
@@ -32,6 +33,8 @@
 #include "mm_math/mm_col3.h"
 #include "mm_math/mm_col4.h"
 #include "mm_math/mm_mat44.h"
+#include "mm_math/mm_math.h"
+#include "mm_math/mm_quat.h"
 #include "mm_math/mm_vec3.h"
 #include "mm_math/mm_vec3_na.h"
 #include "mm_mtl/fixstr.h"
@@ -343,6 +346,149 @@ bool EffectManager::finalize() {
 }
 
 bool EffectManager::isCommonLoaded() { return commonLoaded(); }
+
+// Inferred role: default work of one kizuna line; original name unknown.
+static void unknown210(effect::SystemManager::KizunaWork &work) {
+  work.unknown140 = 0;
+  work.unknown152 = 1;
+  work.unknown148 = 0xff;
+  work.unknown149 = 0xff;
+  work.unknown14a = 0xff;
+  work.unknown14b = 0xff;
+  work.unknown14c = 0xff;
+  work.unknown14d = 0xff;
+  work.unknown14e = 0xff;
+  work.unknown14f = 0xff;
+  work.unknown150 = 0xff;
+  work.unknown154 = 1.0f;
+  work.unknown158 = 1.0f;
+  work.unknown15c = 1.0f;
+  work.unknown160 = 1.0f;
+  work.unknown164 = 0.0f;
+  work.unknown168 = 0.0f;
+  f32 bloom = 0.3f;
+  memcpy(&work.unknown16c, &bloom, sizeof(bloom));
+  work.unknown000.assign(mm::Vec3::zero);
+}
+
+// Inferred role: work of a line slot that is not shown; original name unknown.
+static void unknown211(effect::SystemManager::KizunaWork &work) {
+  unknown210(work);
+  work.unknown151 = 0;
+  work.unknown14e = 0;
+  work.unknown14f = 0;
+}
+
+// Inferred name; kept as an exception to the unknown-name rule (AGENTS.md): single-user helper whose existence only the match proves; rename if a sibling build gives a symbol.
+// The only user is fillKizunaWork (inlined into update, 0x710016f53c). The by-value speed and start point are loaded before the loop as in the game.
+static void calcKizunaWave(const EffectManager::KizunaWork &line, f32 speed, mm::Vec3 start, const effect::SystemManager::KizunaWork &work, mm::Vec3 *points) {
+  for (int j = 0; j < 20; j++) {
+    mm::Vec3 point = line.unknown30[j];
+    f32 time = line.unknown454 * 0.25f * speed;
+    f32 phase = sinf(static_cast<f32>(j) * 3.1415927f / 18.0f);
+    mm::Vec3 delta = start - point;
+    f32 distance = sqrtf(delta.x * delta.x + delta.y * delta.y + delta.z * delta.z);
+    if (work.unknown150 >= 20) {
+      distance *= work.unknown158;
+      point.y += phase * (cosf(distance * 1.5f + time * 0.3f) * cosf(distance * 2.1f + time * 0.5f) * cosf(distance * 3.1f + time * 0.8f) * 0.1f) * work.unknown154;
+    }
+    points[j] = point;
+  }
+}
+
+// Inferred name; kept as an exception to the unknown-name rule (AGENTS.md): single-user helper whose existence only the match proves; rename if a sibling build gives a symbol.
+// The only user is EffectManager::update (0x710016f53c). Written out there, the game's load of the wave speed before the parameter copies (0x710016f9c8) is lost (857 instructions, 21 differing
+// lines).
+static void fillKizunaWork(effect::SystemManager::KizunaWork &work, const EffectManager::KizunaWork &line, const EffectManager::unknown006 &param, f32 speed, mm::Vec3 *points) {
+  work.unknown154 = param.unknown04;
+  work.unknown158 = param.unknown08;
+  work.unknown15c = param.unknown0c;
+  work.unknown160 = param.unknown10;
+  work.unknown164 = param.unknown14;
+  work.unknown168 = param.unknown18;
+  memcpy(&work.unknown16c, &param.unknown1c, sizeof(param.unknown1c));
+  work.unknown148 = param.unknown20;
+  work.unknown14a = param.unknown21;
+  work.unknown14c = param.unknown22;
+  work.unknown14e = param.unknown23;
+  work.unknown149 = param.unknown24;
+  work.unknown14b = param.unknown25;
+  work.unknown14d = param.unknown26;
+  work.unknown14f = param.unknown27;
+  work.unknown150 = line.unknown458;
+  calcKizunaWave(line, speed, line.unknown30[0], work, points);
+}
+
+void EffectManager::update(const UpdateInfo &info) {
+  unknown358 = info.unknown08;
+  if (effect::SystemManager::getPtr() != nullptr) {
+    effect::SystemManager::getPtr()->setGlobalSpeed(unknown358);
+  }
+  if (effect::SystemManager::getPtr() != nullptr) {
+    effect::SystemManager::getPtr()->moveMain();
+  }
+  int count = 0;
+  for (int i = 1; i < 8; i++) {
+    count += unknown353e0[i].unknown459;
+  }
+  if (count == 0) {
+    for (int i = 1; i < 8; i++) {
+      effect::SystemManager::KizunaWork work;
+      unknown211(work);
+      effect::SystemManager::getPtr()->updateKizunaPos(i, work);
+    }
+  } else {
+    for (int i = 1; i < 8; i++) {
+      effect::SystemManager::KizunaWork work;
+      KizunaWork &line = unknown353e0[i];
+      // Declared before points: the game's frame has the matrix above the points.
+      mm::Mat44 matrix;
+      mm::Vec3 points[20];
+      if (line.unknown459 != 0) {
+        int level = line.unknown04 - 1;
+        line.update();
+        unknown210(work);
+        const unknown006 &param = unknown37868[level];
+        work.unknown151 = 1;
+        fillKizunaWork(work, line, param, param.unknown00, points);
+        if (line.unknown468 != nullptr) {
+          line.unknown468->setDisp(true);
+          line.unknown468->setMatrix(mm::Mat44::identity);
+        }
+        for (int j = 0; j < 20; j++) {
+          matrix = mm::Mat44::identity;
+          // Copied before the matrix is rebuilt (0x710016fca8); reading points[j] again at setTrans gives 867 instructions against 857.
+          mm::Vec3 point = points[j];
+          if (j != 19) {
+            mm::Vec3 dir = points[j + 1] - points[j];
+            dir.unknown001();
+            mm::Quat rotation;
+            mm::unknown005(rotation, mm::Vec3::unitZ, dir);
+            mm::unknown001(matrix, rotation);
+          }
+          mm::Mat44 scale;
+          scale.unknown010(0.025f, 0.025f, 0.025f);
+          matrix.unknown009(scale, matrix);
+          matrix.setTrans(point);
+          if (line.unknown468 != nullptr) {
+            ml::ScnObjAccResNode node;
+            node.setDrMdl(line.unknown468);
+            node.setBoneMat(j, matrix);
+          }
+        }
+        work.unknown152 = line.unknown45a;
+        for (int j = 0; j < 20; j++) {
+          work.unknown000[j] = points[j];
+        }
+        grlib::CGLibTextureBuffer *texture = unknown37760[level];
+        memcpy(&work.unknown140, &texture, sizeof(texture));
+      } else {
+        unknown211(work);
+      }
+      effect::SystemManager::getPtr()->updateKizunaPos(i, work);
+    }
+  }
+}
 
 bool EffectManager::commonLoaded() {
   bool isLoaded = false;

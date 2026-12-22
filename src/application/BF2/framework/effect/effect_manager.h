@@ -114,6 +114,7 @@ public:
     ~KizunaWork();
     void term();
     void init();
+    void update();
 
     f32 unknown00; // Inferred role: gravity; original member name unknown.
     u32 unknown04; // Inferred role: line level; original member name unknown.
