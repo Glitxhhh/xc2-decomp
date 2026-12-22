@@ -163,6 +163,24 @@ static inline Quat slerp(const Quat &qs, const Quat &qe, f32 t) {
   return end;
 }
 
+// Inferred helper: axis and angle of a normalized quaternion; original name unknown. Evidence: inlined twice in gf::TFieldExecCmdTurn<...>::update
+// (0x7100516060, 0x7100522538), whose assert "qa.isNormalized()" names this file.
+// Internal linkage: like slerp.
+static inline void unknown024(const Quat &qa, Vec3 &axis, f32 &angle) {
+  // __LINE__ must be 0x5d0 as in the original header: it is the line argument of the assert.
+#line 1488
+  MM_ASSERT(qa.isNormalized());
+  axis = Vec3(qa.x, qa.y, qa.z);
+  f32 half = mm::acos(qa.w);
+  angle = half + half;
+  f32 sine = sinf(half);
+  if (fabsf(sine) < 0.000001f) {
+    axis = Vec3::zero;
+  } else {
+    axis *= 1.0f / sine;
+  }
+}
+
 // Inferred helper: interpolation of two normalized quaternions without the shortest-arc flip, the result not normalized; original name unknown. Evidence: inlined in
 // fw::SlopeGroundSolver::calcRotate (0x7100184f94), which normalizes the result itself.
 // Internal linkage: like slerp.
