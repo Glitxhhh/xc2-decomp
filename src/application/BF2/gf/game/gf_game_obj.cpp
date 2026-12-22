@@ -1,5 +1,7 @@
 #include "gf/game/gf_game_obj.h"
 
+#include <math.h>
+
 #include "fw/fw_coli_check.h"
 #include "fw/fw_transform.h"
 #include "fw/fw_update_info.h"
@@ -29,11 +31,15 @@
 #include "gf/object/gf_init_param.h"
 #include "gf/object/gf_obj.h"
 #include "gf/object/gf_obj_acc.h"
+#include "gf/object/gf_obj_alpha.h"
 #include "gf/object/gf_obj_handle.h"
 #include "gf/object/gf_obj_manager.h"
 #include "gf/object/gf_obj_setup.h"
 #include "gf/object/gf_obj_util.h"
 #include "gf/request/gf_req_scom.h"
+#include "gf/scom/gf_scom_obj.h"
+#include "gf/util/gf_util.h"
+#include "mm_math/mm_math.h"
 #include "mm_math/mm_quat.h"
 #include "mm_math/mm_vec3.h"
 #include "mm_mtl/algorithm.h"
@@ -153,6 +159,40 @@ void GfGameObj::calcCameraFade(const mm::mtl::FixedList<GF_OBJ_HANDLE *, GAME_UN
       if (radius >= 50.0f || dx * dx + dy * dy + dz * dz < 400.0f || acc.getAlphaCamera() < 1.0f || acc.getAlpha() != acc.getModelAlpha()) {
         acc.setCalcCameraAlpha();
       }
+    }
+  }
+}
+
+// Inferred role: ground position around the enemy setup position, searched along the setup direction turned by angle; no game symbol, original name unknown (game: 0x7100325ee4).
+static bool unknown003(mm::Vec3 &result, const GfObjSetupEnemy *setup, f32 angle) {
+  f32 rotation = mm::unknown003(setup->unknown30.y + angle);
+  for (f32 distance = 3.0f; distance >= 0.2f; distance -= 0.1f) {
+    mm::Vec3 hit;
+    mm::Vec3 position = mm::Vec3(distance * sinf(rotation), 2.0f, distance * cosf(rotation)) + setup->unknown20;
+    if (util::getUnderHitCollision(hit, position, 10.0f)) {
+      result = hit + mm::Vec3(0.0f, 0.01f, 0.0f);
+      return true;
+    }
+  }
+  return false;
+}
+
+void GfGameObj::checkEnableGameObj(INOUT &inout, GfObjAcc &acc) {
+  if (!inout.unknown14) {
+    inout.unknown14 = true;
+    enableGameObj(acc, true);
+    if (acc.isCameraFadeAllOK() && GfObjAlpha::isNearCamera(acc)) {
+      acc.setAlphaCamera(0.0f);
+    }
+    setupForLoopEffect(acc);
+    if (acc.isEnemyBlade()) {
+      GfObjSetupEnemy *setup = GfObjUtil::getObjSetup<GfObjSetupEnemy>(GfMountManager::getHandle(acc.getHandle(), GFATTACH(0), OPTMNT(2)));
+      mm::Vec3 position;
+      mm::Vec3 rotation = setup->unknown30;
+      if (!unknown003(position, setup, 2.0943952f) && !unknown003(position, setup, -2.0943952f)) {
+        position = setup->unknown20 + mm::Vec3(0.1f, 0.01f, 0.1f);
+      }
+      SCOM_OBJ_WARP_POS::create(acc.getHandle(), position, rotation, false);
     }
   }
 }

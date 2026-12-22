@@ -112,15 +112,15 @@ class DrResMdoSeamWrkInst : public unknown133<DrResMdoSeamWrkInst> {
 public:
   // Inferred role: model info of the instance map; original type name unknown.
   struct unknown002 {
-    u16 unknown00; // Inferred role: instance count of the model info; original member name unknown.
-    u16 unknown02; // Inferred role: first instance of the range that is drawn, the instances before it are skipped; original member name unknown.
-    u16 unknown04; // Inferred role: instance count of the last ranges; original member name unknown.
-    u16 unknown06; // Inferred role: instance count of the last range; original member name unknown.
-    u16 unknown08; // Inferred role: flags, bit 0 sets up the depth stencil of the z pre pass; original member name unknown.
-    u8 _0a[0x0c - 0x0a];
-    u16 unknown0c; // Inferred role: mdl entry index; original member name unknown.
-    u16 unknown0e; // Inferred role: vertex index, 0xffff for the vertex of the instance map; original member name unknown.
-    u8 _10[0x12 - 0x10];
+    u16 unknown00;         // Inferred role: instance count of the model info; original member name unknown.
+    u16 unknown02;         // Inferred role: first instance of the range that is drawn, the instances before it are skipped; original member name unknown.
+    u16 unknown04;         // Inferred role: instance count of the last ranges; original member name unknown.
+    u16 unknown06;         // Inferred role: instance count of the last range; original member name unknown.
+    u16 unknown08;         // Inferred role: flags, bit 0 sets up the depth stencil of the z pre pass; original member name unknown.
+    u16 unknown0a;         // Inferred role: storage buffer index; original member name unknown.
+    u16 unknown0c;         // Inferred role: mdl entry index; original member name unknown.
+    u16 unknown0e;         // Inferred role: vertex index, 0xffff for the vertex of the instance map; original member name unknown.
+    u16 unknown10;         // Inferred role: etc uniform index offset; original member name unknown.
     u16 unknown12;         // Inferred role: etc uniform index of the instance range; original member name unknown.
     u32 unknown14;         // Inferred role: vertex offset of the instances; original member name unknown.
     unknown002 *unknown18; // Inferred role: next model info of the occlusion list; original member name unknown.

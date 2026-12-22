@@ -79,6 +79,7 @@ public:
   bool isEffectFadeEnd(const INOUT &inout, const GfObjAcc &acc) const;
   bool fadeinGameObj(INOUT &inout, GfObjAcc &acc, const fw::UpdateInfo &info);
   void removeGameObjCommon(GfObjAcc &acc);
+  void checkEnableGameObj(INOUT &inout, GfObjAcc &acc);
   bool addGameObj(GF_OBJ_HANDLE *handle);
   void removeGameObj(GF_OBJ_HANDLE *handle);
   bool isBattle(const mm::mtl::FixedList<GF_OBJ_HANDLE *, GAME_UNKNOWN_1024> &list) const;
