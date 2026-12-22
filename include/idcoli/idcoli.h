@@ -1364,6 +1364,7 @@ public:
   void calcColiBaseParms(wrlResTempVec *wallVec);
   void calcDownVec();
   bool testVecYCheck(const mm::Vec3 &vector);
+  bool testVecYObject(const mm::Vec3 &vector, ColiCheckType type);
   bool testWallObject(bool isGrandCheck, bool isObjectCheck, bool isWallCheck, ColiCheckType type);
   void calcColiYVecParms(f32 y);
   bool calcAABBCheck();
