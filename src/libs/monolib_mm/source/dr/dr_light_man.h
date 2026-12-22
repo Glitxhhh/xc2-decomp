@@ -80,8 +80,8 @@ public:
   mm::Col3 unknown120;                      // Inferred role: color of the first stocked directional light; original member name unknown.
   mm::Col3 unknown12c;                      // Inferred role: ambient color; original member name unknown.
   u8 _138[0x140 - 0x138];
-  mm::Vec3 unknown140; // Inferred role: view space direction copied into the fog table by DrFogMan::calcTbl; original member name unknown.
-  u8 _150[0x160 - 0x150];
+  mm::Vec3 unknown140;    // Inferred role: view space direction copied into the fog table by DrFogMan::calcTbl; original member name unknown.
+  mm::Vec3 unknown150;    // Inferred role: sun direction; original member name unknown.
   f32 unknown160;         // Inferred role: sun shadow strength; original member name unknown.
   f32 unknown164;         // Inferred role: alpha of the first stocked directional light; original member name unknown.
   s32 unknown168;         // Inferred role: stocked dir light count; original member name unknown.
