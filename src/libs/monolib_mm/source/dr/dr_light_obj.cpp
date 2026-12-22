@@ -108,9 +108,13 @@ void unknown031(mm::Mat44 &destination, const f32 *matrix) {
 // Inferred role: normalized direction of a light matrix (its third row negated); shared by DrLightObjDir::setMat and
 // DrLightObjSpt::setMat; original name unknown.
 void unknown032(mm::Vec3 &direction, const mm::Mat44 &matrix) {
-  direction = mm::Vec3(matrix.rows[0][0] * 0.0f + matrix.rows[1][0] * 0.0f - matrix.rows[2][0],
-                       matrix.rows[0][1] * 0.0f + matrix.rows[1][1] * 0.0f - matrix.rows[2][1],
-                       matrix.rows[0][2] * 0.0f + matrix.rows[1][2] * 0.0f - matrix.rows[2][2]);
+  f32 x = matrix.rows[0][0] * 0.0f + matrix.rows[1][0] * 0.0f - matrix.rows[2][0];
+  f32 y = matrix.rows[0][1] * 0.0f + matrix.rows[1][1] * 0.0f - matrix.rows[2][1];
+  f32 z = matrix.rows[0][2] * 0.0f + matrix.rows[1][2] * 0.0f - matrix.rows[2][2];
+  // The game stores z first: it is the order that matches the setMat functions and their inlined copies.
+  direction.z = z;
+  direction.x = x;
+  direction.y = y;
   direction.unknown001();
 }
 
@@ -131,10 +135,7 @@ void DrLightObjDir::setDir(const mm::Vec3 &direction) {
   unknown70 = direction;
 }
 
-// Defined `inline` under its real name (decision 41): the game inlines this body into DrEnvironmentAnim::calcAnimDir (0x71007db068), which matches
-// with it. The standalone copy (0x71007db94c, 62 instructions) differs from this form in the schedule of the direction (the game subtracts z
-// before y and stores the y and z pair before x; measured 2026-12-04), so it stays a target.
-inline void DrLightObjDir::setMat(const mm::Mat44 &matrix) {
+void DrLightObjDir::setMat(const mm::Mat44 &matrix) {
   unknown30 = matrix;
   unknown032(unknown70, unknown30);
 }
@@ -255,10 +256,7 @@ void DrLightObjPnt::releasePnt() {
   }
 }
 
-// Defined `inline` under its real name (decision 41): the game inlines this body into DrEnvironmentAnim::calcAnimSpt (0x71007dbc1c), which matches
-// with it. The standalone copy (0x71007dbe8c, 67 instructions) differs from this form in the schedule of the direction (the game subtracts z
-// before y and stores the y and z pair before x; first difference at 0x71007dbee4, measured 2026-12-04), so it stays a target.
-inline void DrLightObjSpt::setMat(const mm::Mat44 &matrix) {
+void DrLightObjSpt::setMat(const mm::Mat44 &matrix) {
   unknown30 = matrix;
   unknown032(unknown90, unknown30);
   m_pos = mm::Vec3(unknown30.rows[3][0], unknown30.rows[3][1], unknown30.rows[3][2]);
