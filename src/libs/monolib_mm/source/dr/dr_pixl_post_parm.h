@@ -541,8 +541,9 @@ public:
   bool unknown103d;     // Inferred role: temporal shadow history valid; original member name unknown.
   bool m_charDirShadow; // Inferred role: char dir shadow; named after the game accessor ml::ScnRenderDrSysParmAcc::isCharDirShadow.
   u8 _103f[0x1048 - 0x103f];
-  f32 unknown1048; // Inferred role: temporal shadow buffer scale; original member name unknown.
-  u8 _104c[0x105f - 0x104c];
+  f32 unknown1048;  // Inferred role: temporal shadow buffer scale; original member name unknown.
+  bool unknown104c; // Inferred role: renders every shadow cache object; original member name unknown.
+  u8 _104d[0x105f - 0x104d];
   bool unknown105f; // Inferred role: fade direction flag of the global IBL direct render (DrShdLgtGlobalIBL::renderDirect, `ldrb w8, [x8, x9]` with x9 = 0x105f at 0x7100898558); original member name
                     // unknown.
   bool unknown1060; // Inferred role: jitter offset flag of the global IBL gScreenInfo (DrShdLgtGlobalIBL::renderByLinkList, 0x7100896f80); original member name unknown.
@@ -774,6 +775,7 @@ static_assert(offsetof(DrPixlPostParm, unknown103c) == 0x103c, "");
 static_assert(offsetof(DrPixlPostParm, unknown103d) == 0x103d, "");
 static_assert(offsetof(DrPixlPostParm, m_charDirShadow) == 0x103e, "");
 static_assert(offsetof(DrPixlPostParm, unknown1048) == 0x1048, "");
+static_assert(offsetof(DrPixlPostParm, unknown104c) == 0x104c, "");
 static_assert(offsetof(DrPixlPostParm, unknown105f) == 0x105f, "");
 static_assert(offsetof(DrPixlPostParm, unknown1060) == 0x1060, "");
 static_assert(offsetof(DrPixlPostParm, unknown1061) == 0x1061, "");
