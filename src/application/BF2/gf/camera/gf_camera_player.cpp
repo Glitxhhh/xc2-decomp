@@ -20,6 +20,7 @@
 #include "gf/object/gf_obj_acc.h"
 #include "gf/object/gf_obj_handle.h"
 #include "gf/object/gf_obj_util.h"
+#include "gf/request/gf_req_scom.h"
 #include "ml/dev_graph.h"
 #include "ml/scn_cam_util.h"
 #include "mm_math/mm_math.h"
@@ -28,6 +29,7 @@
 
 namespace fw {
 enum CAMERA_PRIO : int;
+struct UpdateInfo;
 } // namespace fw
 
 namespace gf {
@@ -403,6 +405,213 @@ bool PlayerCamera::isResetClimb() {
   }
   f32 diff = fabsf(yaw - target);
   return diff > 1.4835299f && diff < 4.7996554f;
+}
+
+// Inferred helper: ease-out of the stick deflection; original name unknown. Evidence: inlined twice in gf::PlayerCamera::updatePadControl (1.0.0: 0x71001dc6e8); the same curve is
+// GimmickCamera::fastOut.
+static f32 unknown009(f32 t) {
+  f32 x = sinf(t * 1.5707964f + 4.712389f) + 1.0f;
+  return x + (1.0f - x) * 0.0f;
+}
+
+// Ruling 8: the two reset branches (unknown41 and unknown40) repeat the block that turns the camera behind the player. As a helper with its own vectors the function has 495 instructions, with the
+// vectors passed 482, against 653: clang leaves the helper out of line.
+void PlayerCamera::updatePadControl(const fw::UpdateInfo &info, const fw::Transform &transform) {
+  m_cameraPadData.update();
+  SDataOption *option = GfDataManager::getDataOption();
+  PlayerCameraTarget *target = PlayerCameraTarget::get();
+  f32 x = m_cameraPadData.m_ARX;
+  f32 y = m_cameraPadData.m_ARY;
+  f32 absX;
+  f32 absY;
+  if (!(unknownf8 > 0.0f)) {
+    absX = fabsf(x);
+    absY = fabsf(y);
+  } else {
+    unknownf8 -= 1.0f;
+    x = 0.0f;
+    y = 0.0f;
+    absX = 0.0f;
+    absY = 0.0f;
+  }
+  const unknown002 *param = m_paramAdapter.get<unknown002>();
+  if (m_cameraPadData.unknown42) {
+    if (absX < absY) {
+      u32 index = GfDataManager::getDataOption()->unknown04[6];
+      if (unknown52d4 <= index) {
+        index = 0;
+      }
+      m_saveDistance += y * unknown52d8[index].unknown00;
+      mm::clampRef(m_saveDistance, param->distance_minimum, param->distance_maximum);
+      GfDataUtil::setPlayerCameraDistance(m_saveDistance);
+      x = 0.0f;
+      y = 0.0f;
+      absX = 0.0f;
+      absY = 0.0f;
+    } else {
+      y = 0.0f;
+      absY = 0.0f;
+    }
+  }
+  if (m_cameraPadData.unknown43) {
+    if (absY < absX) {
+      m_saveHeight += x * param->height_speed;
+      mm::clampRef(m_saveHeight, param->height_min, 0.0f);
+      GfDataUtil::setCameraHeight(m_saveHeight);
+      x = 0.0f;
+      y = 0.0f;
+      absX = 0.0f;
+      absY = 0.0f;
+    } else {
+      x = 0.0f;
+      absX = 0.0f;
+    }
+  }
+  s8 side = m_saveSide;
+  if (m_cameraPadData.unknown44) {
+    side -= 1;
+    mm::clampRef<s8>(side, 0, 2);
+  } else if (m_cameraPadData.unknown45) {
+    side += 1;
+    mm::clampRef<s8>(side, 0, 2);
+  } else {
+    side = m_cameraPadData.unknown46 ? 1 : side;
+  }
+  if (side != m_saveSide) {
+    m_saveSide = side;
+    GfDataUtil::setCameraSide(side);
+    unknowne4 = param->side_distance[m_saveSide];
+  }
+  mm::Vec3 direction;
+  mm::Vec3 forward;
+  if (!m_manual) {
+    if (0.0f < absY || 0.0f < absX) {
+      m_manual = true;
+      unknown121 = false;
+      GfDataUtil::setCameraFreeMode(true);
+      if (m_GF_OBJ_HANDLE != unknown020 && target->unknown45) {
+        SCOM_SET_CAMTYPE::create(0);
+      }
+    } else if (!unknown121 && !unknown122) {
+      mm::Vec3 delta = transform.unknown00 - unknown5180;
+      if (!delta.isError() && !delta.unknown003()) {
+        delta.unknown001();
+        // `delta * unknownd0` gives 26 differing rows (phi registers of the normalisation).
+        mm::Vec3 scaled(delta.x * unknownd0, delta.y * unknownd0, delta.z * unknownd0);
+        mm::Vec3 look = transform.unknown00 - scaled;
+        mm::Vec3 from = look - transform.unknown00;
+        mm::Vec3 axis = mm::Vec3::unitZ;
+        f32 yaw = getYaw(from, axis);
+        if (m_saveYaw != yaw) {
+          unknownb8 = m_saveYaw = yaw;
+          GfDataUtil::setCameraYaw(yaw);
+        }
+      }
+    }
+  }
+  if (unknown121) {
+    return;
+  }
+  if (m_cameraPadData.unknown41) {
+    m_manual = false;
+    unknown121 = true;
+    unknownf8 = 5.0f;
+    GfDataUtil::setCameraFreeMode(false);
+    forward = mm::Vec3::unitZ;
+    direction = mm::Vec3(-forward.x, -forward.y, -forward.z);
+    {
+      const mm::Quat targetRotation = transform.unknown10;
+      mm::unknown010(targetRotation, direction);
+    }
+    m_saveYaw = getYaw(direction, forward);
+    direction = unknown003(this);
+    forward = mm::Vec3::unitZ;
+    unknownc8 = getPitch(direction, forward);
+    m_savePitch = 0.0f;
+    GfDataUtil::setCameraYaw(m_saveYaw);
+    GfDataUtil::setCameraPitch(m_savePitch);
+    m_saveSide = 1;
+    GfDataUtil::setCameraSide(1);
+    unknowne0 = unknowne4 = param->side_distance[m_saveSide];
+    m_saveDistance = param->distance_default;
+    m_saveHeight = -0.5f;
+    GfDataUtil::setPlayerCameraDistance(m_saveDistance);
+    GfDataUtil::setCameraHeight(m_saveHeight);
+    if (m_GF_OBJ_HANDLE != unknown020 && target->unknown45) {
+      SCOM_SET_CAMTYPE::create(1);
+    }
+    return;
+  }
+  if (m_cameraPadData.unknown40) {
+    m_manual = false;
+    unknown121 = true;
+    unknownf8 = 5.0f;
+    GfDataUtil::setCameraFreeMode(false);
+    forward = mm::Vec3::unitZ;
+    direction = mm::Vec3(-forward.x, -forward.y, -forward.z);
+    {
+      const mm::Quat targetRotation = transform.unknown10;
+      mm::unknown010(targetRotation, direction);
+    }
+    m_saveYaw = getYaw(direction, forward);
+    direction = unknown003(this);
+    forward = mm::Vec3::unitZ;
+    unknownc8 = getPitch(direction, forward);
+    m_savePitch = 0.0f;
+    GfDataUtil::setCameraYaw(m_saveYaw);
+    GfDataUtil::setCameraPitch(m_savePitch);
+    if (m_GF_OBJ_HANDLE != unknown020 && target->unknown45) {
+      SCOM_SET_CAMTYPE::create(1);
+    }
+    return;
+  }
+  if (!m_manual) {
+    return;
+  }
+  if (option->unknown04[1]) {
+    x = -x;
+  }
+  if (option->unknown04[0]) {
+    y = -y;
+  }
+  f32 yawRate = unknown009(absX);
+  f32 pitchRate = unknown009(absY);
+  if (x < 0.0f) {
+    yawRate = -yawRate;
+  }
+  if (y < 0.0f) {
+    pitchRate = -pitchRate;
+  }
+  u32 yawIndex = GfDataManager::getDataOption()->unknown04[5];
+  if (unknown52d5 <= yawIndex) {
+    yawIndex = 0;
+  }
+  yawRate *= unknown52d8[yawIndex].unknown04;
+  u32 pitchIndex = GfDataManager::getDataOption()->unknown04[5];
+  if (unknown52d5 <= pitchIndex) {
+    pitchIndex = 0;
+  }
+  pitchRate *= unknown52d8[pitchIndex].unknown08;
+  m_saveYaw = yawRate + unknownb8;
+  if (m_saveYaw > 6.2831855f) {
+    m_saveYaw += -6.2831855f;
+  } else if (m_saveYaw < -6.2831855f) {
+    m_saveYaw += 6.2831855f;
+  }
+  unknownb8 = m_saveYaw;
+  m_savePitch = pitchRate + unknownc0;
+  f32 lower = static_cast<const unknown002 *>(m_paramAdapter.unknown00->param)->pitch_limit_lower * -mm::DEG_TO_RAD;
+  f32 upper = static_cast<const unknown002 *>(m_paramAdapter.unknown00->param)->pitch_limit_upper * mm::DEG_TO_RAD;
+  lower -= unknownc8;
+  upper -= unknownc8;
+  mm::clampRef(m_savePitch, lower, upper);
+  unknownc0 = m_savePitch;
+  if (yawRate != 0.0f) {
+    GfDataUtil::setCameraYaw(m_saveYaw);
+  }
+  if (pitchRate != 0.0f) {
+    GfDataUtil::setCameraPitch(m_savePitch);
+  }
 }
 
 // The camera position of resetClimb(), reset() and resetLoad() is the product of unitZ * unknownd0 rotated by the yaw quaternion, stored in unknown5180 and then added to unknown100

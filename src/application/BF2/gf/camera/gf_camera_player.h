@@ -13,6 +13,7 @@
 namespace fw {
 class Reflection;
 struct Transform;
+struct UpdateInfo;
 } // namespace fw
 
 namespace mm {
@@ -106,6 +107,7 @@ public:
   f32 getPitch(const mm::Vec3 &position, const mm::Vec3 &target);
   bool getHitPosition(const fw::ColiCheckConfig &config, const mm::Vec3 &start, const mm::Vec3 &end, mm::Vec3 &hitPosition);
   void updateCollisionUp(const mm::Vec3 &start, mm::Vec3 &position, mm::Vec3 &target);
+  void updatePadControl(const fw::UpdateInfo &info, const fw::Transform &transform);
   void updateTracking(bool param1, bool param2);
   void updateCollisionSide(mm::Vec3 &position, mm::Vec3 &target);
   void updateTarget(const fw::Transform &transform, bool param2);
