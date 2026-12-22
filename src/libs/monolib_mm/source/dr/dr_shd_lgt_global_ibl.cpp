@@ -143,6 +143,53 @@ void DrShdLgtGlobalIBL::render(DrShdLgtMan *man) {
   }
 }
 
+// Inferred role: slot of a light object with a requested state and a ready previous state; original name unknown. The states are tested in a loop: written out as three
+// compares the game's byte loads are merged into a word load (152 instructions against 157).
+static inline bool unknown004(const DrShdLgtGlobalIBL::unknown002 &slot) {
+  if (slot.m_drLightObjGlobalIBL != nullptr && slot.unknown04[(slot.unknown08 + 2) % 3] != 3) {
+    for (int i = 0; i < 3; i++) {
+      if (slot.unknown04[i] == 2) {
+        return true;
+      }
+    }
+  }
+  return false;
+}
+
+void DrShdLgtGlobalIBL::renderIndexTable() {
+  unknown001 &view = unknown10[m_drMan->unknown1c98];
+  memset(view.unknown1f48, 0xff, sizeof(view.unknown1f48));
+  for (int i = 0; i != 32; i++) {
+    const unknown002 &slot = view.unknown40[i];
+    if (unknown004(slot)) {
+      for (u32 j = 0; j < view.unknown1b40.size(); j++) {
+        if (view.unknown1b40[j] == slot.m_drLightObjGlobalIBL) {
+          view.unknown1f48[j] = i;
+        }
+      }
+    }
+  }
+  for (u32 j = 0; j < view.unknown1b40.size(); j++) {
+    u32 &entry = view.unknown1f48[j];
+    if (entry == 0xffffffff) {
+      const DrLightObjGlobalIBL *obj = view.unknown1b40[j];
+      f32 nearest = 1000.0f;
+      int index = -1;
+      for (int i = 0; i != 32; i++) {
+        const unknown002 &slot = view.unknown40[i];
+        if (unknown004(slot)) {
+          f32 similarity = obj->calcSimilarity(*slot.m_drLightObjGlobalIBL);
+          if (similarity < nearest) {
+            nearest = similarity;
+            index = i;
+          }
+        }
+      }
+      entry = index == -1 ? 0 : index;
+    }
+  }
+}
+
 void DrShdLgtGlobalIBL::renderGlobalIBL(DrShdLgtMan *man) {
   renderLinkList(man);
   const unknown001 &view = unknown10[m_drMan->unknown1c98];

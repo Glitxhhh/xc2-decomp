@@ -225,7 +225,8 @@ struct MdsMatTechnique {
   u32 unknown1c; // Inferred role: static texture count; original member name unknown.
   u32 unknown20; // Inferred role: uniform block table offset; original member name unknown.
   s32 unknown24; // Inferred role: uniform block count; original member name unknown.
-  u8 _28[0x2c - 0x28];
+  s16 unknown28; // Inferred role: texture count (DrShdMdoDecExtTbl::setupShderInfo); original member name unknown.
+  u8 _2a[0x2c - 0x2a];
   u16 unknown2c; // Inferred role: offset of the shader parameters in units of 4 bytes; original member name unknown.
   u16 unknown2e; // Inferred role: offset of the global parameters in units of 4 bytes; original member name unknown.
   u8 _30[0x34 - 0x30];
