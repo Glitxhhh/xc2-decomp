@@ -1282,6 +1282,86 @@ u32 GfDataBlade::getSetDriver(u32 blade) {
 
 bool GfDataBlade::isDummyBlade(u32 blade) { return (blade == BLADE_DUMMY_UNKNOWN_1012 || blade == BLADE_DUMMY_UNKNOWN_1013) || blade == BLADE_DUMMY_UNKNOWN_1073; }
 
+namespace {
+void unknown046(u32 driver, mm::mtl::FixedVector<u16, BLADE_UNKNOWN_422> &equipped); // Defined in gf_data_driver.cpp, later in the unit.
+} // namespace
+
+// Inferred role: equips a driver from the reserver blades; original name unknown.
+static inline void unknown051(u32 driver) {
+  mm::mtl::FixedVector<u16, BLADE_UNKNOWN_422> equipped;
+  unknown046(driver, equipped);
+}
+
+// Inferred role: equips the dummy blade of a driver that has one; original name unknown.
+static inline void unknown052(u32 driver) {
+  u32 blade = GfDataDriver::getDummyBlade(driver);
+  if (blade != 0) {
+    GfDataBlade::setActivateReserver(blade);
+    GfDataDriver::setBlade(driver, blade, -1);
+  }
+}
+
+bool GfDataBlade::setActivateUnuse(u32 blade) {
+  if (blade == 0 || getSDataBlade(blade).m_dataType == 0) {
+    return false;
+  }
+
+  SDataBlade &dataBlade = getSDataBlade(blade);
+  ActivateType activateType = getBladeActivateType(dataBlade);
+  if (blade == BLADE_HOMURA) {
+    if (GfDataDriver::getSetIdByBlade(DRIVER_UNKNOWN_1, BLADE_HIKARI) >= 0) {
+      setHikariCurrent(true);
+    }
+  }
+  if (blade == BLADE_HIKARI) {
+    if (GfDataDriver::getSetIdByBlade(DRIVER_UNKNOWN_1, BLADE_HOMURA) >= 0) {
+      setHikariCurrent(false);
+    }
+  }
+
+  bool isChanged = false;
+  if (dataBlade.m_dataType != 0) {
+    dataBlade.m_dataType = 0;
+    isChanged = true;
+  }
+
+  u32 driver = getSetDriver(blade);
+  int setId = getDriverSetID(blade);
+  if (GfDataDriver::unsetBlade(blade)) {
+    DataParamAcc paramAcc(OBJECT_TYPE_PC, driver, GIMMICK_TYPE_UNKNOWN_0);
+    if (paramAcc.getBladeSet(false) < 0) {
+      unknown051(driver);
+    }
+    if (paramAcc.getBladeSet(false) < 0) {
+      // The game runs the whole block twice (two constants -1, one per block).
+      unknown052(driver);
+      unknown052(driver);
+    }
+    if (blade == BLADE_HOMURA && getDriverSetID(BLADE_HIKARI) == 3) {
+      SDataDriver &dataDriver = GfDataDriver::getSDataDriver(driver);
+      dataDriver.unknown26[setId] = BLADE_HIKARI;
+      dataDriver.unknown26[3] = 0;
+      if (dataDriver.m_bladeSet == 3) {
+        dataDriver.m_bladeSet = setId;
+      }
+    }
+  }
+  if (isCommonBlade(blade)) {
+    unknown122 *mercenaries = GfDataMercenaries::getSDataMercenaries();
+    // The results of the two calls are unused in the game.
+    GfDataMercenaries::getLevel();
+    GfDataManager::getDataGame();
+    if (mercenaries->unknowne0[dataBlade.unknown89c] == blade) {
+      mercenaries->unknowne0[dataBlade.unknown89c] = 0;
+    }
+    dataBlade.unknown89c = -1;
+    dataBlade.unknown89f = 0;
+  }
+
+  GfEvent::callBladeActivate(blade, activateType, ACTIVATE_TYPE_UNKNOWN_0);
+  return isChanged;
+}
+
 bool GfDataBlade::setActivateMercenaryTeam(u32 blade) {
   getSDataBlade(blade).m_dataType = 2;
   return true;
