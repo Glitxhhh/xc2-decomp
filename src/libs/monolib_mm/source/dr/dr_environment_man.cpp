@@ -434,6 +434,35 @@ void DrEnvironmentObjLgt::update() {
   }
 }
 
+void DrEnvironmentObjLgt::setupCalcMatrix() {
+  const LgtFileHeader *header = m_lgtFileHeader;
+  const u8 *base = reinterpret_cast<const u8 *>(header);
+  const unknown010 *objTable = reinterpret_cast<const unknown010 *>(base + header->unknown08);
+  const unknown011 *posTable = reinterpret_cast<const unknown011 *>(base + header->unknown0c);
+  int lightNum = posTable->unknown00;
+  const LgtPosData *pos = reinterpret_cast<const LgtPosData *>(base + posTable->unknown04);
+  const LgtObjData *data = reinterpret_cast<const LgtObjData *>(base + objTable->unknown04);
+  int dirNum = 0;
+  int pntNum = 0;
+  int sptNum = 0;
+  mm::Mat44 matrix;
+  for (int i = 0; i < lightNum; i++, data++) {
+    if (data->unknown04 == 1) {
+      matrix.unknown009(pos[i].unknown00, m_matrix);
+      m_drLightObjDir[dirNum].setMat(matrix);
+      dirNum++;
+    } else if (data->unknown04 == 2) {
+      matrix.unknown009(pos[i].unknown00, m_matrix);
+      m_drLightObjPnt[pntNum].setMat(matrix);
+      pntNum++;
+    } else if (data->unknown04 == 3) {
+      matrix.unknown009(pos[i].unknown00, m_matrix);
+      m_drLightObjSpt[sptNum].setMat(matrix);
+      sptNum++;
+    }
+  }
+}
+
 void DrEnvironmentObjLgt::updatePosLgt() {
   u32 size = (unknown1fc / 32 + 1) * sizeof(u32);
   memset(unknown188, 0, size + (32 - size % 32) % 32);
