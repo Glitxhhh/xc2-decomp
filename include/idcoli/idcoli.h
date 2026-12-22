@@ -80,6 +80,29 @@ template <typename T> struct ColiLinkList {
     object->unknown08 = nullptr;
   }
 
+  // Inferred helper: unlinks an object from the list; original name unknown.
+  void unknown003(T *object) {
+    T *prev = object->unknown08;
+    T *following = object->unknown10;
+    if (prev == nullptr) {
+      if (following == nullptr) {
+        m_head = nullptr;
+        m_tail = nullptr;
+      } else {
+        m_head = following;
+        following->unknown08 = nullptr;
+      }
+    } else if (following == nullptr) {
+      m_tail = prev;
+      prev->unknown10 = nullptr;
+    } else {
+      prev->unknown10 = following;
+      object->unknown10->unknown08 = object->unknown08;
+    }
+    object->unknown08 = nullptr;
+    object->unknown10 = nullptr;
+  }
+
   T *m_head;
   T *m_tail;
 };
@@ -1091,6 +1114,7 @@ public:
   void objUpdate();
   void addList(ColiLinkList<IDColiObj> &list, ColiLinkList<IDColiObj> &source, bool isSweep);
   void release();
+  void delList(ColiLinkList<IDColiObj> &list, bool isSweep);
   void addDelUpdate();
   void consistentUpdate();
   void updateConsistentList(ColiLinkList<IDColiObj> &list);

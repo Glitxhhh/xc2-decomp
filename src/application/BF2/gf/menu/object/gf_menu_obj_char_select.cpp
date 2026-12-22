@@ -9,6 +9,7 @@
 #include "gf/data/gf_data_hana.h"
 #include "gf/data/gf_data_param_acc.h"
 #include "gf/data/gf_data_party.h"
+#include "gf/data/gf_data_util.h"
 #include "gf/data/gf_object_type.h"
 #include "gf/game/gf_game_party.h"
 #include "gf/game/gf_game_util.h"
@@ -437,6 +438,49 @@ void GfMenuObjCharSelect::dispOffChar(u32 type) {
 }
 
 void GfMenuObjCharSelect::execCharPosScale(u32 type) { unknown159(unknown001, 0x109, type); }
+
+void GfMenuObjCharSelect::updateSpecialOperation() {
+  ui::UIObjectAcc acc(unknown18, "LAY_char");
+  u32 operation = 0xff;
+  bool isSpecial = false;
+  if (unknown3f8 == 0) {
+    if (GfMenuReference::getReferenceDriverID(0) == 2) {
+      bool isEnable = GfDataUtil::getScenarioFlag() >= 7042;
+      GfMenuObjOperationInfo::setActionEnable(acc.unknown10, 0xd, isEnable);
+      if (isEnable) {
+        operation = 2;
+      }
+    } else {
+      GfMenuObjOperationInfo::setActionEnable(acc.unknown10, 0xd, false);
+    }
+  } else {
+    u32 blade = GfMenuReference::getReferenceBladeID(0);
+    if (blade == 1001 && GfDataUtil::getScenarioFlag() > 5000) {
+      operation = 0;
+      isSpecial = true;
+    } else if (blade == 1002 && GfDataUtil::getScenarioFlag() > 5000) {
+      operation = 1;
+      isSpecial = true;
+    } else if (blade == 1011) {
+      u16 flag = GfDataUtil::getScenarioFlag();
+      bool isEnable = flag >= 7042;
+      GfMenuObjOperationInfo::setActionEnable(acc.unknown10, 0xd, isEnable);
+      // Not `flag >= 7042`: only the negated form keeps the game's second test (`cmp #3521; b.lo`).
+      if (!(flag < 7042)) {
+        operation = 3;
+      }
+    } else {
+      GfMenuObjOperationInfo::setActionEnable(acc.unknown10, 0xd, false);
+    }
+  }
+  if (isSpecial) {
+    GfMenuObjOperationInfo::setActionEnable(acc.unknown10, 0xd, true);
+  }
+  if (operation != 0xff) {
+    GfMenuObjOperationInfo::changeText(acc.unknown10, 0xd, operation);
+  }
+  unknown748 = operation;
+}
 
 int GfMenuObjCharSelect::getEquipBladeNum(u32 driver, const mm::mtl::FixedArray<DriverData, 5> &party) {
   int num = 0;

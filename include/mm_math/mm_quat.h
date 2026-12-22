@@ -17,6 +17,10 @@ struct alignas(16) Quat {
   // Evidence: gf::GfComPropertyPc::procMsgObjectFlushProperty (1.0.0: 0x710057005c).
   bool unknown003() const;
   Vec3 rotate(const Vec3 &vector) const;
+  // Inferred helper: rotate() into a result of the caller, each component stored before the next one is computed; original name unknown. A member, not the statements of unknown011:
+  // fw::WindForceCalculator::calcForce (1.0.0: 0x71001669bc) rotates the node position through it (415 instructions); with `position = q.rotate(v)` nine operand orders differ, and
+  // unknown011 (internal linkage) loads the vector components in another order.
+  void unknown006(const Vec3 &vector, Vec3 &result) const;
   static Quat mul(const Quat &qa, const Quat &qb);
   static void inverse(Quat &qa);
   // Inferred role: returns the inverse (the conjugate over the squared length, asserting that the quaternion is not zero); original name unknown. Evidence: inlined in
@@ -88,6 +92,16 @@ __attribute__((always_inline)) inline Quat Quat::mul(const Quat &qa, const Quat 
   result.z = qb.x * qa.y - qb.y * qa.x + qa.z * qb.w + qb.z * qa.w;
   result.w = qb.w * qa.w - qb.x * qa.x - qb.y * qa.y - qb.z * qa.z;
   return result;
+}
+
+inline void Quat::unknown006(const Vec3 &vector, Vec3 &result) const {
+  f32 tx = y * vector.z - z * vector.y + w * vector.x;
+  f32 ty = z * vector.x - vector.z * x + vector.y * w;
+  f32 tz = vector.y * x - y * vector.x + vector.z * w;
+  f32 tw = -vector.x * x - y * vector.y - vector.z * z;
+  result.x = -(z * ty) + y * tz - x * tw + w * tx;
+  result.y = -(x * tz) + z * tx - y * tw + w * ty;
+  result.z = -(y * tx) + x * ty - z * tw + w * tz;
 }
 
 // Defined in mm_math.h, which includes this header.
