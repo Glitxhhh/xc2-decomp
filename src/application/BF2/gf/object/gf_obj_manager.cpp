@@ -4,6 +4,7 @@
 
 #include "framework/framework.h"
 #include "framework/object/updatable_object.h"
+#include "gf/asset/gf_asset_def.h"
 #include "gf/asset/gf_asset_manager.h"
 #include "gf/asset/gf_asset_multi_bind.h"
 #include "gf/data/gf_object_type.h"
@@ -18,6 +19,7 @@
 #include "gf/object/gf_obj_util.h"
 #include "ml/fixed_size_alloc.h"
 #include "mm_mtl/algorithm.h"
+#include "mm_mtl/fixstr.h"
 #include "mm_mtl/intrusive_list.h"
 #include "mm_mtl/rtti.h"
 
@@ -587,6 +589,74 @@ static void destroyObjComponent(mm::mtl::FixedList<GF_OBJ_HANDLE *, 2048>::itera
     GfObjUtil::saveRebuildInfo(*it);
   }
   GfObjFactory::destroyComponent(*it);
+}
+
+void GfObjManager::checkLoadingAndCreate(GF_OBJ_HANDLE *handle) {
+  GfAssetManager *assetManager = GfAssetManager::get();
+  mm::mtl::FixedList<GF_OBJ_HANDLE *, 1024> loaded;
+  mm::mtl::FixedList<GF_OBJ_HANDLE *, 1024> destroyed;
+  for (mm::mtl::FixedList<GF_OBJ_HANDLE *, 4096>::iterator it = m_loadingObj.begin(); it != m_loadingObj.end();) {
+    GfObjAcc acc(*it);
+    if (handle != unknown020 && *it != handle) {
+      ++it;
+      continue;
+    }
+    if (!acc.isValid()) {
+      it = m_loadingObj.erase(it);
+      continue;
+    }
+    if (!acc.testFlag(OBJ_FLAG_UNKNOWN_0) && GfManager::isDestroyNow()) {
+      GfObjUtil::destroy(*it);
+    }
+    mm::mtl::FixStr<128> name;
+    if (acc.testFlag(OBJ_FLAG_UNKNOWN_0) || acc.testFlag(OBJ_FLAG_UNKNOWN_17) || GfAssetManager::isDestroy(acc.getAssetHandle())) {
+      destroyed.push_back(*it);
+      it = m_loadingObj.erase(it);
+      continue;
+    }
+    if (assetManager->isLoaded(acc.getAssetHandle(), &name)) {
+      assetManager->setupStreamObject(acc.getAssetHandle());
+      if (isFinishLoadState(acc, handle != unknown020)) {
+        loaded.push_back(*it);
+        it = m_loadingObj.erase(it);
+        if (!acc.isDisp(OBJDISP_UNKNOWN_2)) {
+          unknown45f2c0.push_back(acc.getHandle());
+        }
+        continue;
+      }
+    }
+    ++it;
+  }
+  for (mm::mtl::FixedList<GF_OBJ_HANDLE *, 1024>::iterator it = destroyed.begin(); it != destroyed.end(); ++it) {
+    GFOBJ_INFO *info = getObjInfo(*it);
+    GfAssetManager::destroy(info->m_GF_ASSET_HANDLE);
+    info->m_GF_ASSET_HANDLE = unknown018;
+    setStateDestroy(*it);
+  }
+  for (mm::mtl::FixedList<GF_OBJ_HANDLE *, 1024>::iterator it = loaded.begin(); it != loaded.end();) {
+    GF_ASSET_HANDLE *asset = GfObjUtil::getAssetHandle(*it);
+    if (GfObjFactory::loadedAsset(*it)) {
+      setStateLoading(*it);
+      it = loaded.erase(it);
+    } else {
+      GfAssetManager::enableGameResource(asset);
+      ++it;
+    }
+  }
+  for (mm::mtl::FixedList<GF_OBJ_HANDLE *, 1024>::iterator it = loaded.begin(); it != loaded.end(); ++it) {
+    GfObjAcc acc(*it);
+    GfObjFactory::createComponent(*it);
+    setStateUpdate(*it);
+    callGfObjListener(IGfObjListener::OBJEVT_UNKNOWN_2, *it);
+    if (acc.isRebuild()) {
+      acc.setFlag(OBJ_FLAG_UNKNOWN_6, false);
+    }
+    if (acc.testFlag(OBJ_FLAG_UNKNOWN_9)) {
+      acc.setFlag(OBJ_FLAG_UNKNOWN_9, false);
+    }
+    // The game makes this call and does not read the result.
+    GfObjUtil::getAssetHandle(*it);
+  }
 }
 
 void GfObjManager::checkTerminate() {

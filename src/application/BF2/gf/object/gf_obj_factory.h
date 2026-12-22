@@ -97,6 +97,8 @@ public:
   static GF_OBJ_HANDLE *createBelonging(GfInitParamBelonging &param);
   static GF_OBJ_HANDLE *createEnWeapon(GfInitParamEnWeapon &param);
   static GF_OBJ_HANDLE *createExtraModel(GfInitParamExtra &param);
+  static bool loadedAsset(GF_OBJ_HANDLE *handle);
+  static void createComponent(GF_OBJ_HANDLE *handle);
   static void destroyObj(GF_OBJ_HANDLE *handle);
   static void destroyComponent(GF_OBJ_HANDLE *handle);
   static void rebuildAssetHandle(GF_OBJ_HANDLE *handle);
