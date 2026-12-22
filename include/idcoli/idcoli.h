@@ -367,6 +367,54 @@ static_assert(offsetof(IDColiObjBase, unknown1c8) == 0x1c8, "");
 static_assert(offsetof(IDColiObjBase, m_priority) == 0x1cc, "");
 static_assert(sizeof(IDColiObjBase) == 0x1d0, "");
 
+// Inferred helper: returns the next object before the given one on the first sweep axis that is within range and does not have a lower priority; original name unknown.
+inline IDColiObjBase *unknown172(const IDColiObjBase *self, f32 range, IDColiObjBase *&cursor) {
+  if (cursor != nullptr) {
+    do {
+      IDColiObjBase *object = cursor;
+      if (object->unknown1c & 0x1000) {
+        if (!(range + self->m_max.x >= object->m_min.x)) {
+          return nullptr;
+        }
+        // The priority is compared before the cursor moves on: the game loads both priorities first.
+        if (self->m_priority <= object->m_priority) {
+          cursor = object->unknown188[0];
+          return object;
+        }
+        cursor = object->unknown188[0];
+      } else {
+        cursor = object->unknown188[0];
+      }
+    } while (cursor != nullptr);
+  }
+  return nullptr;
+}
+
+// Inferred helper: unknown172 for the objects after the given one; original name unknown.
+inline IDColiObjBase *unknown173(const IDColiObjBase *self, f32 range, IDColiObjBase *&cursor) {
+  if (cursor != nullptr) {
+    do {
+      IDColiObjBase *object = cursor;
+      if (object->unknown1c & 0x1000) {
+        f32 min = self->m_min.x - range;
+        if (min <= object->m_max.x) {
+          if (self->m_priority <= object->m_priority) {
+            cursor = object->unknown198[0];
+            return object;
+          }
+          cursor = object->unknown198[0];
+          continue;
+        }
+        if (min > object->unknown180[0]) {
+          return nullptr;
+        }
+      }
+      cursor = object->unknown198[0];
+    } while (cursor != nullptr);
+  }
+  return nullptr;
+}
+
 struct unknown001 {
   f32 unknown00[4][4]; // Inferred role: bone matrix; original member name unknown.
   u32 unknown40;       // Inferred role: name offset; original member name unknown.
@@ -1077,6 +1125,24 @@ public:
     return object.testCapsule(result, input, isWall, posData);
   }
 
+  // Inferred helper: tests a moving sphere against the grand; original name unknown.
+  bool unknown055(IDColiResult &result, const IDColiInput &input, bool isStop) {
+    if (unknown1c & 0x80) {
+      return false;
+    }
+    IDColiGrandObj object(&m_iDColiGrandWork);
+    return object.testMoveSphere(result, input, isStop);
+  }
+
+  // Inferred helper: tests a moving capsule against the grand; original name unknown.
+  bool unknown056(IDColiResult &result, const IDColiInput &input, bool isStop) {
+    if (unknown1c & 0x80) {
+      return false;
+    }
+    IDColiGrandObj object(&m_iDColiGrandWork);
+    return object.testMoveCapsule(result, input, isStop);
+  }
+
   // Inferred helper: tests an AABB against the grand; original name unknown.
   bool unknown034(IDColiResult &result, const IDColiInput &input) {
     if (unknown1c & 0x80) {
@@ -1298,6 +1364,7 @@ public:
   void calcColiBaseParms(wrlResTempVec *wallVec);
   void calcDownVec();
   bool testVecYCheck(const mm::Vec3 &vector);
+  bool testWallObject(bool isGrandCheck, bool isObjectCheck, bool isWallCheck, ColiCheckType type);
   void calcColiYVecParms(f32 y);
   bool calcAABBCheck();
   bool moveColi(IDColiObj *object, const mm::Vec3 &move);

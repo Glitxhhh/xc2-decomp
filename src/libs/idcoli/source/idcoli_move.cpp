@@ -411,6 +411,74 @@ void IDColiMove::setupBaseColiParam() {
   }
 }
 
+// 0x71008cd4ec. The capsule and the sphere case differ in the test they call on every object.
+bool IDColiMove::testWallObject(bool isGrandCheck, bool isObjectCheck, bool isWallCheck, ColiCheckType type) {
+  for (int i = 2; i >= 0; i--) {
+    unknown10.unknownd8[i] = 0;
+  }
+  unknown10.unknown030();
+  unknown10.unknownf8 = nullptr;
+  unknown10.m_iDColiCallBack = nullptr;
+  bool isHit = false;
+  IDColiInput input;
+  if (unknown1ea) {
+    IDColiInputUtil::getCapsule(input, unknown150, unknown160, unknown1b8, true);
+    input.unknowna0 = unknown04;
+    if (isGrandCheck) {
+      for (IDColiObj *object = IDColiManager::get()->unknown08[0].m_head; object != nullptr; object = object->unknown10) {
+        isHit |= static_cast<IDColiObjGrand *>(object)->unknown056(unknown10, input, false);
+      }
+    }
+    if (isWallCheck) {
+      for (IDColiObj *object = IDColiManager::get()->unknown08[0].m_head; object != nullptr; object = object->unknown10) {
+        isHit |= static_cast<IDColiObjGrand *>(object)->unknown056(unknown10, input, true);
+      }
+      for (IDColiObj *object = IDColiManager::get()->unknown08[3].m_head; object != nullptr; object = object->unknown10) {
+        isHit |= static_cast<IDColiObjGrdChar *>(object)->testWallCapsule(unknown10, input);
+      }
+    }
+    if (isObjectCheck) {
+      IDColiObjBase *base = m_iDColiObjChar;
+      IDColiObjBase *prev = base->unknown188[0];
+      IDColiObjBase *next = base->unknown198[0];
+      for (IDColiObjBase *node = unknown172(base, unknown1b0, prev); node != nullptr; node = unknown172(base, unknown1b0, prev)) {
+        isHit |= static_cast<IDColiObjCharCheck *>(node)->testTypeCapsule(unknown10, input, type);
+      }
+      for (IDColiObjBase *node = unknown173(base, unknown1b0, next); node != nullptr; node = unknown173(base, unknown1b0, next)) {
+        isHit |= static_cast<IDColiObjCharCheck *>(node)->testTypeCapsule(unknown10, input, type);
+      }
+    }
+  } else {
+    IDColiInputUtil::getSphere(input, unknown150, unknown1b8, true);
+    input.unknowna0 = unknown04;
+    if (isGrandCheck) {
+      for (IDColiObj *object = IDColiManager::get()->unknown08[0].m_head; object != nullptr; object = object->unknown10) {
+        isHit |= static_cast<IDColiObjGrand *>(object)->unknown055(unknown10, input, false);
+      }
+    }
+    if (isWallCheck) {
+      for (IDColiObj *object = IDColiManager::get()->unknown08[0].m_head; object != nullptr; object = object->unknown10) {
+        isHit |= static_cast<IDColiObjGrand *>(object)->unknown055(unknown10, input, true);
+      }
+      for (IDColiObj *object = IDColiManager::get()->unknown08[3].m_head; object != nullptr; object = object->unknown10) {
+        isHit |= static_cast<IDColiObjGrdChar *>(object)->testWallSphere(unknown10, input);
+      }
+    }
+    if (isObjectCheck) {
+      IDColiObjBase *base = m_iDColiObjChar;
+      IDColiObjBase *prev = base->unknown188[0];
+      IDColiObjBase *next = base->unknown198[0];
+      for (IDColiObjBase *node = unknown172(base, unknown1b0, prev); node != nullptr; node = unknown172(base, unknown1b0, prev)) {
+        isHit |= static_cast<IDColiObjCharCheck *>(node)->testTypeSphere(unknown10, input, type);
+      }
+      for (IDColiObjBase *node = unknown173(base, unknown1b0, next); node != nullptr; node = unknown173(base, unknown1b0, next)) {
+        isHit |= static_cast<IDColiObjCharCheck *>(node)->testTypeSphere(unknown10, input, type);
+      }
+    }
+  }
+  return isHit;
+}
+
 void IDColiMove::calcColiShapeParms() {
   wrlResTempVec wallVec[32];
   unknown120 = 0;
