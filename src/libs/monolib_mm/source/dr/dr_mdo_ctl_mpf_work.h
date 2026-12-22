@@ -23,9 +23,10 @@ struct MdsMpfObjData {
   u16 unknown02; // Inferred role: scale in percent; original member name unknown.
   u8 _04[0x06 - 0x04];
   u16 unknown06; // Inferred role: object type; original member name unknown.
-  u8 _08[0x0c - 0x08];
+  f32 unknown08; // Inferred role: clip radius of an object; original member name unknown.
   f32 unknown0c; // Inferred role: range added to the radius of a tree node; original member name unknown. Read by DrMdoCtlMpfInst::calcInstMpf (0x71007f9fc4).
-  u8 _10[0x18 - 0x10];
+  u32 unknown10; // Inferred role: index of the first position of the object; original member name unknown.
+  u8 _14[0x18 - 0x14];
 };
 
 static_assert(offsetof(MdsMpfObjData, unknown02) == 0x02, "");
