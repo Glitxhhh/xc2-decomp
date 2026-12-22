@@ -3,6 +3,7 @@
 #include <math.h>
 #include <string.h>
 
+#include "bdat.h"
 #include "dr/dr_creator.h"
 #include "dr/dr_light_man.h"
 #include "dr/dr_light_obj.h"
@@ -77,6 +78,19 @@ static_assert(offsetof(unknown007, unknown08) == 0x08, "");
 static_assert(offsetof(unknown007, unknown14) == 0x14, "");
 static_assert(offsetof(unknown007, unknown20) == 0x20, "");
 
+// Inferred role: curve of one channel in a rim bloom file; original type name unknown.
+struct unknown017 {
+  char unknown00[16];                    // Inferred role: channel name; original member name unknown.
+  s32 unknown10;                         // Inferred role: key num; original member name unknown.
+  RimBloomCalc::unknown001 unknown14[1]; // Inferred role: keys; original member name unknown.
+};
+
+// Inferred role: rim bloom file; original type name unknown.
+struct unknown016 {
+  u8 unknown00[0x20];   // Inferred role: header; original member name unknown.
+  unknown017 unknown20; // Inferred role: first channel; original member name unknown.
+};
+
 } // namespace
 
 void EffectManager::addForce(const AddForceParam *param) {
@@ -84,6 +98,13 @@ void EffectManager::addForce(const AddForceParam *param) {
     effect::SystemManager::getPtr()->unknown10.push_back(*param);
   }
 }
+
+const EffectManager::unknown015 EffectManager::s_loadFileName[4] = {
+    {"effect/common/common_tex.wiefb", 1},
+    {"effect/common/common_mdo.wiefb", 2},
+    {"effect/common/common_pack_battle.wiefb", 0},
+    {"effect/common/common_pack_field.wiefb", 0},
+};
 
 bool EffectManager::s_bDispCost = false;
 bool EffectManager::s_bEFP = false;
@@ -322,6 +343,201 @@ bool EffectManager::finalize() {
 }
 
 bool EffectManager::isCommonLoaded() { return commonLoaded(); }
+
+bool EffectManager::commonLoaded() {
+  bool isLoaded = false;
+  switch (unknown27c0) {
+  case 0:
+    for (u32 i = 0; i < 4; i++) {
+      unknown1fb8.push_back({RenderResource::request(unknown30, s_loadFileName[i].unknown00, 10), nullptr});
+    }
+    unknown27c0++;
+    break;
+  case 1: {
+    bool isReady = true;
+    for (u32 i = 0; i < 4; i++) {
+      RenderResource *resource = unknown1fb8[i].unknown00;
+      if (resource != nullptr) {
+        isReady &= resource->valid();
+      }
+    }
+    if (isReady) {
+      unknown27c0++;
+    }
+    break;
+  }
+  case 2:
+    for (u32 i = 0; i < 4; i++) {
+      unknown008 &entry = unknown1fb8[i];
+      if (entry.unknown00 != nullptr && entry.unknown00->getAssetSize() != 0) {
+        switch (s_loadFileName[i].unknown08) {
+        case 1:
+        case 2:
+          effect::SystemManager::get()->es_regist(entry.unknown00->getAssetData(), entry.unknown00->getAssetSize());
+          break;
+        case 0:
+          entry.unknown08 = EffectPack::createFromMemory(entry.unknown00->getAssetData(), entry.unknown00->getAssetSize(), s_loadFileName[i].unknown00, true);
+          break;
+        }
+      }
+    }
+    unknown27c0++;
+    break;
+  case 3:
+    unknown27c0 = 4;
+    break;
+  case 4:
+    unknown27c0 = 5;
+    break;
+  case 5: {
+    u8 *bdat = Bdat::getFP("BTL_HitEffectRim");
+    int top = Bdat::getIdTop(bdat);
+    int count = Bdat::getIdCount(bdat);
+    mm::mtl::FixStr<256> path;
+    for (int i = 0; i < count; i++) {
+      path.format("effect/common/rimbloom/%s.rimb", Bdat::getValCheck(bdat, "RimName", top + i, 7));
+      unknownfa8.push_back({RenderResource::request(unknown30, path.c_str(), 10), nullptr});
+    }
+    bdat = Bdat::getFP("BTL_VolumeFade");
+    top = Bdat::getIdTop(bdat);
+    count = Bdat::getIdCount(bdat);
+    path.clear();
+    for (int i = 0; i < count; i++) {
+      path.format("effect/common/vanish/%s.dprm", Bdat::getValCheck(bdat, "VolumeName", top + i, 7));
+      unknown7a0.push_back({RenderResource::request(unknown30, path.c_str(), 10), nullptr});
+    }
+    bdat = Bdat::getFP("BTL_VtxParticle");
+    top = Bdat::getIdTop(bdat);
+    count = Bdat::getIdCount(bdat);
+    path.clear();
+    for (int i = 0; i < count; i++) {
+      path.format("effect/common/vtxparticle/%s.vpr", Bdat::getValCheck(bdat, "Name", top + i, 7));
+      unknown17b0.push_back({RenderResource::request(unknown30, path.c_str(), 10), nullptr});
+    }
+    unknown27c0++;
+    break;
+  }
+  case 6: {
+    bool isReady = true;
+    u8 *bdat = Bdat::getFP("BTL_HitEffectRim");
+    Bdat::getIdTop(bdat);
+    int count = Bdat::getIdCount(bdat);
+    for (int i = 0; i < count; i++) {
+      unknown008 &entry = unknownfa8[i];
+      if (entry.unknown00 != nullptr) {
+        isReady &= entry.unknown00->valid();
+      }
+    }
+    bdat = Bdat::getFP("BTL_VolumeFade");
+    Bdat::getIdTop(bdat);
+    count = Bdat::getIdCount(bdat);
+    for (int i = 0; i < count; i++) {
+      unknown008 &entry = unknown7a0[i];
+      if (entry.unknown00 != nullptr) {
+        isReady &= entry.unknown00->valid();
+      }
+    }
+    for (size_t i = 0; i < unknown17b0.size(); i++) {
+      RenderResource *resource = unknown17b0.at(i)->unknown00;
+      if (resource != nullptr) {
+        isReady &= resource->valid();
+      }
+    }
+    if (isReady) {
+      unknown27c0++;
+    }
+    break;
+  }
+  case 7: {
+    u8 *bdat = Bdat::getFP("BTL_HitEffectRim");
+    int top = Bdat::getIdTop(bdat);
+    int count = Bdat::getIdCount(bdat);
+    for (int i = 0; i < count; i++) {
+      unknown008 &entry = unknownfa8[i];
+      if (entry.unknown00 != nullptr && entry.unknown00->getAssetSize() != 0) {
+        const unknown016 *file = static_cast<const unknown016 *>(entry.unknown00->getAssetData());
+        RimBloomCalc &calc = m_rimBloomCalc[i + top];
+        memcpy(calc.unknownc60, file->unknown00, sizeof(calc.unknownc60));
+        const unknown017 *curve = &file->unknown20;
+        for (int channel = 0; channel < 3; channel++) {
+          RimBloomCalc::unknown002 values;
+          values.unknown00 = curve->unknown00;
+          const RimBloomCalc::unknown001 *key = curve->unknown14;
+          int keyNum = curve->unknown10;
+          for (int i = 0; i < keyNum; i++, key++) {
+            values.unknown18.push_back(*key);
+          }
+          calc.unknown00[channel] = values;
+          curve = static_cast<const unknown017 *>(static_cast<const void *>(key));
+        }
+        calc.calcEndFrame();
+      }
+    }
+    bdat = Bdat::getFP("BTL_VolumeFade");
+    top = Bdat::getIdTop(bdat);
+    count = Bdat::getIdCount(bdat);
+    for (int i = 0; i < count; i++) {
+      unknown008 &entry = unknown7a0[i];
+      if (entry.unknown00 != nullptr && entry.unknown00->getAssetSize() != 0) {
+        m_volumeFadeParam[i + top] = static_cast<const VolumeFadeParams *>(entry.unknown00->getAssetData());
+      }
+    }
+    bdat = Bdat::getFP("BTL_VtxParticle");
+    top = Bdat::getIdTop(bdat);
+    for (size_t i = 0; i < unknown17b0.size(); i++) {
+      unknown008 &entry = *unknown17b0.at(i);
+      if (entry.unknown00 != nullptr && entry.unknown00->getAssetSize() != 0) {
+        m_mdlVtxParticle[i + top] = static_cast<const ml::MdlVtxParticle *>(entry.unknown00->getAssetData());
+      }
+    }
+    unknown27c0++;
+    break;
+  }
+  default:
+    isLoaded = 2 < unknown2fd0;
+    break;
+  }
+  if (unknown2fd0 == 0) {
+    u8 *bdat = Bdat::getFP("EFF_KizunaLink");
+    mm::mtl::FixStr<256> path;
+    for (int i = 0; i < Bdat::getIdCount(bdat); i++) {
+      path.format("effect/common/kizuna/%s.witex", Bdat::getValCheck(bdat, "Texture", Bdat::getIdTop(bdat) + i, 7));
+      unknown27c8.push_back({RenderResource::request(unknown30, path.c_str(), 10), nullptr});
+    }
+    for (int level = 1; level <= 6; level++) {
+      unknown006 &param = unknown37868[level - 1];
+      param.unknown00 = static_cast<s16>(Bdat::getValCheck(bdat, "WaveSpeed", level, 5)) / 100.0f;
+      param.unknown04 = static_cast<s16>(Bdat::getValCheck(bdat, "WavePower", level, 5)) / 100.0f;
+      param.unknown08 = static_cast<s16>(Bdat::getValCheck(bdat, "WaveInterval", level, 5)) / 100.0f;
+      param.unknown0c = static_cast<s16>(Bdat::getValCheck(bdat, "UTiling", level, 5)) / 100.0f;
+      param.unknown10 = static_cast<s16>(Bdat::getValCheck(bdat, "VTiling", level, 5)) / 100.0f;
+      param.unknown14 = static_cast<s16>(Bdat::getValCheck(bdat, "UScroll", level, 5)) / 100.0f;
+      param.unknown18 = static_cast<s16>(Bdat::getValCheck(bdat, "VScroll", level, 5)) / 100.0f;
+      param.unknown1c = static_cast<s16>(Bdat::getValCheck(bdat, "Bloom", level, 5)) / 100.0f;
+      param.unknown20 = Bdat::getValCheck(bdat, "Red1", level, 1);
+      param.unknown21 = Bdat::getValCheck(bdat, "Green1", level, 1);
+      param.unknown22 = Bdat::getValCheck(bdat, "Blue1", level, 1);
+      param.unknown23 = Bdat::getValCheck(bdat, "Alpha1", level, 1);
+      param.unknown24 = Bdat::getValCheck(bdat, "Red2", level, 1);
+      param.unknown25 = Bdat::getValCheck(bdat, "Green2", level, 1);
+      param.unknown26 = Bdat::getValCheck(bdat, "Blue2", level, 1);
+      param.unknown27 = Bdat::getValCheck(bdat, "Alpha2", level, 1);
+    }
+    unknown2fd0++;
+  } else if (unknown2fd0 == 1) {
+    bool isReady = true;
+    for (u32 i = 0; i < unknown27c8.size(); i++) {
+      RenderResource *resource = unknown27c8.at(i)->unknown00;
+      if (resource != nullptr) {
+        isReady &= resource->valid();
+      }
+    }
+    if (isReady) {
+      unknown2fd0++;
+    }
+  }
+  return isLoaded;
+}
 
 void EffectManager::getNum(u32 &emitterNum, u32 &particleNum, u32 &drawNum) {
   if (effect::SystemManager::isValid()) {

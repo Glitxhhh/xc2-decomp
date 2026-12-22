@@ -1014,3 +1014,18 @@ About fifty commits of undefined functions in classes that otherwise matched. Mo
 - **A shared tail helper can merge the arms that call it.** In `destroyComponent`, templates per component keep the match and helpers for a run of seven do not (4593 instructions). Try the smallest helper first.
 - **A culling or select computed by a helper used in two functions fixes the registers of both.** `DrMdoCtl::mpfZPrePassRender` (0x71007f6e4c, 347 instructions) and `mpfDrawRender` (0x71007f7450, 272) had differed in registers only since November.
 - **A draft missing on disk can be rebuilt from the session logs** by replaying the edits of the session that wrote it.
+
+## Block layout, stack slots and helpers (2026-12-22)
+
+- **Branches as one `if / else if / else` chain, not early returns inside the first arm.** `IDColiObjData::calcNodeMatrix` (0x71008d4ec0, 907 instructions) is 14 lines long; with a return in the first arm the stores of the aliased matrix product come out in another order.
+- **Swap the arms of a large `if / else` before searching for stack slots.** Writing `GfAssetSetupBlade::setup` (0x71001bfee8, 1509 instructions) with `if (!m_allWeapon)` first took it from 58 differing rows to 11.
+- **A string that shares a stack slot with the object built from its result was in a helper returning the value.** `GfMenuObjPartyForm::initialize` (0x71004a64f8, 689 instructions). Temporaries written directly keep a slot each; those of an inlined helper share it.
+- **Move a loop body, or a search loop, into its own helper when its blocks will not lay out.** `GfMenuObjCharSelect::moveCharSubMenuOut` (0x7100432334, 236 instructions) and `GfMenuObjUtil::getMissionCondBladeCount` (0x71004df500, 241).
+- **A static helper is inlined into a caller only if clang does not defer it.** The remark "increases the cost of inlining ... in other contexts" names the case; a helper that costs 275 or more when its callee is decided avoids it.
+- **`if (it != end) { do { } while (++it != end); }` keeps a load inside the loop** where a plain `for` hoists it, when the code after the loop starts with the same load. `pc::LookAtPlugin::updateHoldHandles` (0x71005793f4, 354 instructions).
+- **Two letter ranges side by side fold into `and #0xffffffdf`.** `(c >= 'a' && c <= 'z') || (c >= 'A' && c <= 'Z')`, in that order; `c & ~0x20` shrinks the mask. `debug::DebugInputKeyboard::updateImpl` (0x7100161b8c, 389 instructions).
+- **`vec.at(i)->` drops the assert block that `vec[i]` keeps** inside `i < size()`. `EffectManager::commonLoaded` (0x710016d2dc, 1052 instructions).
+- **Normalise a quaternion in the caller, after the inlined interpolation**, to get the game's operand order and no reloads. `SlopeGroundSolver::calcRotate` (0x7100184f94, 308 instructions).
+- **A vtable store between two "base" member stores means that the second member belongs to the derived class.** `DrShdLgtDynamic` and its children.
+- **Three adjacent zero floats declared as one `mm::Vec3` merge their stores differently from three scalars.** `DrPixlSkyDome`, inlined in the `DrPixlPostMan` constructor (491 instructions).
+- **Check in Torna for a helper before inventing one.** Another inlining decision there can leave it as a real function, with its symbol.
