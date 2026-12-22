@@ -25,6 +25,7 @@
 #include "gf/data/gf_data_driver_skill.h"
 #include "gf/data/gf_data_enemy.h"
 #include "gf/data/gf_data_event.h"
+#include "gf/data/gf_data_field_skill.h"
 #include "gf/data/gf_data_game.h"
 #include "gf/data/gf_data_hana.h"
 #include "gf/data/gf_data_item.h"
@@ -603,6 +604,69 @@ void GfGameUtil::findBladeSkillList(mm::mtl::FixedVector<GfMenuFieldSkill::Blade
       }
     }
   }
+}
+
+bool GfGameUtil::evalSumFs(int condition, u32 option) {
+  u8 *bdat = GfDataBdat::getFP(BDAT_FLD_FIELD_SKILL_SETTING);
+  u16 skill1 = Bdat::getValCheck(bdat, "FieldSkillID1", condition, 2);
+  u32 id1 = skill1;
+  u32 level1 = 0;
+  if (skill1) {
+    level1 = Bdat::getValCheck(bdat, "FieldSkillLevel1", condition, 1);
+  }
+  u16 skill2 = Bdat::getValCheck(bdat, "FieldSkillID2", condition, 2);
+  u32 id2 = skill2;
+  u32 level2 = 0;
+  if (skill2) {
+    level2 = Bdat::getValCheck(bdat, "FieldSkillLevel2", condition, 1);
+  }
+
+  bool isMet = true;
+  if (skill1) {
+    u32 sum = getFsLevelSum(id1);
+    isMet = static_cast<u8>(level1) <= sum;
+  }
+  bool isComplete = false;
+  if (!skill2) {
+    GfDataFieldSkill::setFieldSkillSettingAccessed(condition);
+    isComplete = isMet;
+  } else {
+    u32 sum = getFsLevelSum(id2);
+    isMet &= static_cast<u8>(level2) <= sum;
+    GfDataFieldSkill::setFieldSkillSettingAccessed(condition);
+    isComplete = isMet;
+  }
+  if (isComplete) {
+    GfDataFieldSkill::setFieldSkillSettingComplete(condition);
+  }
+
+  {
+    GfMenuFieldSkill::StartParam param;
+    // Without this store the zero stores of the constructor come out in another order: 2 rows.
+    param.unknown100 = nullptr;
+    param.unknown00 = 1;
+    if (skill1) {
+      findBladeSkillList(param.unknown08, id1);
+    }
+    if (skill2) {
+      findBladeSkillList(param.unknown08, id2);
+    }
+    param.unknown100 = GfDataBdat::getFP(BDAT_FLD_FIELDSKILLPLACE);
+    param.unknown108 = static_cast<u16>(Bdat::getValCheck(bdat, "Name", condition, 2));
+    param.unknown110 = GfDataBdat::getFP(BDAT_FLD_GMKNAME);
+    param.unknown118 = option;
+    param.unknown11c = condition;
+    param.unknown120.push_back({skill1, static_cast<u8>(level1)});
+    param.unknown120.push_back({skill2, static_cast<u8>(level2)});
+    param.unknown130 = !isComplete;
+    GfMenuFieldSkill::start(param);
+  }
+
+  if (isComplete) {
+    SCOM_FIELD_SKILL::create(id1);
+    SCOM_FIELD_SKILL::create(id2);
+  }
+  return isComplete;
 }
 
 u32 GfGameUtil::getFsLevelSum(u32 fieldSkill) {

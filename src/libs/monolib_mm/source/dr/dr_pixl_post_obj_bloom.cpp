@@ -17,6 +17,7 @@
 #include "dr/dr_shd_data_list.h"
 #include "dr/dr_shd_data_obj.h"
 #include "dr/dr_shd_man.h"
+#include "grlib/cglib_color_ctl.h"
 #include "grlib/cglib_ctl_shader.h"
 #include "grlib/cglib_render_target.h"
 #include "grlib/cglib_shader.h"
@@ -415,6 +416,53 @@ void DrPixlPostObjBloom::calculateLensFlare() {
     }
   }
   unknown30->setColorInvalidate();
+}
+
+// Inferred name; kept as an exception to the unknown-name rule (AGENTS.md): single-user helper whose existence only the match proves; rename if a sibling build gives a symbol.
+// Role: the buffer the bloom render reads. Written in bloomRender the selection gives `csel eq` with the addresses swapped (116 instructions, 1 row).
+static inline DrPixlRenderTarget *&getBloomSource(DrPixlPostObjBloom &bloom) { return bloom.m_drMan->unknown120[bloom.m_drMan->unknown1c98]->unknownf73 ? bloom.unknown20 : bloom.unknown18; }
+
+void DrPixlPostObjBloom::bloomRender() {
+  static const GrlBlendFunc blendFuncs[] = {GRL_BLEND_FUNC_ZERO,
+                                            GRL_BLEND_FUNC_ONE,
+                                            GRL_BLEND_FUNC_SRC_COLOR,
+                                            GRL_BLEND_FUNC_ONE_MINUS_SRC_COLOR,
+                                            GRL_BLEND_FUNC_SRC_ALPHA,
+                                            GRL_BLEND_FUNC_ONE_MINUS_SRC_ALPHA,
+                                            GRL_BLEND_FUNC_UNKNOWN_7,
+                                            GRL_BLEND_FUNC_UNKNOWN_8,
+                                            GRL_BLEND_FUNC_UNKNOWN_9,
+                                            GRL_BLEND_FUNC_ONE_MINUS_DST_COLOR,
+                                            GRL_BLEND_FUNC_UNKNOWN_11,
+                                            static_cast<GrlBlendFunc>(97),
+                                            static_cast<GrlBlendFunc>(98),
+                                            static_cast<GrlBlendFunc>(99),
+                                            static_cast<GrlBlendFunc>(100)};
+  DrPixlPostParm *postParm = m_drMan->unknown120[m_drMan->unknown1c98];
+  DrAPGxType::setupBloomAddMaterial(blendFuncs[postParm->unknownb8], blendFuncs[postParm->unknownbc]);
+  DrShdDataList *shdList = m_drMan->m_drShdMan->m_drShdDataList;
+  DrShdDataObj *shader = shdList->getPostShdObj(10);
+  shdList->bindQuadsTex();
+  shader->setupShader(0u);
+  grlib::CGLibUniformEtcUtility uniform(shader);
+  uniform.setUseUniformBlock("U_POST");
+  DrPixlRenderTarget *color = m_drPixlMan->unknown7f0->unknown138;
+  u32 scaleOffset = uniform.unknown001("gScal");
+  f32 height = static_cast<f32>(color->unknownc0);
+  f32 width = static_cast<f32>(color->unknownbc);
+  f32 work[4];
+  work[0] = (width - 1.0f) / width;
+  work[1] = (height - 1.0f) / height;
+  work[2] = 1.0f / (width + width);
+  work[3] = 1.0f / (height + height);
+  uniform.setF32SetVec4(scaleOffset, work);
+  int location = (shader->unknown38 + shader->unknown58)->getTextureLocation("s0");
+  DrAPCache *apCache = m_drMan->m_drAPCache;
+  apCache->beginTexSampling(2, 1);
+  apCache->setTexture(*getBloomSource(*this)->unknown70, location);
+  uniform.updateData();
+  uniform.setUniformBlock();
+  shdList->renderQuads();
 }
 
 void DrPixlPostObjBloom::calcCollectRender(bool isVolume) {

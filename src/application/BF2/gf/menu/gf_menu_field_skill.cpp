@@ -3,6 +3,7 @@
 #include <new>
 
 #include "fw/fw_update_info.h"
+#include "gf/gf_allocator.h"
 #include "gf/menu/call/gf_menu_call_context.h"
 #include "gf/menu/gf_menu_reference.h"
 #include "gf/menu/object/gf_menu_obj_field_skill.h"
@@ -10,6 +11,13 @@
 #include "mm_mtl/reference_object.h"
 
 namespace gf {
+
+GfMenuFieldSkill::GfMenuFieldSkill(const GfSetupParam &param)
+    : m_fsm(getAllocator(ALLOCATOR_UNKNOWN_0)), unknown1f8(nullptr), unknown200(nullptr), unknown208(nullptr), unknown210(0), unknown214(0), unknown218(false) {
+  // Without this store the zero stores of the constructor come out in another order: 2 rows.
+  m_startParam.unknown100 = nullptr;
+  unknown1f8 = GfMenuCallContext::create();
+}
 
 GfMenuFieldSkill::~GfMenuFieldSkill() { mm::mtl::safeRelease(unknown1f8); }
 

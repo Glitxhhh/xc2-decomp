@@ -121,6 +121,8 @@ public:
 
   // Name from the game symbol gf::GfMenuFieldSkill::StartParam::operator=.
   struct StartParam {
+    StartParam() : unknown00(0), unknown100(nullptr), unknown108(0), unknown110(nullptr), unknown118(0), unknown11c(0), unknown130(0) {}
+
     // Inferred role: element of unknown120; original type name unknown.
     struct unknown001 {
       u16 unknown00; // Inferred role: field skill id; original member name unknown.
@@ -132,7 +134,7 @@ public:
     u8 *unknown100;                                     // Role and original member name unknown; handed to OpenResultParam::unknown08 as a pointer by StateDispResult::onEnter (0x71003baf54).
     u32 unknown108;                                     // Role and original member name unknown.
     u8 _10c[0x110 - 0x10c];
-    u64 unknown110;                                 // Role and original member name unknown.
+    u8 *unknown110;                                 // Role and original member name unknown; evalSumFs stores the gimmick name table.
     u32 unknown118;                                 // Role and original member name unknown.
     u32 unknown11c;                                 // Role and original member name unknown; read by StateDispResult::onEnter (0x71003baf54).
     mm::mtl::FixedVector<unknown001, 2> unknown120; // Role and original member name unknown.

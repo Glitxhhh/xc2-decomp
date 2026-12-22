@@ -252,7 +252,8 @@ public:
   f32 m_borderBlmMax;    // Inferred role: border blm max; named after the game accessor ml::ScnRenderDrSysParmAcc::getBorderBlmMax.
   f32 m_blmWeight[2][5]; // Inferred role: blm weight (getBlmWeight returns its start), then the saturation of the system ini keys blm_weight and blm_saturation.
   f32 m_blmStr[3][5];    // Inferred role: blm str (getBlmStr), gauss (getBlmGauss) and deviation, after the system ini keys blm_str, blm_gauss and blm_deviation.
-  u8 _00b8[0x00c0 - 0x00b8];
+  s32 unknownb8;         // Inferred role: source blend index of the bloom add; original member name unknown.
+  s32 unknownbc;         // Inferred role: destination blend index of the bloom add; original member name unknown.
   f32 unknownc0[1];      // Inferred role: bloom parameter copied from the default post parm by updateBloomParams (the word after it is the u32 unknownc4); original member name unknown.
   u32 unknownc4;         // Inferred role: bloom parameter blended through float by DrEnvColiParameter::calcParams (0x71007d3570); original member name unknown.
   f32 m_blmLensSub;      // Inferred role: blm lens sub; named after the game accessor ml::ScnRenderDrSysParmAcc::getBlmLensSub.
