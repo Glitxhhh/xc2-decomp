@@ -412,9 +412,9 @@ void ScnRenderDrSysParmAcc::setMdlHeightTexSkip(bool mdlHeightTexSkip) { m_drMan
 
 bool ScnRenderDrSysParmAcc::isMdlHeightTexSkip() const { return m_drMan->m_mdlHeightTexSkip; }
 
-void ScnRenderDrSysParmAcc::setSeamMapOpenMode(bool seamMapOpenMode) { m_drMan->m_seamMapOpenMode = seamMapOpenMode; }
+void ScnRenderDrSysParmAcc::setSeamMapOpenMode(bool seamMapOpenMode) { m_drMan->unknown073(seamMapOpenMode); }
 
-bool ScnRenderDrSysParmAcc::isSeamMapOpenMode() const { return m_drMan->m_seamMapOpenMode; }
+u8 ScnRenderDrSysParmAcc::isSeamMapOpenMode() const { return m_drMan->m_seamMapOpenMode; }
 
 void ScnRenderDrSysParmAcc::setScreenDispOff(bool screenDispOff) { m_drMan->m_screenDispOff = screenDispOff; }
 

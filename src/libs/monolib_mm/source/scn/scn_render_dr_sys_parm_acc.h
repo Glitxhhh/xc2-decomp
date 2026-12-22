@@ -203,7 +203,7 @@ public:
   void setMdlHeightTexSkip(bool mdlHeightTexSkip);
   bool isMdlHeightTexSkip() const;
   void setSeamMapOpenMode(bool seamMapOpenMode);
-  bool isSeamMapOpenMode() const;
+  u8 isSeamMapOpenMode() const; // The member is a byte that DrMdoCtlSeam::calcFastUpdate compares with 0.
   void setScreenDispOff(bool screenDispOff);
   FILE_PRIO getSeamMapPriMdl() const;
   FILE_PRIO getSeamMapPriColi() const;

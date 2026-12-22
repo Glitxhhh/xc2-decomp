@@ -181,6 +181,8 @@ public:
   void openHistgramDebugWindow(WinProc *window);
   void memcpyLcDMA(void *destination, const void *source, u32 size);
   u32 getMem1AlphaFree();
+  // Inferred role: sets the seam map open mode; original name unknown. Without it ScnRenderDrSysParmAcc::setSeamMapOpenMode keeps its 5 instructions but does not match.
+  void unknown073(bool seamMapOpenMode) { m_seamMapOpenMode = seamMapOpenMode; }
   void setGblIdx(s32 id);
   void offGblIdx(s32 id);
   // Name from Xenoblade Chronicles DE: _ZNK2ml5DrMan8isGblIdxEi (same class, same bit test of the global index table; the DE copy also tests a second table).
@@ -331,7 +333,7 @@ public:
   bool m_mdlHeightTexSkip;  // Inferred role: mdl height tex skip; named after the game accessor ml::ScnRenderDrSysParmAcc::isMdlHeightTexSkip.
   bool m_heightTexSkip;     // Inferred role: height tex skip; named after the game accessor ml::ScnRenderDrSysParmAcc::isHeightTexSkip.
   bool m_seamHeightTexSkip; // Inferred role: seam height tex skip; named after the game accessor ml::ScnRenderDrSysParmAcc::isSeamHeightTexSkip.
-  bool m_seamMapOpenMode;   // Inferred role: seam map open mode; named after the game accessor ml::ScnRenderDrSysParmAcc::isSeamMapOpenMode.
+  u8 m_seamMapOpenMode;     // Inferred role: seam map open mode; named after the game accessor ml::ScnRenderDrSysParmAcc::isSeamMapOpenMode.
   bool m_screenDispOff;     // Inferred role: screen disp off; named after the game accessor ml::ScnRenderDrSysParmAcc::setScreenDispOff.
   bool m_writeZBuffer;      // Inferred role: write z buffer; named after the game accessor ml::ScnRenderDrSysParmAcc::setWriteZBuffer.
   u8 _1cca[0x1ccc - 0x1cca];
