@@ -407,6 +407,94 @@ bool PlayerCamera::isResetClimb() {
   return diff > 1.4835299f && diff < 4.7996554f;
 }
 
+void PlayerCamera::updateTracking(bool param1, bool param2) {
+  PlayerCameraTarget *target = PlayerCameraTarget::get();
+  mm::Vec3 position = unknown100;
+  f32 rate;
+  if (m_GF_OBJ_HANDLE == unknown020 || !target->unknown45) {
+    if (!unknown126 && !unknown5190) {
+      unknown51a0.x = position.x;
+      unknown51a0.z = position.z;
+      rate = 0.2f;
+    } else {
+      bool &isMoving = unknown5190;
+      if (unknown126) {
+        isMoving = true;
+        unknown126 = false;
+      }
+      f32 distance = sqrtf((position.x - unknown51a0.x) * (position.x - unknown51a0.x) + (position.z - unknown51a0.z) * (position.z - unknown51a0.z));
+      rate = 0.3f;
+      if (distance < 0.05f) {
+        isMoving = false;
+      }
+    }
+  } else {
+    unknown126 = true;
+    f32 distance = sqrtf((position.x - unknown51a0.x) * (position.x - unknown51a0.x) + (position.z - unknown51a0.z) * (position.z - unknown51a0.z));
+    bool &isMoving = unknown5190;
+    if (!isMoving) {
+      rate = 0.0f;
+      if (distance > 1.5f) {
+        isMoving = true;
+      }
+    } else {
+      rate = 0.1f;
+      if (distance < 0.05f) {
+        isMoving = false;
+      }
+    }
+  }
+
+  if (!param1) {
+    if (param2) {
+      unknown51a0.y = position.y;
+      unknown51b0 = position.y;
+    } else if (!target->unknown42) {
+      if (unknown125) {
+        unknown125 = false;
+        unknown51b0 = target->unknown48;
+      }
+      if (unknown51b0 - target->unknown48 < 1.0f) {
+        unknown51b0 = target->unknown48;
+      }
+      if (position.y < unknown51a0.y) {
+        unknown51a0.y = position.y;
+      }
+      if (target->unknown43) {
+        unknown51a0.y = position.y;
+      }
+      if (!target->unknown44) {
+        position.y = unknown100.y;
+        unknown51a0.y = position.y;
+        unknown51b0 = position.y;
+      }
+    } else {
+      if (!unknown125) {
+        unknown125 = true;
+        unknown51b0 = unknown51a0.y;
+      }
+      bool isLimit = target->unknown46;
+      f32 limit = target->unknown48;
+      f32 tracked = unknown51b0;
+      f32 current = unknown100.y;
+      position.y = mm::max(tracked, limit);
+      if (current < tracked) {
+        position.y = isLimit && current < limit ? limit : current;
+        unknown51a0.y = position.y;
+      }
+      if (target->unknown43) {
+        unknown51a0.y = position.y;
+      }
+    }
+  } else {
+    unknown51b0 = position.y;
+  }
+
+  unknown51a0.x += rate * (position.x - unknown51a0.x);
+  unknown51a0.y += (position.y - unknown51a0.y) * 0.2f;
+  unknown51a0.z += rate * (position.z - unknown51a0.z);
+}
+
 // Inferred helper: ease-out of the stick deflection; original name unknown. Evidence: inlined twice in gf::PlayerCamera::updatePadControl (1.0.0: 0x71001dc6e8); the same curve is
 // GimmickCamera::fastOut.
 static f32 unknown009(f32 t) {
