@@ -421,6 +421,64 @@ void GfObjManager::destroyAllObj(bool isIgnoreMap) {
   }
 }
 
+// Inferred name; kept as an exception to the unknown-name rule (AGENTS.md): single-user helper whose existence only the match proves; rename if a sibling build gives a symbol.
+// Role: casts a child object to GfObj, null without a child. Single user: unknown044 (0x71005a88bc). The null test inlined in the loop gives 323 instructions instead of 320: the assertion of the
+// list iterator is then not moved to the end.
+static GfObj *castChildObj(fw::UpdatableObject *object) {
+  if (object == nullptr) {
+    return nullptr;
+  }
+  return mm::mtl::dynamicCast<GfObj>(object);
+}
+
+static void unknown044(mm::mtl::FixedList<GF_OBJ_HANDLE *, 1024> &objs, GF_OBJ_HANDLE *handle);
+
+bool GfObjManager::destroyAssetObj(GF_OBJ_HANDLE *handle) {
+  if (handle == unknown020) {
+    return false;
+  }
+  mm::mtl::FixedList<GF_OBJ_HANDLE *, 1024> objs;
+  unknown044(objs, handle);
+  for (mm::mtl::FixedList<GF_OBJ_HANDLE *, 1024>::iterator it = objs.begin(); it != objs.end(); ++it) {
+    GfObjUtil::destroy(*it);
+  }
+  return true;
+}
+
+// Inferred role: collects a handle with its children, its followers and the other users of its asset; original name unknown. 0x71005a88bc, 320 instructions.
+static void unknown044(mm::mtl::FixedList<GF_OBJ_HANDLE *, 1024> &objs, GF_OBJ_HANDLE *handle) {
+  if (handle == unknown020) {
+    return;
+  }
+  if (mm::mtl::find(objs.begin(), objs.end(), handle) != objs.end()) {
+    return;
+  }
+  objs.push_back(handle);
+  GFOBJ_INFO *info = GfObjManager::getObjInfo(handle);
+  if (info == nullptr) {
+    return;
+  }
+  GfObj *obj = info->unknown18;
+  for (mm::mtl::IntrusiveList<fw::UpdatableObject>::iterator it = obj->unknownb8.begin(), last = obj->unknownb8.end(); it != last; ++it) {
+    unknown044(objs, castChildObj(it.operator->())->unknownf8);
+  }
+  if (GfObjManager::get() != nullptr) {
+    mm::mtl::FixedList<GF_OBJ_HANDLE *, 768> follows;
+    if (GfObjManager::get()->getFollowObj(follows, handle)) {
+      for (mm::mtl::FixedList<GF_OBJ_HANDLE *, 768>::iterator it = follows.begin(); it != follows.end(); ++it) {
+        unknown044(objs, *it);
+      }
+    }
+  }
+  mm::mtl::FixedList<GF_OBJ_HANDLE *, 1024> assetObjs;
+  GfAssetManager::getObjectByUsingAssetHandle(assetObjs, GfObjUtil::getAssetHandle(handle));
+  for (GF_OBJ_HANDLE *const &assetObj : assetObjs) {
+    if (objs.end() == mm::mtl::find(objs.begin(), objs.end(), assetObj)) {
+      unknown044(objs, assetObj);
+    }
+  }
+}
+
 void GfObjManager::getObjList(mm::mtl::FixedList<GF_OBJ_HANDLE *, 768> &objs) {
   objs.clear();
   for (mm::mtl::FixedList<GF_OBJ_HANDLE *, 2048>::iterator it = unknown432260.begin(); it != unknown432260.end(); ++it) {
