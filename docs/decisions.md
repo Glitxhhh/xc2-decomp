@@ -8,7 +8,7 @@ Source comments cite these texts: `ruling 2`, `P2`, `decision 48`, `decision 202
 
 - **Rulings 1 to 9** are the base rules, about single-use locals, scopes, orders, statements without effect, erased arguments, bit helpers, duplicated source and one-user helpers. Each decision cites them as `ruling N`.
 - **Principles P1 to P5** generalise the rulings. A question that a ruling answers is answered by the ruling; a question that only a principle covers is answered by the principle.
-- **Decisions 1 to 61** apply the rulings and principles to a specific form in a specific function, or settle a case that no ruling covers.
+- **Decisions 1 to 62** apply the rulings and principles to a specific form in a specific function, or settle a case that no ruling covers.
 - A form that no ruling, principle or decision covers is not extended from the nearest one by analogy: it is reported with its evidence (assembly, addresses, forms tried).
 - **Reserved areas.** The `ui` namespace (see [CONTRIBUTING.md](../CONTRIBUTING.md)) and the libraries `battle`, `eflib`, `grlib`, `anmlib`, `wnd` and the SDK declarations of `nn` are reserved for the contributor who works on them. A function that needs a change there is left alone and the needed change is reported to that contributor; no file of a reserved area is edited for a match, because the edit would conflict with that work (principle P5).
 
@@ -80,6 +80,7 @@ Derived from rulings 1 to 9; they cover every question after them.
 - Helpers, names and written-out code: 25 to 32, 41, 42, 50, 58.
 - Devices kept out of the tree (declared but undefined specialisations, `inline` under the real name): 41, 51.
 - Refusals: 9, 43, 53.
+- Defects of the game that are reproduced: 5, 62.
 - Embedded public libraries (zlib, utf8.h, FastLZ): 59.
 - Changes needed in a reserved area: 22, 37, 52.
 
@@ -451,6 +452,13 @@ The seven `mm::mtl::Queue<T>::erase` instantiations of the `GfMenuObj...Info` cl
 - **Why.** Naming a value or an element before using it is ordinary code, and the reader learns nothing from a comment about the compiler.
 - **Scope.** Every other form is tried first (helpers, accessors, order of the statements, reading the member again): several functions held for such a local matched with a better form. Any other reference, for example to a member or a flag, stays refused, and so do the `word` and `mask` locals of decision 9.
 - **Evidence.** `ml::DrMdoMat::setupResource` (0x7100805e6c, 163 instructions), `gf::GfFieldLod::BdatInfo::update` (133), `gf::GfMenuObjDrArtsSet2::setupWpnTypeIcon` (0x710044bc18, 485).
+
+### 62. An uninitialised read that the game itself does
+
+- **Rule.** Accepted when the game's code shows it: a variable that the game passes, copies or tests on a path where nothing writes it is left unwritten on that path in the source too. A comment at the read cites this decision, the addresses that show it and the forms tried that write the variable first.
+- **Why.** It is a defect of the original code. Writing the variable adds stores that the game does not have, so the corrected form is neither the original source nor a match.
+- **Scope.** All three are needed: the disassembly shows the read and no write on the path, the forms that define the value have been measured and do not match, and the read is not a dead argument. An argument that the caller never sets because the callee, defined in the unit, does not read it is written with its real value (ruling 6 and decision 60). Never used to reach a register or a stack slot.
+- **Evidence.** `ml::DrPixlMan::debugRenderCube` (0x7100847774, 304) and `debugRenderCubeArray` (0x7100847c34, 307): the matrix for a face above 5 and the last components of the parameter vector. `ml::DrShdLgtTileBasedDr::render` (0x710089ee60, 1262): the size of a shadow map that does not exist.
 
 ### Everything else
 

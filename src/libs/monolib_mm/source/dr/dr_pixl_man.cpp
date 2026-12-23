@@ -53,6 +53,7 @@
 #include "mm_math/mm_mat44.h"
 #include "mm_math/mm_math.h"
 #include "mm_math/mm_pnt.h"
+#include "mm_math/mm_rect.h"
 #include "mm_math/mm_vec4.h"
 #include "mm_mtl/fixed_array.h"
 #include "mtl/alloc_handle.h"
@@ -1721,6 +1722,141 @@ void DrPixlMan::debugRenderCh(const grlib::CGLibTextureBuffer &texture, int x, i
   uniform.setUniformBlock();
   m_drMan->m_drAPCache->beginTexSampling(2, 0);
   m_drMan->m_drAPCache->setTexture(texture, location);
+  shdList->renderQuads();
+}
+
+void DrPixlMan::debugRenderCube(const grlib::CGLibTextureBuffer &texture, u32 face, u32 level, bool isAlpha, int x, int y, int width, int height, bool isGamma, f32 scale) {
+  DrCalcViewWork *viewWork = m_drMan->m_drCalcMan->m_drCalcViewWork;
+  DrShdMan *shdMan = m_drMan->m_drShdMan;
+  DrAPGxType::setupScreenQuads(false);
+  DrShdDataList *shdList = shdMan->m_drShdDataList;
+  DrShdDataObj *shader = shdList->getDebugShdObj(8);
+  u32 applyGamma = 2;
+  if (isGamma) {
+    applyGamma = 1;
+  }
+  shader->setDeclarationIdx(shader->getDeclarationOfs("APPLY_GAMMA"), applyGamma);
+  shader->setDeclarationIdx(shader->getDeclarationOfs("APPLY_ARRAY"), 1);
+  shdList->bindShdVertex();
+  shader->setupShader(0u);
+  grlib::CGLibUniformEtcUtility uniform(shader);
+  uniform.setUseUniformBlock("U_POST");
+  u32 ofsPos = uniform.unknown001("ofspos");
+  u32 proj = uniform.unknown001("proj");
+  int screenWidth = m_drMan->unknown5b8->unknown28;
+  int screenHeight = m_drMan->unknown5b8->unknown2c;
+  f32 scaleX = static_cast<f32>(width) / static_cast<f32>(screenWidth);
+  f32 scaleY = static_cast<f32>(height) / static_cast<f32>(screenHeight);
+  mm::Rect<f32> rect(-(1.0f - scaleX) + static_cast<f32>(x) / static_cast<f32>(screenWidth) * 2.0f, (1.0f - scaleY) - static_cast<f32>(y) / static_cast<f32>(screenHeight) * 2.0f, scaleX, scaleY);
+  uniform.setF32SetVec4(ofsPos, &rect.x);
+  uniform.setMat44SetMat44(proj, viewWork->unknown1c0);
+  int location = (shader->unknown38 + shader->unknown58)->getTextureLocation("gTex");
+  DrAPCache *apCache = m_drMan->m_drAPCache;
+  if (isAlpha) {
+    apCache->beginCubeTextureSampling(level != 0);
+  } else {
+    apCache->beginCubeTexturePointSampling(level != 0);
+  }
+  m_drMan->m_drAPCache->setTexture(texture, location);
+  u32 gmat = uniform.unknown001("gmat");
+  u32 gParam = uniform.unknown001("gParam");
+  mm::Mat44 matrix;
+  switch (face) {
+  case 0:
+    matrix.setRotY(-1.5707964f);
+    break;
+  case 1:
+    matrix.setRotY(1.5707964f);
+    break;
+  case 2:
+    matrix.unknown016(1.5707964f);
+    break;
+  case 3:
+    matrix.unknown016(-1.5707964f);
+    break;
+  case 4:
+    matrix.setRotY(0.0f);
+    break;
+  case 5:
+    matrix.setRotY(3.1415927f);
+    break;
+  }
+  // Decision 62: for a face above 5 the game passes the matrix unset (b.hi at 0x71008479e8 to 0x7100847bb4).
+  uniform.setMat44SetMat44(gmat, matrix);
+  mm::Vec4 param;
+  param.x = level;
+  param.y = scale; // Decision 62: z and w are passed unset, the game only stores x and y (0x7100847bd8).
+  uniform.setVec4SetVec4(gParam, param);
+  uniform.updateData();
+  uniform.setUniformBlock();
+  shdList->renderQuads();
+}
+
+void DrPixlMan::debugRenderCubeArray(const grlib::CGLibTextureBuffer &texture, u32 index, u32 face, u32 level, bool isAlpha, int x, int y, int width, int height, bool isGamma, f32 scale) {
+  DrCalcViewWork *viewWork = m_drMan->m_drCalcMan->m_drCalcViewWork;
+  DrShdMan *shdMan = m_drMan->m_drShdMan;
+  DrAPGxType::setupScreenQuads(false);
+  DrShdDataList *shdList = shdMan->m_drShdDataList;
+  DrShdDataObj *shader = shdList->getDebugShdObj(8);
+  u32 applyGamma = 2;
+  if (isGamma) {
+    applyGamma = 1;
+  }
+  shader->setDeclarationIdx(shader->getDeclarationOfs("APPLY_GAMMA"), applyGamma);
+  shader->setDeclarationIdx(shader->getDeclarationOfs("APPLY_ARRAY"), 2);
+  shdList->bindShdVertex();
+  shader->setupShader(0u);
+  grlib::CGLibUniformEtcUtility uniform(shader);
+  uniform.setUseUniformBlock("U_POST");
+  u32 ofsPos = uniform.unknown001("ofspos");
+  u32 proj = uniform.unknown001("proj");
+  int screenWidth = m_drMan->unknown5b8->unknown28;
+  int screenHeight = m_drMan->unknown5b8->unknown2c;
+  f32 scaleX = static_cast<f32>(width) / static_cast<f32>(screenWidth);
+  f32 scaleY = static_cast<f32>(height) / static_cast<f32>(screenHeight);
+  mm::Rect<f32> rect(-(1.0f - scaleX) + static_cast<f32>(x) / static_cast<f32>(screenWidth) * 2.0f, (1.0f - scaleY) - static_cast<f32>(y) / static_cast<f32>(screenHeight) * 2.0f, scaleX, scaleY);
+  uniform.setF32SetVec4(ofsPos, &rect.x);
+  uniform.setMat44SetMat44(proj, viewWork->unknown1c0);
+  int location = (shader->unknown38 + shader->unknown58)->getTextureLocation("gTex");
+  DrAPCache *apCache = m_drMan->m_drAPCache;
+  if (isAlpha) {
+    apCache->beginCubeTextureSampling(level != 0);
+  } else {
+    apCache->beginCubeTexturePointSampling(level != 0);
+  }
+  m_drMan->m_drAPCache->setTexture(texture, location);
+  u32 gmat = uniform.unknown001("gmat");
+  u32 gParam = uniform.unknown001("gParam");
+  mm::Mat44 matrix;
+  switch (face) {
+  case 0:
+    matrix.setRotY(-1.5707964f);
+    break;
+  case 1:
+    matrix.setRotY(1.5707964f);
+    break;
+  case 2:
+    matrix.unknown016(1.5707964f);
+    break;
+  case 3:
+    matrix.unknown016(-1.5707964f);
+    break;
+  case 4:
+    matrix.setRotY(0.0f);
+    break;
+  case 5:
+    matrix.setRotY(3.1415927f);
+    break;
+  }
+  // Decision 62: for a face above 5 the game passes the matrix unset (b.hi at 0x7100847ea8 to 0x7100848074).
+  uniform.setMat44SetMat44(gmat, matrix);
+  mm::Vec4 param;
+  param.x = level;
+  param.y = scale;
+  param.z = index; // Decision 62: w is passed unset, the game only stores x, y and z (0x7100848098, 0x71008480a4).
+  uniform.setVec4SetVec4(gParam, param);
+  uniform.updateData();
+  uniform.setUniformBlock();
   shdList->renderQuads();
 }
 
