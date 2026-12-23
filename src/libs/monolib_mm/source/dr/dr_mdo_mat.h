@@ -45,24 +45,25 @@ static_assert(offsetof(unknown789, unknown18) == 0x18, "");
 struct MdsMatTopHeader {
   // Inferred role: material data flag of unknown44; original type name unknown.
   enum Flag {
+    FLAG_UNKNOWN_0 = 1 << 0, // Inferred role: has the shader parm work; original name unknown.
     FLAG_UNKNOWN_1 = 1 << 1, // Inferred role: has the display call table; original name unknown.
     FLAG_UNKNOWN_2 = 1 << 2, // Inferred role: has the fur shader table; original name unknown.
     FLAG_UNKNOWN_3 = 1 << 3, // Inferred role: has the avatar map color table; original name unknown.
   };
 
   u32 unknown00; // Inferred role: offset of the material infos; original member name unknown.
-  u8 _04[0x08 - 0x04];
+  s32 unknown04; // Inferred role: material count; original member name unknown.
   s32 unknown08; // Inferred role: shader declaration count; original member name unknown.
-  u8 _0c[0x10 - 0x0c];
+  u32 unknown0c; // Inferred role: fixed anim frame count; original member name unknown.
   u32 unknown10; // Inferred role: offset of the base values; original member name unknown.
-  s32 unknown14; // Inferred role: base value count; original member name unknown.
+  u32 unknown14; // Inferred role: base value count; original member name unknown.
   u8 _18[0x20 - 0x18];
   u32 unknown20; // Inferred role: offset of the material callbacks; original member name unknown.
   u8 _24[0x28 - 0x24];
   u32 unknown28; // Inferred role: offset of the techniques; original member name unknown.
   u8 _2c[0x34 - 0x2c];
   u32 unknown34; // Inferred role: offset of the timer table; original member name unknown.
-  u8 _38[0x3c - 0x38];
+  u32 unknown38; // Inferred role: value copied into MdoWrkMatRes::unknown34; original member name unknown.
   u32 unknown3c; // Inferred role: offset of the texture infos; original member name unknown.
   u8 unknown40;  // Inferred role: flags; bit 2 has the avatar base color; original member name unknown.
   u8 _41[0x44 - 0x41];
@@ -447,7 +448,7 @@ static_assert(offsetof(unknown023, unknown48) == 0x48, "");
 // Inferred role: model work shader parm; original type name unknown.
 struct unknown024 {
   mm::Col3 unknown00[4]; // Inferred role: colors; original member name unknown.
-  f32 unknown30[1];      // Inferred role: values; original member name unknown.
+  f32 unknown30[4];      // Inferred role: values; original member name unknown.
 };
 
 static_assert(offsetof(unknown024, unknown30) == 0x30, "");
@@ -551,7 +552,11 @@ struct MdsMdlTopHeader {
   f32 unknown18[3]; // Inferred role: aabb min; original member name unknown.
   u8 _24[0x28 - 0x24];
   s16 unknown28; // Inferred role: occlusion position count; original member name unknown.
-  u8 _2a[0x44 - 0x2a];
+  u16 unknown2a; // Inferred role: index of the first occlusion position; original member name unknown.
+  u16 unknown2c; // Inferred role: node animation list index; original member name unknown.
+  u16 unknown2e; // Inferred role: bit index; original member name unknown.
+  f32 unknown30; // Inferred role: fade radius of the positions; original member name unknown.
+  u8 _34[0x44 - 0x34];
 };
 
 static_assert(offsetof(MdsMdlTopHeader, unknown08) == 0x08, "");
@@ -699,7 +704,7 @@ static_assert(offsetof(unknown712, unknown20) == 0x20, "");
 // Inferred role: billboard table header of the model data; original type name unknown.
 struct unknown714 {
   u32 unknown00; // Inferred role: offset of the billboard entries; original member name unknown.
-  u8 _04[0x08 - 0x04];
+  s32 unknown04; // Inferred role: billboard entry count; original member name unknown.
   u32 unknown08; // Inferred role: offset of the billboard positions; original member name unknown.
   u8 _0c[0x10 - 0x0c];
   u32 unknown10; // Inferred role: offset of the matrices; original member name unknown.
@@ -712,22 +717,33 @@ static_assert(offsetof(unknown714, unknown10) == 0x10, "");
 static_assert(offsetof(unknown714, unknown14) == 0x14, "");
 static_assert(sizeof(unknown714) == 0x18, "");
 
-// Inferred role: billboard matrix work of the base map; original type name unknown.
-struct unknown715 {
-  grlib::CGLibUniformArray<grlib::CGLibDblUniformBlock> *unknown00; // Inferred role: uniforms, read by DrMdoCtl::partsDefRender (0x71007f1ae0); original member name unknown.
-  u8 unknown08;                                                     // Inferred role: unknown, tested by DrMdoMat::releaseMat (0x71007f937c); original member name unknown.
-  u8 _09[0x10 - 0x09];
-  const u8 *unknown10; // Inferred role: matrices in the model data; original member name unknown.
+// Inferred role: occlusion entry of a billboard matrix of the base map, 0x60 bytes in the model data; original type name unknown.
+// Layout evidence: DrMdoCtlNom::updateNomOcc (1.0.0: 0x7100809a90).
+struct unknown850 {
+  mm::Mat44 unknown00; // Inferred role: matrix; original member name unknown.
+  u8 _40[0x42 - 0x40];
+  u8 unknown42; // Inferred role: flags, bit 0 multiplies the matrix of a node and bit 1 limits the view angle; original member name unknown.
+  u8 _43[0x48 - 0x43];
+  u32 unknown48; // Inferred role: node matrix index; original member name unknown.
+  f32 unknown4c; // Inferred role: radius; original member name unknown.
+  f32 unknown50; // Inferred role: minimum cosine of the view angle; original member name unknown.
+  f32 unknown54; // Inferred role: angle where the fade starts; original member name unknown.
+  u8 _58[0x60 - 0x58];
 };
 
-static_assert(offsetof(unknown715, unknown00) == 0x00, "");
-static_assert(offsetof(unknown715, unknown08) == 0x08, "");
-static_assert(offsetof(unknown715, unknown10) == 0x10, "");
+static_assert(offsetof(unknown850, unknown42) == 0x42, "");
+static_assert(offsetof(unknown850, unknown48) == 0x48, "");
+static_assert(offsetof(unknown850, unknown4c) == 0x4c, "");
+static_assert(offsetof(unknown850, unknown50) == 0x50, "");
+static_assert(offsetof(unknown850, unknown54) == 0x54, "");
+static_assert(sizeof(unknown850) == 0x60, "");
 
 // Inferred role: billboard matrix work of the instance map; original type name unknown.
 struct unknown716 {
-  u8 _00[0x08 - 0x00];
+  u8 unknown00; // Inferred role: set for the instance map; original member name unknown.
+  u8 _01[0x08 - 0x01];
   const u8 *unknown08; // Inferred role: matrices in the model data; original member name unknown.
+  s32 unknown10;       // Inferred role: matrix count; original member name unknown.
 };
 
 static_assert(offsetof(unknown716, unknown08) == 0x08, "");
@@ -735,6 +751,8 @@ static_assert(offsetof(unknown716, unknown08) == 0x08, "");
 // Inferred role: timer work; original type name unknown.
 struct unknown717 {
   const u8 *unknown00; // Inferred role: timer table in the material data; original member name unknown.
+  u32 unknown08;       // Inferred role: cleared by the material init; original member name unknown.
+  u32 unknown0c;       // Inferred role: cleared by the material init; original member name unknown.
 };
 
 static_assert(offsetof(unknown717, unknown00) == 0x00, "");
@@ -754,17 +772,23 @@ struct unknown713 {
 
 static_assert(offsetof(unknown713, unknown08) == 0x08, "");
 
-// Inferred role: occlusion position work of the nom model, read by DrMdoCtlNom::occRender; original type name unknown.
+// Inferred role: billboard matrix work of the base map and occlusion positions of the nom model; original type name unknown.
 struct unknown724 {
-  u8 _00[0x18 - 0x00];
-  s32 unknown18; // Inferred role: position count; original member name unknown.
+  grlib::CGLibUniformArray<grlib::CGLibDblUniformBlock> *unknown00; // Inferred role: uniforms, read by DrMdoCtl::partsDefRender (0x71007f1ae0); original member name unknown.
+  u8 unknown08;                                                     // Inferred role: cleared by createBillMdlInfo, tested by DrMdoMat::releaseMat (0x71007f937c); original member name unknown.
+  u8 _09[0x10 - 0x09];
+  const unknown850 *unknown10; // Inferred role: matrices in the model data; original member name unknown.
+  s32 unknown18;               // Inferred role: position count; original member name unknown.
   u8 _1c[0x20 - 0x1c];
-  mm::Mat44 *unknown20; // Inferred role: position matrices; original member name unknown.
-  u8 _28[0x30 - 0x28];
+  mm::Mat44 *unknown20;           // Inferred role: position matrices; original member name unknown.
+  f32 *unknown28;                 // Inferred role: visibility ratio per matrix, cleared by createBillMdlInfo; original member name unknown.
   u32 *unknown30;                 // Inferred role: bit table passed to the occlusion query; original member name unknown.
   DrResQueryAcc *m_drResQueryAcc; // Inferred role: occlusion query accessor; original member name unknown.
 };
 
+static_assert(offsetof(unknown724, unknown00) == 0x00, "");
+static_assert(offsetof(unknown724, unknown08) == 0x08, "");
+static_assert(offsetof(unknown724, unknown10) == 0x10, "");
 static_assert(offsetof(unknown724, unknown18) == 0x18, "");
 static_assert(offsetof(unknown724, unknown20) == 0x20, "");
 static_assert(offsetof(unknown724, unknown30) == 0x30, "");
@@ -806,12 +830,12 @@ struct MdoWrkMatRes {
   DrResMpfSampler *m_drResMpfSampler;       // Inferred role: mpf samplers, one per material; original member name unknown.
   grlib::CGLibTextureBuffer **unknowne8;    // Inferred role: textures; original member name unknown.
   s32 unknownf0;                            // Inferred role: texture count; original member name unknown.
-  u8 _0f4[0x0f8 - 0x0f4];
-  f32 *unknownf8;         // Inferred role: values; original member name unknown.
-  f32 *unknown100;        // Inferred role: fixed anim frames; original member name unknown.
-  u32 *unknown108;        // Inferred role: bit table, one bit per material; original member name unknown.
-  unknown023 *unknown110; // Inferred role: avatar; original member name unknown.
-  unknown024 *unknown118; // Inferred role: shader parm; original member name unknown.
+  s32 unknownf4;                            // Inferred role: base value count; original member name unknown.
+  f32 *unknownf8;                           // Inferred role: values; original member name unknown.
+  f32 *unknown100;                          // Inferred role: fixed anim frames; original member name unknown.
+  u32 *unknown108;                          // Inferred role: bit table, one bit per material; original member name unknown.
+  unknown023 *unknown110;                   // Inferred role: avatar; original member name unknown.
+  unknown024 *unknown118;                   // Inferred role: shader parm; original member name unknown.
   union {
     unknown712 *unknown120;   // Inferred role: billboard uniforms of the base map; original member name unknown.
     unknown713 *unknown120_1; // Inferred role: uniforms of the instance map; original member name unknown.
@@ -824,9 +848,8 @@ struct MdoWrkMatRes {
   MdoWrkVanishEffect *m_mdoWrkVanishEffect; // Inferred role: vanish effects; original member name unknown.
   unknown091 *unknown158;                   // Inferred role: rim blooms; original member name unknown.
   union {
-    unknown715 *unknown160;   // Inferred role: billboard matrices of the base map; original member name unknown.
+    unknown724 *unknown160;   // Inferred role: billboard matrices of the base map, occlusion positions of the nom model; original member name unknown.
     unknown716 *unknown160_1; // Inferred role: billboard matrices of the instance map; original member name unknown.
-    unknown724 *unknown160_2; // Inferred role: occlusion positions of the nom model; original member name unknown.
   };
   const MdsMdlTopHeader *m_mdsMdlTopHeader; // Inferred role: mdl entries; original member name unknown.
   s32 unknown170;                           // Inferred role: mdl entry count; original member name unknown.
@@ -1021,7 +1044,8 @@ public:
   int getFurShaderRes(const u8 *data, u32 offset, u8 *work, MdoWrkMatRes *matRes);
   void resetFurShaderRes(const u8 *data, u32 offset, MdoWrkMatRes *matRes);
   void releaseMat();
-  void initBaseMapMaterial(MdoWrkMatRes *&matRes, const u8 *data0, const u8 *data1, const u8 *data2, const u8 *data3, const u8 *data4, int count);
+  void initBaseMapMaterial(MdoWrkMatRes *&matRes, const u8 *matData, const u8 *mdlData, const u8 *vertexData, const u8 *shaderData, const u8 *texData, int skipTexList);
+  void createBillMdlInfo(MdoWrkMatRes *matRes, u8 *work, const u8 *mdlData, int declarationNum, bool isInstance);
   void initInstMapMaterial(MdoWrkMatRes *&matRes, const u8 *matData, const u8 *mdlData, const u8 *shaderData, const u8 *texData, int skipTexList);
   void resetBaseMapMaterial(MdoWrkMatRes *matRes, const u8 *matData, const u8 *mdlData, const u8 *vertexData, const u8 *shaderData, const u8 *texData, int skipTexList);
   void resetInstMapMaterial(MdoWrkMatRes *matRes, const u8 *matData, const u8 *mdlData, const u8 *shaderData, const u8 *texData, int skipTexList);

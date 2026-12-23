@@ -484,7 +484,7 @@ void DrMdoCtlNom::occRender() {
     m_drMan->m_drPixlMan->m_drPixlOccQuery->occRenderAABB(m_drResClip, m_center, unknown140);
   }
   if (unknown168 & 4) {
-    unknown724 *pos = unknown30->unknown160_2;
+    unknown724 *pos = unknown30->unknown160;
     m_drMan->m_drPixlMan->m_drPixlOccQuery->occRenderPosAABB(pos->m_drResQueryAcc, pos->unknown20, pos->unknown30, pos->unknown18);
   }
 }
