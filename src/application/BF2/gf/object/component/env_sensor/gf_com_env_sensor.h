@@ -153,7 +153,7 @@ public:
   // Layout evidence: StateUtilField::isWallAdsorption fills it and passes it to searchHorizon, whose accesses are the
   // offsets below.
   struct HorizonPacket {
-    HorizonPacket() : unknown24(0.0f), unknown34(0), unknown38(nullptr) {}
+    HorizonPacket() : unknown10(mm::Vec3::zero), unknown20(0.0f), unknown24(0.0f), unknown34(0), unknown38(nullptr) {}
 
     u32 unknown00; // Inferred role: requested searches (bits 4, 5 and 6); original member name unknown.
     u8 _04[0x10 - 0x04];
