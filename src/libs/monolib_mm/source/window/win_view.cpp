@@ -366,10 +366,23 @@ void WinView::setFullScreen() {
   }
 }
 
+mm::Rect<int> WinViewFrame::getFrame2ViewRect(const mm::Rect<int> &rect) const {
+  mm::Rect<int> result = rect;
+  mm::Pnt<int> offset = getFrame2ViewOffset();
+  result.x += offset.x;
+  result.y += offset.y;
+  // Declared, then assigned: initialised where it is declared, two register rows differ.
+  mm::Pnt<int> sizeOffset;
+  sizeOffset = getFrame2ViewSizeOffset();
+  result.width -= sizeOffset.x;
+  result.height -= sizeOffset.y;
+  return result;
+}
+
 mm::Pnt<int> WinViewFrame::getFrame2ViewOffset() const {
   mm::Pnt<int> offset(0, 0);
   u32 frameFlags = m_info->unknown3bc;
-  if ((frameFlags & 1) && (m_info->unknown3b8 & 3) == 0) {
+  if ((frameFlags & 1) && unknown851(m_info->unknown3b8)) {
     s16 width = unknown60;
     offset.x = width;
     offset.y = offset.x;

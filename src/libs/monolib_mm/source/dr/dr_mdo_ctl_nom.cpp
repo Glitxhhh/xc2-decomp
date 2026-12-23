@@ -696,8 +696,7 @@ void DrMdoCtlNom::updateEtcMdl() {
   }
   DrResMdlLodArg arg;
   arg.unknown14 = 1.0f;
-  arg.unknown10 = (unknown168 & 1) != 0;
-  arg.unknown10 |= viewWork->unknown9aa;
+  arg.unknown10 = unknown168_0 | viewWork->unknown9aa;
   arg.unknown00 = &viewWork->unknown400;
   arg.unknown08 = &m_matrix;
   arg.unknown18 = unknowne4;

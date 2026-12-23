@@ -1100,9 +1100,14 @@ public:
   mm::Vec3 unknown150; // Inferred role: unknown, zeroed by the constructor (0x71008283a4); original member name unknown.
   f32 m_length;        // Inferred role: length; named after the game accessor ml::ScnObjModelDrSys::getLength.
   f32 unknown164;      // Inferred role: unknown, zeroed together with m_length by the constructor (one 64 bit store); original member name unknown.
-  u16 unknown168;      // Inferred role: update flags; original member name unknown.
-  u8 unknown16a;       // Inferred role: char mk texture count; original member name unknown.
-  s8 unknown16b;       // Inferred role: gpu render hold count; original member name unknown.
+  union {
+    u16 unknown168; // Inferred role: update flags; original member name unknown.
+    struct {
+      bool unknown168_0 : 1; // Inferred role: lod reset request (bit 0 of unknown168); original member name unknown.
+    };
+  };
+  u8 unknown16a; // Inferred role: char mk texture count; original member name unknown.
+  s8 unknown16b; // Inferred role: gpu render hold count; original member name unknown.
 };
 
 static_assert(offsetof(DrMdoMat, m_drMan) == 0x28, "");

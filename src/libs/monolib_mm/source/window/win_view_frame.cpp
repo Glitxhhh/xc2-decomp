@@ -50,7 +50,7 @@ MCURSOR WinViewFrame::evtMouseSelect(const mm::Pnt<int> &pos) const {
 mm::Pnt<int> WinViewFrame::getFrame2ViewSizeOffset() const {
   mm::Pnt<int> offset(0, 0);
   u32 frameFlags = m_info->unknown3bc;
-  if ((frameFlags & 1) && (m_info->unknown3b8 & 3) == 0) {
+  if ((frameFlags & 1) && unknown851(m_info->unknown3b8)) {
     s16 width = unknown60;
     offset.x = width * 2;
     offset.y = offset.x;
@@ -278,12 +278,12 @@ void WinViewFrame::renderSplitFrame(DebDraw *draw, const mm::Pnt<int> &pos) cons
     int top = static_cast<s16>(pos.y + line);
     int width = frame.width;
     u32 frameFlags = m_info->unknown3bc;
-    if ((frameFlags & 1) && (m_info->unknown3b8 & 3) == 0) {
+    if ((frameFlags & 1) && unknown851(m_info->unknown3b8)) {
       width -= unknown60 * 2;
       x += unknown60;
       top += unknown60;
     }
-    if ((frameFlags & 2) && (m_info->unknown3b8 & 3) == 0) {
+    if ((frameFlags & 2) && unknown851(m_info->unknown3b8)) {
       top += static_cast<s16>(unknown60 + 0x16);
     }
     mm::Col4 light = getColorTransparency();
@@ -298,10 +298,10 @@ void WinViewFrame::renderSplitFrame(DebDraw *draw, const mm::Pnt<int> &pos) cons
   } else {
     mm::Rect<int> rect(static_cast<s16>(pos.x + line), static_cast<s16>(pos.y), unknown60, frame.height);
     u32 frameFlags = m_info->unknown3bc;
-    if ((frameFlags & 1) && (m_info->unknown3b8 & 3) == 0) {
+    if ((frameFlags & 1) && unknown851(m_info->unknown3b8)) {
       rect.x += unknown60;
     }
-    if ((frameFlags & 2) && (m_info->unknown3b8 & 3) == 0) {
+    if ((frameFlags & 2) && unknown851(m_info->unknown3b8)) {
       rect.y += unknown60 + 0x16;
       rect.height += -0x16 - unknown60;
     }
@@ -431,7 +431,7 @@ bool WinViewFrame::render(WinView *parent) const {
     renderSplitFrame(draw, splitPos);
   }
   u32 frameFlags = m_info->unknown3bc;
-  if ((frameFlags & 1) && (m_info->unknown3b8 & 3) == 0) {
+  if ((frameFlags & 1) && unknown851(m_info->unknown3b8)) {
     mm::Rect<int> frameRect(0, 0, size.width, size.height);
     if (frameFlags & 2) {
       renderTitle(draw);

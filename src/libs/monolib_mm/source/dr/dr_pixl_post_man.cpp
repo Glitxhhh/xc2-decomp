@@ -595,8 +595,8 @@ void DrPixlPostMan::renderDeferredTemporal() {
     unknownf8 &= ~FLAG_UNKNOWN_22;
     isReset = true;
   }
-  if (m_drMan->m_autoResetScene) {
-    isReset |= viewWork->unknown9aa != 0;
+  if (m_drMan->m_autoResetScene && viewWork->unknown9aa) {
+    isReset = true;
   }
   // Both indices are locals: written inside the arguments of their calls the function has 1122 instructions against the game's 1123 (measured).
   u32 execClear = isReset ? 1 : (isUpsGlobalIbl ? 2 : 1);
