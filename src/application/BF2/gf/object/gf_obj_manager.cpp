@@ -4,6 +4,7 @@
 
 #include "framework/framework.h"
 #include "framework/object/updatable_object.h"
+#include "fw/fw_update_info.h"
 #include "gf/asset/gf_asset_def.h"
 #include "gf/asset/gf_asset_manager.h"
 #include "gf/asset/gf_asset_multi_bind.h"
@@ -11,8 +12,10 @@
 #include "gf/game/gf_game_manager.h"
 #include "gf/gf_allocator.h"
 #include "gf/gf_manager.h"
+#include "gf/object/component/property/gf_com_property.h"
 #include "gf/object/gf_obj.h"
 #include "gf/object/gf_obj_acc.h"
+#include "gf/object/gf_obj_alpha.h"
 #include "gf/object/gf_obj_factory.h"
 #include "gf/object/gf_obj_handle.h"
 #include "gf/object/gf_obj_property.h"
@@ -99,6 +102,66 @@ void GfObjManager::finalize() {
   GfObjLayerSpeed::finalize();
   GfEvent::removeEventCallback(this);
   unknown10 = false;
+}
+
+// Inferred name; kept as an exception to the unknown-name rule (AGENTS.md): single-user helper whose existence only the match proves; rename if a sibling build gives a symbol.
+// Role: applies the changed camera fade, alpha, display and clip flags of one object. Single user: GfObjManager::updateChangeParamObjects (0x71005a62c0). With the body written in the loop the 199
+// instructions differ in one row (the operand order of the eor that compares the two gpu clip flags).
+static void applyChangedParam(GF_OBJ_HANDLE *handle, const fw::UpdateInfo &info) {
+  GfObjAcc acc(handle);
+  if (acc.isValid()) {
+    GFOBJ_INFO *objInfo = acc.m_GFOBJ_INFO;
+    f32 deltaTime = info.unknown08;
+    bool isReset = GfObjUtil::testFlag(objInfo, OBJ_FLAG_UNKNOWN_4);
+    if (isReset) {
+      objInfo->unknown38.unknown004(OBJ_FLAG_UNKNOWN_4);
+    }
+    if (GfObjUtil::testFlag(objInfo, OBJ_FLAG_UNKNOWN_13) || isReset) {
+      GfObjAlpha::updateCamera(objInfo->unknown08, deltaTime, false);
+      objInfo->unknown38.unknown004(OBJ_FLAG_UNKNOWN_13);
+    }
+    if (acc.testFlag(OBJ_FLAG_UNKNOWN_22)) {
+      acc.setRenderCameraFade(!acc.isCameraFadeDisableForBattle());
+    } else {
+      acc.setRenderCameraFade(false);
+    }
+    if (acc.testFlag(OBJ_FLAG_UNKNOWN_23)) {
+      acc.setEnableCollideModelClip(!acc.isCameraFadeDisableForBattle());
+    } else {
+      acc.setEnableCollideModelClip(false);
+    }
+    acc.applyAlpha();
+    bool isDispChanged = acc.isDispChanged();
+    if (isReset || isDispChanged) {
+      acc.applyDisp();
+    }
+    bool isClipChanged = objInfo->unknown38.unknown005(OBJ_FLAG_UNKNOWN_2) != objInfo->unknown40.unknown005(OBJ_FLAG_UNKNOWN_2);
+    if (isReset || isClipChanged) {
+      acc.applyClip();
+    }
+    bool isGpuClipChanged = objInfo->unknown38.test(OBJ_FLAG_UNKNOWN_3) != objInfo->unknown40.test(OBJ_FLAG_UNKNOWN_3);
+    if (isReset || isGpuClipChanged) {
+      acc.applyClipGpu();
+    }
+  }
+}
+
+void GfObjManager::updateChangeParamObjects(const fw::UpdateInfo &info) {
+  for (mm::mtl::FixedList<GF_OBJ_HANDLE *, 2048>::iterator it = unknown47a300.begin(); it != unknown47a300.end(); ++it) {
+    applyChangedParam(*it, info);
+  }
+  for (mm::mtl::FixedList<GF_OBJ_HANDLE *, 2048>::iterator it = unknown47a300.begin(); it != unknown47a300.end(); ++it) {
+    GfObjAcc acc(*it);
+    if (acc.isValid()) {
+      GFOBJ_INFO *objInfo = acc.m_GFOBJ_INFO;
+      objInfo->unknown40 = objInfo->unknown38;
+      if (acc.isDisp(static_cast<OBJDISP>(0))) {
+        MsgObjectAlpha message(static_cast<OBJ_ALPHA>(6), 1.0f);
+        objInfo->unknown18->sendMessage(objInfo->unknown18, message);
+      }
+    }
+  }
+  unknown47a300.clear();
 }
 
 void GfObjManager::update(const fw::UpdateInfo &info) {
