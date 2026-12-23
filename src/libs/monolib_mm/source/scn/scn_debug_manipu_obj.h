@@ -39,6 +39,13 @@ public:
                     vector.x * matrix.rows[0][1] + vector.y * matrix.rows[1][1] + vector.z * matrix.rows[2][1],
                     vector.x * matrix.rows[0][2] + vector.y * matrix.rows[1][2] + vector.z * matrix.rows[2][2]);
   }
+  // Inferred role: translation matrix of a position, written over an identity matrix; original name unknown.
+  static mm::Mat44 unknown011(const mm::Vec3 &position) {
+    mm::Mat44 result;
+    result.unknown010(1.0f, 1.0f, 1.0f);
+    result.unknown007(position);
+    return result;
+  }
   // Inferred role: point transformed by a matrix (the translation row of the point's translation matrix multiplied by the matrix); original name unknown.
   static mm::Vec3 unknown010(const mm::Mat44 &matrix, const mm::Vec3 &point) {
     mm::Mat44 world;

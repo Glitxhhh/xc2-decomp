@@ -3,11 +3,15 @@
 #include <math.h>
 
 #include "ml/attr_transform.h"
+#include "ml/cache_draw.h"
 #include "ml/event_view.h"
 #include "ml/scn.h"
 #include "ml/scn_cam_util.h"
 #include "ml/scn_util.h"
 #include "ml/threadval.h"
+#include "ml/win_view.h"
+#include "mm_math/mm_col4.h"
+#include "mm_math/mm_mat44.h"
 #include "mm_math/mm_pnt.h"
 #include "mm_math/mm_rect.h"
 #include "mm_math/mm_vec3.h"
@@ -167,6 +171,136 @@ int ScnDebugManipuTrans::getSelectedAxisArrowPick(EventView *event, const mm::Ve
     return 0;
   }
   return 0;
+}
+
+void ScnDebugManipuTrans::render(DebDraw *debDraw) {
+  if (!unknown20) {
+    return;
+  }
+  mm::Mat44 matrix = unknown011(unknownb0.m_back->m_attrTransform.unknown10);
+  matrix.unknown009(matrix, unknown30);
+  mm::Vec3 position = matrix.unknown004();
+  debDraw->setZComp(false);
+  ScnUtil::setPerspective(m_scn, debDraw, nullptr);
+  mm::Col4 yellow(1.0f, 1.0f, 0.0f, 1.0f);
+  switch (unknown18) {
+  case 0:
+    switch (unknown1c) {
+    case 1:
+      debDraw->renderArrowAxisX(matrix, 80, &yellow, false);
+      debDraw->renderArrowAxisY(matrix, 80, nullptr, false);
+      debDraw->renderArrowAxisZ(matrix, 80, nullptr, false);
+      break;
+    case 2:
+      debDraw->renderArrowAxisY(matrix, 80, &yellow, false);
+      debDraw->renderArrowAxisX(matrix, 80, nullptr, false);
+      debDraw->renderArrowAxisZ(matrix, 80, nullptr, false);
+      break;
+    case 3:
+      debDraw->renderArrowAxisZ(matrix, 80, &yellow, false);
+      debDraw->renderArrowAxisY(matrix, 80, nullptr, false);
+      debDraw->renderArrowAxisX(matrix, 80, nullptr, false);
+      break;
+    default:
+      debDraw->renderArrowAxis(matrix, 80, false);
+      break;
+    }
+    break;
+  case 1:
+    debDraw->renderArrowAxisX(matrix, 80, &yellow, false);
+    debDraw->renderArrowAxisY(matrix, 80, nullptr, false);
+    debDraw->renderArrowAxisZ(matrix, 80, nullptr, false);
+    break;
+  case 2:
+    debDraw->renderArrowAxisY(matrix, 80, &yellow, false);
+    debDraw->renderArrowAxisX(matrix, 80, nullptr, false);
+    debDraw->renderArrowAxisZ(matrix, 80, nullptr, false);
+    break;
+  case 3:
+    debDraw->renderArrowAxisZ(matrix, 80, &yellow, false);
+    debDraw->renderArrowAxisX(matrix, 80, nullptr, false);
+    debDraw->renderArrowAxisY(matrix, 80, nullptr, false);
+    break;
+  }
+  switch (unknown18) {
+  case 0:
+  case 4:
+  case 5:
+  case 6:
+  case 7: {
+    ScnObjCam *cam = m_scn->getCam(WinView::getView(true));
+    mm::Vec3 origin;
+    bool isOriginVisible = ScnCamUtil::getScreenPos(origin, cam, false, position);
+    mm::Vec3 sideScreen;
+    bool isSideVisible = ScnCamUtil::getScreenPos(sideScreen, cam, false, unknown005(cam->unknown70.m_front->unknown00.unknown70, mm::Vec3::unitX) + position);
+    origin.z = 0.0f;
+    sideScreen.z = 0.0f;
+    if (!isOriginVisible || !isSideVisible) {
+      return;
+    }
+    mm::Vec3 delta = origin - sideScreen;
+    f32 length = sqrtf(delta.x * delta.x + delta.y * delta.y + delta.z * delta.z);
+    mm::Vec3 first;
+    mm::Vec3 second;
+    mm::Vec3 third;
+    mm::Vec3 fourth;
+    f32 size = 12.0f / length;
+    switch (unknown388) {
+    case 4:
+      ScnCamUtil::getScreenPos(first, cam, false, unknown30.unknown023(mm::Vec3(size, size, 0.0f)) + position);
+      ScnCamUtil::getScreenPos(second, cam, false, unknown30.unknown023(mm::Vec3(size, -size, 0.0f)) + position);
+      ScnCamUtil::getScreenPos(third, cam, false, unknown30.unknown023(mm::Vec3(-size, -size, 0.0f)) + position);
+      ScnCamUtil::getScreenPos(fourth, cam, false, unknown30.unknown023(mm::Vec3(-size, size, 0.0f)) + position);
+      break;
+    case 5:
+      ScnCamUtil::getScreenPos(first, cam, false, unknown30.unknown023(mm::Vec3(size, 0.0f, size)) + position);
+      ScnCamUtil::getScreenPos(second, cam, false, unknown30.unknown023(mm::Vec3(size, 0.0f, -size)) + position);
+      ScnCamUtil::getScreenPos(third, cam, false, unknown30.unknown023(mm::Vec3(-size, 0.0f, -size)) + position);
+      ScnCamUtil::getScreenPos(fourth, cam, false, unknown30.unknown023(mm::Vec3(-size, 0.0f, size)) + position);
+      break;
+    case 6:
+      ScnCamUtil::getScreenPos(first, cam, false, unknown30.unknown023(mm::Vec3(0.0f, size, size)) + position);
+      ScnCamUtil::getScreenPos(second, cam, false, unknown30.unknown023(mm::Vec3(0.0f, size, -size)) + position);
+      ScnCamUtil::getScreenPos(third, cam, false, unknown30.unknown023(mm::Vec3(0.0f, -size, -size)) + position);
+      ScnCamUtil::getScreenPos(fourth, cam, false, unknown30.unknown023(mm::Vec3(0.0f, -size, size)) + position);
+      break;
+    case 7:
+      first = mm::Vec3(origin.x + 12.0f, origin.y + 12.0f, 0.0f);
+      second = mm::Vec3(origin.x + 12.0f, origin.y - 12.0f, 0.0f);
+      third = mm::Vec3(origin.x - 12.0f, origin.y - 12.0f, 0.0f);
+      fourth = mm::Vec3(origin.x - 12.0f, origin.y + 12.0f, 0.0f);
+      break;
+    }
+    switch (unknown18) {
+    case 4:
+      debDraw->renderArrowAxisX(matrix, 80, nullptr, false);
+      debDraw->renderArrowAxisY(matrix, 80, nullptr, false);
+      break;
+    case 6:
+      debDraw->renderArrowAxisY(matrix, 80, nullptr, false);
+      debDraw->renderArrowAxisZ(matrix, 80, nullptr, false);
+      break;
+    case 5:
+      debDraw->renderArrowAxisX(matrix, 80, nullptr, false);
+      debDraw->renderArrowAxisZ(matrix, 80, nullptr, false);
+      break;
+    }
+    if (unknown18 >= 4 && unknown18 <= 7) {
+      debDraw->setCol(1.0f, 1.0f, 0.0f, 1.0f);
+    } else {
+      debDraw->setCol(0.0f, 0.8f, 0.8f, 1.0f);
+    }
+    debDraw->setOrtho();
+    debDraw->begin(3, 5);
+    debDraw->add(first);
+    debDraw->add(second);
+    debDraw->add(third);
+    debDraw->add(fourth);
+    debDraw->add(first);
+    debDraw->end();
+    break;
+  }
+  }
 }
 
 } // namespace ml
