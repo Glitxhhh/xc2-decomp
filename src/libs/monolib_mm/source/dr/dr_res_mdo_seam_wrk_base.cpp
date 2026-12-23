@@ -171,9 +171,6 @@ void DrResMdoSeamWrkBase::beginRender() {
 
 void DrResMdoSeamWrkBase::endRender() { m_mdoWrkMatRes->m_drResMdoVertex = nullptr; }
 
-// Inferred role: rounds a size up to the next multiple of 32; original name unknown.
-static inline s32 unknown990(s32 size) { return size + (32 - size % 32) % 32; }
-
 void DrResMdoSeamWrkBase::setupWork(MdoWrkMatRes *matRes, grlib::CGLibTriUniformArray *uniforms, mtl::ALLOC_HANDLE handle, DrMdoCtlSeamBaseMap *ctl, const MdsSeamBaseMapHead *head, u32 max) {
   unknowna0 = 0;
   unknowne0 = nullptr;
