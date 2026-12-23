@@ -44,6 +44,8 @@ template int getPadNo<mm::mtl::FixStr<32>>(const mm::mtl::FixStr<32> &);
 
 } // namespace detail
 
+PadManager::PadManager() : unknown740(), unknown1940() { initialize(); }
+
 PadManager::~PadManager() {}
 
 bool PadManager::registListener(IPadListener *listener) {

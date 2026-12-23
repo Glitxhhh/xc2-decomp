@@ -154,6 +154,7 @@ public:
   static void setHomuraModeInBattle(HOMURA_MODE mode);
   static HOMURA_MODE getHomuraModeInBattle();
   static bool isPaletteModeReverse();
+  static void setReversePaletteBtnState(u32 index, u32 button, bool isReverse);
   static bool isReversePaletteBtnState(u32 index, u32 button);
   static GfMenuEnemyList *getEnemyLinkList();
   static GfMenuItemList *getItemLinkList();

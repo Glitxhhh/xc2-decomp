@@ -239,17 +239,17 @@ public:
   void updateControlPadNo(int padNo);
 
   IPadFilter *m_filter[PAD_UNKNOWN_12];
-  PadData unknown80[PAD_UNKNOWN_12];             // Inferred role: pads; original member name unknown.
-  PadData unknown3e0[PAD_UNKNOWN_12];            // Inferred role: pads updated by the second updatePadData loop; original member name unknown.
-  PadWorkArray unknown740;                       // Inferred role: button works of unknown80; original member name unknown.
-  PadWorkArray unknown1940;                      // Inferred role: button works of unknown3e0; original member name unknown.
-  PadData unknown2b40[PAD_UNKNOWN_12];           // Inferred role: control pad data; original member name unknown.
-  PadData unknown2ea0[PAD_UNKNOWN_12];           // Inferred role: debug pad data; original member name unknown.
-  PadConfigData m_padConfigData[PAD_UNKNOWN_12]; // Inferred role: configs; original member name unknown.
-  int unknown35f0[PAD_UNKNOWN_12];               // Inferred role: control pad nos; original member name unknown.
-  int unknown3620[PAD_UNKNOWN_12];               // Inferred role: debug pad nos; original member name unknown.
-  mm::mtl::unknown027<32> unknown3650;           // Inferred role: enable flags; original member name unknown.
-  bool unknown3654;                              // Inferred role: debug draw enable; original member name unknown.
+  mm::mtl::FixedArray<PadData, PAD_UNKNOWN_12> unknown80;             // Inferred role: pads; original member name unknown.
+  mm::mtl::FixedArray<PadData, PAD_UNKNOWN_12> unknown3e0;            // Inferred role: pads updated by the second updatePadData loop; original member name unknown.
+  PadWorkArray unknown740;                                            // Inferred role: button works of unknown80; original member name unknown.
+  PadWorkArray unknown1940;                                           // Inferred role: button works of unknown3e0; original member name unknown.
+  mm::mtl::FixedArray<PadData, PAD_UNKNOWN_12> unknown2b40;           // Inferred role: control pad data; original member name unknown.
+  mm::mtl::FixedArray<PadData, PAD_UNKNOWN_12> unknown2ea0;           // Inferred role: debug pad data; original member name unknown.
+  mm::mtl::FixedArray<PadConfigData, PAD_UNKNOWN_12> m_padConfigData; // Inferred role: configs; original member name unknown.
+  int unknown35f0[PAD_UNKNOWN_12];                                    // Inferred role: control pad nos; original member name unknown.
+  int unknown3620[PAD_UNKNOWN_12];                                    // Inferred role: debug pad nos; original member name unknown.
+  mm::mtl::unknown027<32> unknown3650;                                // Inferred role: enable flags; original member name unknown.
+  bool unknown3654;                                                   // Inferred role: debug draw enable; original member name unknown.
   u8 _3655[0x3658 - 0x3655];
   long unknown3658; // Inferred role: clock of the last frame begin; original member name unknown.
   f32 unknown3660;  // Inferred role: repeat time; original member name unknown.
