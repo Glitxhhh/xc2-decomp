@@ -8,7 +8,7 @@ Source comments cite these texts: `ruling 2`, `P2`, `decision 48`, `decision 202
 
 - **Rulings 1 to 9** are the base rules, about single-use locals, scopes, orders, statements without effect, erased arguments, bit helpers, duplicated source and one-user helpers. Each decision cites them as `ruling N`.
 - **Principles P1 to P5** generalise the rulings. A question that a ruling answers is answered by the ruling; a question that only a principle covers is answered by the principle.
-- **Decisions 1 to 62** apply the rulings and principles to a specific form in a specific function, or settle a case that no ruling covers.
+- **Decisions 1 to 63** apply the rulings and principles to a specific form in a specific function, or settle a case that no ruling covers.
 - A form that no ruling, principle or decision covers is not extended from the nearest one by analogy: it is reported with its evidence (assembly, addresses, forms tried).
 - **Reserved areas.** The `ui` namespace (see [CONTRIBUTING.md](../CONTRIBUTING.md)) and the libraries `battle`, `eflib`, `grlib`, `anmlib`, `wnd` and the SDK declarations of `nn` are reserved for the contributor who works on them. A function that needs a change there is left alone and the needed change is reported to that contributor; no file of a reserved area is edited for a match, because the edit would conflict with that work (principle P5).
 
@@ -83,6 +83,7 @@ Derived from rulings 1 to 9; they cover every question after them.
 - Defects of the game that are reproduced: 5, 62.
 - Embedded public libraries (zlib, utf8.h, FastLZ): 59.
 - Changes needed in a reserved area: 22, 37, 52.
+- Build environment (the libc++ headers): 63.
 
 ## The decisions
 
@@ -459,6 +460,13 @@ The seven `mm::mtl::Queue<T>::erase` instantiations of the `GfMenuObj...Info` cl
 - **Why.** It is a defect of the original code. Writing the variable adds stores that the game does not have, so the corrected form is neither the original source nor a match.
 - **Scope.** All three are needed: the disassembly shows the read and no write on the path, the forms that define the value have been measured and do not match, and the read is not a dead argument. An argument that the caller never sets because the callee, defined in the unit, does not read it is written with its real value (ruling 6 and decision 60). Never used to reach a register or a stack slot.
 - **Evidence.** `ml::DrPixlMan::debugRenderCube` (0x7100847774, 304) and `debugRenderCubeArray` (0x7100847c34, 307): the matrix for a face above 5 and the last components of the parameter vector. `ml::DrShdLgtTileBasedDr::render` (0x710089ee60, 1262): the size of a shadow map that does not exist.
+
+### 63. The threading types of the console in libc++
+
+- **Rule.** The sysroot of `flake.nix` patches the `__threading_support` header of libc++ 3.9.1 (`nix/libcxx-console-threading.patch`): `std::mutex` and `std::condition_variable` hold the types of `nn::os`, 0x20 and 8 bytes, not those of pthread (40 and 48). The functions behind them are declared only.
+- **Why.** The game was built with the console's libc++. With the pthread types `ml::DevFileTh::Impl` cannot be declared, since its members after the condition variable have other offsets.
+- **Scope.** The mutex and the condition variable. Thread, thread id and thread local storage stay as they are: the game's code does not use them. The layouts come from the public interface and from the stores of the game's constructor; no SDK header is used. libc++ 3.9.1 has no external threading API (added in 4.0), hence the patch.
+- **Evidence.** `static_assert`s on `DevFileTh::Impl` (size 0x5a3d0, condition variable at 0x5a3a8, mutex at 0x5a3b0). Its constructor (0x710073035c, 465), destructor (0x7100730bbc, 531), `thUpdate` (0x710072ff08, 277) and `appendRequest` (0x7100733530, 127) match, and no other function changes.
 
 ### Everything else
 
