@@ -76,6 +76,13 @@ public:
     mm::mtl::unknown027<32> unknown08; // Inferred role: flags; original member name unknown.
   };
 
+  struct SetupInfo {
+    u32 unknown00;  // Inferred role: player id; original member name unknown.
+    u32 unknown04;  // Inferred role: value copied into unknown3c; original member name unknown.
+    f32 unknown08;  // Inferred role: head height; original member name unknown.
+    bool unknown0c; // Inferred role: value of two flags; original member name unknown.
+  };
+
   static mm::mtl::RTTI m_rtti;
 
   GfComPropertyPc();
@@ -88,6 +95,7 @@ public:
   const fw::Transform &getLocomotion() const;
   void setPadControl(bool padControl);
   void resetParams();
+  void setup(const SetupInfo &info);
   void cleanup();
   void writeBack();
   void setLocomotion(const anm::QsTransform &locomotion);

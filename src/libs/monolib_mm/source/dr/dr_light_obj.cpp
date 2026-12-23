@@ -129,7 +129,7 @@ DrLightObjDir::DrLightObjDir(DrPixlMan *pixlMan) : DrLightObj(pixlMan) { initDir
 void DrLightObjDir::setDir(const mm::Vec3 &direction) {
   f32 pitch = atan2f(direction.y, sqrtf(direction.x * direction.x + direction.z * direction.z));
   f32 yaw = atan2f(direction.x, -direction.z);
-  unknown30.setRotXYZ(mm::Vec3(pitch, -yaw, 0.0f));
+  unknown30.unknown024(mm::Vec3(pitch, -yaw, 0.0f));
   unknown70 = direction;
 }
 

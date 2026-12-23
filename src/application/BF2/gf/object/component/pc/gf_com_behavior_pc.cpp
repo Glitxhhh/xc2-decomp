@@ -8,6 +8,7 @@
 #include "anm/anm_asm_listener.h"
 #include "framework/coli/coli_charactor_proxy.h"
 #include "framework/coli/coli_object.h"
+#include "framework/debug/debug_draw.h"
 #include "framework/ik/ik_placement_ground_solver.h"
 #include "framework/ik/ik_slope_ground_solver.h"
 #include "framework/ik/ik_two_chara_ground_solver.h"
@@ -18,8 +19,10 @@
 #include "fw/fw_coli_check.h"
 #include "fw/fw_param_manager.h"
 #include "fw/fw_update_info.h"
+#include "gf/data/gf_bdat_lookat.h"
 #include "gf/field/gf_field_lod.h"
 #include "gf/game/gf_game_manager.h"
+#include "gf/game/gf_game_message.h"
 #include "gf/game/gf_game_player_formation.h"
 #include "gf/game/gf_game_player_picker.h"
 #include "gf/game/gf_game_speed.h"
@@ -39,6 +42,7 @@
 #include "gf/object/component/gf_com_ik.h"
 #include "gf/object/component/gf_com_sound.h"
 #include "gf/object/component/gf_com_transform.h"
+#include "gf/object/component/gf_component.h"
 #include "gf/object/component/gimmick/gf_com_behavior_gmk.h"
 #include "gf/object/component/model/gf_com_model.h"
 #include "gf/object/component/pc/battle/gf_pc_battle_states.h"
@@ -75,6 +79,7 @@
 #include "gf/request/gf_req_scom.h"
 #include "idcoli/idcoli.h"
 #include "idcoli/idcoli_util_coli.h"
+#include "mm_math/mm_col4.h"
 #include "mm_math/mm_mat44.h"
 #include "mm_math/mm_plane.h"
 #include "mm_math/mm_pnt.h"
@@ -239,7 +244,137 @@ void GfComBehaviorPc::callbackSound(const fw::ResSoundData &data, fw::SoundResSo
   }
 }
 
+bool GfComBehaviorPc::recieveMessage(fw::MessageObject *sender, fw::Message &message) {
+  switch (message.unknown00) {
+  default:
+    GfStateBase::unknown001 event;
+    event.unknown00 = sender;
+    event.unknown08 = &message;
+    if (!m_hfsm.execEvent(&event)) {
+      return false;
+    }
+    break;
+  case MSG_UNKNOWN_16777219:
+    break;
+  case MSG_PC_UNKNOWN_16777220:
+    procMsgDebugNotifyReloadLookAtBdat(sender, static_cast<MsgDebugNotifyReloadLookAtBdat &>(message));
+    break;
+  case MSG_PC_UNKNOWN_16777221:
+    procMsgPcGetState(sender, static_cast<MsgPcGetState &>(message));
+    break;
+  case MSG_PC_UNKNOWN_16777223:
+    procMsgPcResetState(sender, static_cast<MsgPcResetState &>(message));
+    break;
+  case MSG_UNKNOWN_16777224:
+    procMsgPcGetLookPoint(sender, static_cast<MsgPcGetLookPoint &>(message));
+    break;
+  case MSG_PC_UNKNOWN_16777225:
+    procMsgPcApplyFieldDamage(sender, static_cast<MsgPcApplyFieldDamage &>(message));
+    break;
+  case MSG_PC_UNKNOWN_16777230:
+    procMsgPcFieldDrawDebugAccess(sender, static_cast<MsgPcFieldDrawDebug &>(message));
+    break;
+  case MSG_PC_UNKNOWN_16777231:
+    procMsgPcFieldNotifyWall(sender, static_cast<MsgPcFieldNotifyWall &>(message));
+    break;
+  case MSG_PC_FIELD_NOTIFY_UNKNOWN_16777234:
+    procMsgPcFieldNotifyWallJumpStart(sender, static_cast<MsgPcFieldNotifyWallJumpStart &>(message));
+    break;
+  case MSG_PC_FIELD_NOTIFY_UNKNOWN_16777237:
+    procMsgPcFieldNotifyHighJump(sender, static_cast<MsgPcFieldNotifyHighJump &>(message));
+    break;
+  case MSG_PC_FIELD_NOTIFY_UNKNOWN_16777239:
+    procMsgPcFieldNotifyWaterWarp(sender, static_cast<MsgPcFieldNotifyWaterWarp &>(message));
+    break;
+  case MSG_PC_UNKNOWN_16777241:
+    procMsgPcFieldWarp(sender, static_cast<MsgPcFieldWarp &>(message));
+    break;
+  case MSG_PC_UNKNOWN_16777243:
+    procMsgPcFieldChangeControlMode(sender, static_cast<MsgPcFieldChangeControlMode &>(message));
+    break;
+  case MSG_PC_FIELD_NOTIFY_UNKNOWN_16777247:
+    procMsgPcFieldNotifyWaterWarpBuddy(sender, static_cast<MsgPcFieldNotifyWaterWarpBuddy &>(message));
+    break;
+  case MSG_PC_FIELD_UNKNOWN_16777253:
+    procMsgPcFieldReqFallDeadMotion(sender, static_cast<MsgPcFieldReqFallDeadMotion &>(message));
+    break;
+  case MSG_PC_UNKNOWN_16777255:
+    procMsgPcFieldGetAccessTarget(sender, static_cast<MsgPcFieldGetAccessTarget &>(message));
+    break;
+  case MSG_PC_UNKNOWN_16777256:
+    procMsgPcFieldElvWarp(sender, static_cast<MsgPcFieldElvWarp &>(message));
+    break;
+  case MSG_PC_FIELD_UNKNOWN_16777257:
+    procMsgPcFieldGetFallMaxHeight(sender, static_cast<MsgPcFieldGetFallMaxHeight &>(message));
+    break;
+  case MSG_PC_FIELD_UNKNOWN_16777258:
+    procMsgPcFieldSetFallMaxHeight(sender, static_cast<MsgPcFieldSetFallMaxHeight &>(message));
+    break;
+  case MSG_GAME_UNKNOWN_16777259:
+    procMsgGameChangeTarget(sender, static_cast<MsgGameChangeTarget &>(message));
+    break;
+  case MSG_OBJECT_UNKNOWN_16777271:
+    procMsgObjectNotifyDamage(sender, static_cast<MsgObjectNotifyDamage &>(message));
+    break;
+  case MSG_OBJECT_UNKNOWN_16777272:
+    procMsgObjectNotifyDead(sender, static_cast<MsgObjectNotifyDead &>(message));
+    break;
+  case MSG_UNKNOWN_16777286:
+    procMsgObjectGetVelocity(sender, static_cast<MsgObjectGetVelocity &>(message));
+    break;
+  }
+  return true;
+}
+
 void GfComBehaviorPc::procMsgActivateComponentDebugWindow(fw::MessageObject *sender, MsgDebugActivateComponentWindow &message) {}
+
+// Inferred role: pick up area of the pc param list entry 5, also read by GfFobjDropitem::canGetItem; original type name unknown.
+struct unknown900 {
+  f32 unknown00; // Inferred role: horizontal radius; original member name unknown.
+  f32 unknown04; // Inferred role: height above; original member name unknown.
+  f32 unknown08; // Inferred role: depth below; original member name unknown.
+};
+
+void GfComBehaviorPc::procMsgPcFieldDrawDebugAccess(fw::MessageObject *sender, MsgPcFieldDrawDebug &message) {
+  switch (message.unknown08) {
+  case 0: {
+    pc::AccessPlugin *plugin = unknown001<pc::AccessPlugin>(4);
+    if (plugin != nullptr) {
+      plugin->drawDebug(*this, message.unknown0c);
+    }
+    break;
+  }
+  case 1: {
+    pc::LookAtPlugin *plugin = unknown001<pc::LookAtPlugin>(5);
+    if (plugin != nullptr) {
+      plugin->drawDebug();
+    }
+    break;
+  }
+  case 2: {
+    GfComPropertyPc *property = unknown08->getComponent<GfComPropertyPc>();
+    const mm::Vec3 position = property->unknown160.unknown00;
+    const fw::ParamList *paramList = fw::ParamManager::get()->unknown408[5].operator->();
+    const unknown900 *param = nullptr;
+    if (paramList->unknown0c > 5) {
+      param = static_cast<const unknown900 *>(paramList->unknown10[5].param);
+    }
+    const f32 height = param->unknown04 + param->unknown08;
+    const f32 offset = (param->unknown04 - param->unknown08) * 0.5f;
+    mm::Mat44 matrix;
+    matrix.unknown007(position + mm::Vec3::unitY * offset);
+    fw::debug::drawCylinderLine(matrix, height, param->unknown00, mm::Col4::blue, 8);
+    break;
+  }
+  case 3: {
+    pc::LurePlugin *plugin = unknown001<pc::LurePlugin>(15);
+    if (plugin != nullptr) {
+      plugin->drawDebug(*this);
+    }
+    break;
+  }
+  }
+}
 
 const mm::mtl::RTTI *GfComBehaviorPc::getRTTI() const { return &m_rtti; }
 

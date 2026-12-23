@@ -79,7 +79,7 @@ Derived from rulings 1 to 9; they cover every question after them.
 - Casts and byte offsets: 38, 40, 45, 47, 53, 54, 55.
 - Helpers, names and written-out code: 25 to 32, 41, 42, 50, 58.
 - Devices kept out of the tree (declared but undefined specialisations, `inline` under the real name): 41, 51.
-- Refusals: 9, 43, 46, 53.
+- Refusals: 9, 43, 53.
 - Embedded public libraries (zlib, utf8.h, FastLZ): 59.
 - Changes needed in a reserved area: 22, 37, 52.
 
@@ -334,12 +334,12 @@ The seven `mm::mtl::Queue<T>::erase` instantiations of the `GfMenuObj...Info` cl
 - **Scope.** Not a licence for other casts; the constructor copy form (64-bit plus 32-bit loads) is still open.
 - **Evidence.** `DRCUBE::flush` 0x71007065c0: `add x8,x0,#0xc; add x2,x0,#0x18; b renderCube`; commit `8e052a399`.
 
-### 46. A flat `f32[16]` view of `mm::Mat44`
+### 46. A flat `f32[16]` member of `mm::Mat44`
 
-- **Rule.** Refused. `DrPixlPostObjCubeMapIBL::getViewMatrixForFiltering` and the `CubeMapMultiIBL` one stay blocked.
-- **Why.** The functions produce the game's 64-bit merged constant stores only through `f32 *m = &matrix.rows[0][0]; m[0..15]` (the natural `rows[r][c]` gives 74 instructions, the flat view 70). Walking past the first row is out of bounds, and nothing in the game's symbols shows a flat accessor, union or 16-float constructor on `mm::Mat44` (no `_ZN2mm5Mat44` get, set, data or `operator[]` symbol); a layout change on a shared math type needs such evidence.
-- **Scope.** Revisit if a sibling build shows a flat member.
-- **Evidence.** Commit `214ed626b`.
+- **Rule.** Accepted since 2026-12-23 (refused before, for lack of evidence): `mm::Mat44` holds `union { f32 unknown00[16]; f32 rows[4][4]; }`, the flat member first. Code that walks the sixteen values uses `unknown00[i]`. A pointer walk from `&rows[0][0]` past the first row stays refused.
+- **Why.** clang 3.9 merges two constant stores (`m[10] = 1.0f; m[11] = 0.0f;` into one `str x`) only when it sees both addresses as one add from the same base, which `rows[r][c]` never is (two adds). The game has the merged stores in functions of `gf`, `event`, `ml` and `fw` that share nothing else, and the separate ones where the translation is loaded: the flat member gives both, `rows` alone only the second.
+- **Scope.** The order of the two members matters: clang takes the first one for the addresses, so with `rows` first the union changes nothing. `mm::Mat44` only; another type needs its own evidence.
+- **Evidence.** 16 functions, 3,420 instructions, match with it and had no accepted form without it, among them `gf::GfComBehaviorPc::recieveMessage` (410), `gf::GfComPropertyPc::setup` (330), `ml::DebDraw::setPerspective` (315) and `event::ObjectEffect::update` (294). No function that matched before is lost. No symbol of the game or of a sibling build names the member, so it keeps an `unknownXX` name.
 
 ### 47. gmk `getBdatInfo()` accessors
 
