@@ -9,6 +9,7 @@
 #include "gf/menu/adapter/gf_menu_reference_adapter.h"
 #include "gf/menu/call/gf_menu_call_context.h"
 #include "gf/menu/gf_menu_reference.h"
+#include "gf/menu/gf_menu_reference_fs.h"
 #include "gf/menu/gf_menu_reference_number.h"
 #include "gf/menu/gf_menu_types.h"
 #include "gf/menu/list/gf_menu_field_skill_list.h"
@@ -226,6 +227,16 @@ void GfMenuObjFieldSkill::close(GfMenuCallContext *context) {
       GfMenuObject::startCallContext(context, unknown002, acc.unknown10);
     }
   }
+}
+
+GfMenuObjFieldSkill::GfMenuObjFieldSkill(u32 handle) : GfMenuObject(handle), m_menuFieldSkillList(nullptr), unknown5c(false), unknown5d(false), unknown70(this) {
+  for (u32 i = 0; i < 2; i++) {
+    unknown28[i] = unknown160();
+  }
+  for (u32 i = 0; i < 2; i++) {
+    unknown38[i] = unknown160();
+  }
+  unknown50 = unknown291();
 }
 
 void GfMenuObjFieldSkill::attachSkip(GfMenuCallContext *context) {
@@ -584,7 +595,7 @@ void GfMenuObjFieldSkill::SkillInfoListener::reciveEvent(const ui::EventData &ev
   case GfMenuTypes::unknown003_33: {
     u64 params = event.unknown08_u64;
     unknown14 = params >> 32;
-    m_menuObjFieldSkill->unknown58_u32 = params & 0xffffff;
+    m_menuObjFieldSkill->unknown58 = MenuFieldSkill(params, params >> 16);
     GfMenuObject::sendOpenEvent(acc.searchSibiling("LAY_blade"), 0, 0.0f);
     if (unknown0c == 0) {
       GfMenuObjUtil::CtrlParam param;

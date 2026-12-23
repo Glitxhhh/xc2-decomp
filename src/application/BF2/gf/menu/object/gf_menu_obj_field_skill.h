@@ -156,12 +156,7 @@ public:
   mm::mtl::FixedArray<mm::mtl::IntrusivePtr<GfMenuReferenceNumber>, 2> unknown38; // Inferred role: reference numbers of the two total gauges, indexed like unknown28; original member name unknown.
   GfMenuFieldSkillList *m_menuFieldSkillList;                                     // Inferred role: field skills; original member name unknown.
   mm::mtl::IntrusivePtr<GfMenuReferenceFs> unknown50;                             // Inferred role: field skill reference; original member name unknown.
-  // Both views are in the game's accesses: SkillInfoListener::reciveEvent copies it whole into unknown50 (one 32-bit load and store) and stores the 24-bit word of the event parameters (and w,
-  // #0xffffff).
-  union {
-    MenuFieldSkill unknown58; // Inferred role: field skill shown by the skill info; original member name unknown.
-    u32 unknown58_u32;        // 32-bit view of the field skill and its level; original member name unknown.
-  };
+  MenuFieldSkill unknown58;                                                       // Inferred role: field skill shown by the skill info; original member name unknown.
   // Decision 2026-11-14 #19: two bools instead of the former u16, as the byte accesses of two game functions show: BaseListener::reciveEvent (ldrb at 0x7100468ad4, and ldrh then and w10, w9, #0xff /
   // cmp w9, #0x100 at 0x7100468a14) and TotalListener::reciveEvent (strb at 0x7100469600, 0x710046960c, 0x7100469798).
   bool unknown5c; // Inferred role: treasure request flag, read as a byte by BaseListener::reciveEvent (0x7100468ad4); original member name unknown.

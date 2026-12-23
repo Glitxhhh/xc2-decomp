@@ -1,14 +1,12 @@
 #pragma once
 #include <stddef.h>
 
-#include "gf/menu/list/gf_menu_field_skill_list.h"
 #include "gf/menu/object/gf_menu_obj_util.h"
 #include "ml/critical_section.h"
 #include "ml/fixed_size_alloc.h"
 #include "mm_mtl/bitflag.h"
 #include "mm_mtl/fixed_list.h"
 #include "mm_mtl/fixed_vector.h"
-#include "mm_mtl/reference_object.h"
 #include "mm_mtl/singleton.h"
 #include "types.h"
 #include "ui/ui_str.h"
@@ -315,14 +313,5 @@ static_assert(offsetof(GfMenuReference, unknown4ccd4) == 0x4ccd4, "");
 static_assert(offsetof(GfMenuReference, unknown4cce0) == 0x4cce0, "");
 static_assert(offsetof(GfMenuReference, unknown4cf08) == 0x4cf08, "");
 static_assert(sizeof(GfMenuReference) == 0x4cf10, "");
-
-class GfMenuReferenceFs : public mm::mtl::ReferenceObject {
-public:
-  virtual void getFs(MenuFieldSkill &fs) const;
-
-  MenuFieldSkill m_menuFieldSkill; // Inferred role: field skill; original member name unknown.
-};
-
-static_assert(offsetof(GfMenuReferenceFs, m_menuFieldSkill) == 0x0c, "");
 
 } // namespace gf

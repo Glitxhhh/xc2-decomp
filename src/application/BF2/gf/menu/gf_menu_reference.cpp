@@ -23,6 +23,7 @@
 #include "ml/fixed_size_alloc.h"
 #include "mm_mtl/fixed_array.h"   // IWYU pragma: keep
 #include "mm_mtl/intrusive_ptr.h" // IWYU pragma: keep
+#include "mm_mtl/reference_object.h"
 #include "ui/list/ui_list_info.h"
 
 namespace gf {

@@ -332,6 +332,16 @@ void GfGameScene::BattleAchievement::addDamage(GF_OBJ_HANDLE *handle, const MsgO
   }
 }
 
+GfGameScene::GfGameScene(const GfSetupParam &param)
+    : m_initialized(false), unknown18(0.0f), unknown50(false), m_ownerBonus(), unknown118(0.0f), unknown12c(0.0f), unknown130(false), m_forceBossBattleBgm(false), unknown132(false),
+      m_forceEventBgm(0.0f), m_playerTalkForce(false), m_gimmickCameraPause(false), m_deadType(static_cast<GfPlayerDead>(0)), unknown140(0), unknown144(0), unknown148(0), unknown14c(0),
+      m_autoBattle(false), unknown1a9(true), unknown1bc(false), unknown1bd(false), unknown1c0(0), unknown1c4(0), unknown1c8(false), unknown1c9(true), unknown1ca(false), unknown1cb(false),
+      unknown1cc(-1), unknown1d0(false), unknown270(true), unknown2a0(false), unknown3f8(unknown020), m_maskMainMenu(false), m_playEvent(false), unknown620(0), unknown624(0),
+      unknown628(this, static_cast<PLSTOP>(3)), unknown638(this, static_cast<PLSTOP>(4)), unknown648(false), unknown650(reinterpret_cast<GF_SE_CATEGORY_HANDLE *>(-1)),
+      unknown658(reinterpret_cast<GF_SE_CATEGORY_HANDLE *>(-1)), unknown660(reinterpret_cast<GF_SE_CATEGORY_HANDLE *>(-1)), unknown668(false), unknown669(false), unknown66c(0) {
+  initialize(param);
+}
+
 void GfGameScene::initialize(const GfSetupParam &) {
   unknown0c[0] = -1;
   unknown0c[1] = -1;
