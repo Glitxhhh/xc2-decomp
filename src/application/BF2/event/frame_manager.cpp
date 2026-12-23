@@ -10,6 +10,7 @@
 #include "event/motstm_manager.h"
 #include "event/movie_manager.h"
 #include "event/skip_manager.h"
+#include "event/todo_manager.h"
 #include "event/voice_manager.h"
 #include "fw/fw_debug.h"
 #include "fw/fw_pad.h"
@@ -419,6 +420,46 @@ void FrameManager::shiftFrame(f32 frame) {
   } else if (this->m_frame > frame) {
     shiftLeft(false, frame > 0.0f ? frame : 0.0f);
   }
+}
+
+void FrameManager::shiftRight(bool isCut, f32 frame) {
+  unknown14 |= DISP_FLAG_UNKNOWN_2;
+  unknown1184 = 0;
+  for (size_t i = 0; i < unknown168.size(); i++) {
+    if (isCut && !unknown168[i].unknown04) {
+      continue;
+    }
+    if (m_frame < unknown168[i].unknown00) {
+      if (mm::mtl::Singleton<MdlstmManager>::getPtr()->isLoadingPrio(unknown168[i].unknown00)) {
+        return;
+      }
+      if (mm::mtl::Singleton<MotstmManager>::getPtr()->isLoadingPrio(unknown168[i].unknown00)) {
+        return;
+      }
+      if (unknown168[i].unknown00 < unknown144) {
+        unknown13c = unknown168[i].unknown00;
+        this->m_frame = unknown13c;
+        mm::mtl::Singleton<TodoManager>::getPtr()->undoredo(m_frame, false, false);
+        mm::mtl::Singleton<CsSndManager>::getPtr()->setSyncFrame(m_frame);
+      } else {
+        mm::mtl::Singleton<SkipManager>::getPtr()->skip(true, unknown168[i].unknown00);
+        mm::mtl::Singleton<CsSndManager>::getPtr()->setSyncFrame(m_frame);
+      }
+      if (frame < 0.0f || frame <= unknown168[i].unknown00) {
+        return;
+      }
+    }
+  }
+  if (mm::mtl::Singleton<MdlstmManager>::getPtr()->isLoadingPrio(m_maxFrame)) {
+    return;
+  }
+  if (mm::mtl::Singleton<MotstmManager>::getPtr()->isLoadingPrio(m_maxFrame)) {
+    return;
+  }
+  unknown13c = m_maxFrame;
+  this->m_frame = unknown13c;
+  mm::mtl::Singleton<TodoManager>::getPtr()->undoredo(m_frame, false, false);
+  mm::mtl::Singleton<CsSndManager>::getPtr()->setSyncFrame(m_frame);
 }
 
 void FrameManager::setAccframe(bool isAcc, ACC_TYPE type) { m_accType = isAcc ? type : ACC_TYPE_UNKNOWN_0; }
