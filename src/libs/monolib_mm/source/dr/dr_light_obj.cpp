@@ -35,13 +35,11 @@ bool DrLightObj::isCullON() const { return (unknown1c & FLAG_UNKNOWN_30) != 0; }
 
 DrLightObj::DrLightObj() : unknown199<DrLightObj>(), unknown1c(0), m_drPixlMan(nullptr), m_drPixlShadowObj(nullptr) {}
 
-// The statements are in the order that matches this constructor (0x71007e9858) and its copies inlined into the derived light constructors
-// and the createXxxLight functions: a member initialiser list, in declaration order or with the one body statement it replaces, changes the
-// stores of the inlined copies.
-DrLightObj::DrLightObj(DrPixlMan *pixlMan) {
-  unknown10 = nullptr;
+// The base's constructor clears the links and the body is in the order that matches this constructor (0x71007e9858) and its copies inlined into the
+// derived light constructors, the createXxxLight functions and DrEnvironmentObjLgt::setupLgt: members moved to the initialiser list change the stores
+// of the inlined copies.
+DrLightObj::DrLightObj(DrPixlMan *pixlMan) : unknown199<DrLightObj>() {
   m_drPixlMan = pixlMan;
-  unknown08 = nullptr;
   unknown1c = 0;
   m_drPixlShadowObj = nullptr;
 }
@@ -229,8 +227,8 @@ void DrLightObjPnt::initPnt() {
   unknownb0 = 1.0f;
   unknowna4 = 1.0f;
   m_pos.y = 0.0f;
-  m_size = 5.0f;
   m_pos.z = 0.0f;
+  m_size = 5.0f;
   unknowna0 = true;
   unknowna8 = 1.0f;
   unknown90.b = 1.0f;
