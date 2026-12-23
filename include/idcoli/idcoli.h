@@ -464,6 +464,7 @@ struct unknown022 {
   unknown061 unknown28; // Inferred role: check list of the parts tested by ColiCheckType_UNKNOWN_2; original member name unknown.
   u32 unknown30;        // Inferred role: move record tbl offset, followed by the grand records; original member name unknown.
   s32 unknown34;        // Inferred role: grand count; original member name unknown.
+  unknown061 unknown38; // Inferred role: list of the parts that move the character; original member name unknown.
 };
 
 static_assert(offsetof(unknown022, unknown0c) == 0xc, "");
@@ -472,12 +473,15 @@ static_assert(offsetof(unknown022, unknown20) == 0x20, "");
 static_assert(offsetof(unknown022, unknown28) == 0x28, "");
 static_assert(offsetof(unknown022, unknown30) == 0x30, "");
 static_assert(offsetof(unknown022, unknown34) == 0x34, "");
+static_assert(offsetof(unknown022, unknown38) == 0x38, "");
 
 struct unknown019;
 
 struct unknown008 {
   unknown019 *unknown00; // Inferred role: ground character collision object, set over the primitive work; original member name unknown.
-  u8 _08[0xb0 - 0x08];
+  u8 _08[0x60 - 0x08];
+  mm::Vec3 unknown60; // Inferred role: move of the part; original member name unknown.
+  u8 _70[0xb0 - 0x70];
   IDColiBaseType unknownb0; // Inferred role: primitive type; original member name unknown.
   u8 _b4[0xc0 - 0xb4];
 };
