@@ -222,6 +222,7 @@ The seven `mm::mtl::Queue<T>::erase` instantiations of the `GfMenuObj...Info` cl
 
 - **Rule.** Kept as a helper.
 - **Why.** `popRect` shows the same pattern (ruling 9).
+- **Note.** Named `DevGraphQue::unknown001` since `popRect` matched and calls it too: with two users the single-user naming exception no longer applies.
 
 ### 26. The 20 event `setFlag` and `setDispFlag` helpers
 

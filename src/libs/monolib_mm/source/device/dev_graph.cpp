@@ -404,7 +404,7 @@ DevGraphQue::DevGraphQue() {
   unknown4c = 100.0f;
   unknown50 = 0.1f;
   unknown54 = 30.0f;
-  pushWholeRect(mm::Rect<int>(0, 0, static_cast<s16>(DevGraph::getRootWidth()), static_cast<s16>(DevGraph::getRootHeight())), false);
+  unknown001(mm::Rect<int>(0, 0, static_cast<s16>(DevGraph::getRootWidth()), static_cast<s16>(DevGraph::getRootHeight())), false);
   unknown08.create(0x100, WorkUtil::getWorkMem());
 }
 
@@ -438,6 +438,43 @@ bool DevGraphQue::removeQue(GraphQue *que) {
 // or all members the render port x lands in w11 instead of the game's w12 (2 differing lines, measured); the first viewport call is the virtual member, which has no null check.
 void DevGraphQue::flushViewport() {
   if (!unknown58.empty()) {
+    mm::Rect<int> &viewport = unknown58.back();
+    mm::Rect<int> &scissor = unknown268.back();
+    mm::Rect<int> &renderRect = unknown478.back();
+    DevGraph *graph = DevGraph::get();
+    graph->m_viewport = viewport;
+    graph->m_renderPort = renderRect;
+    graph->unknown228.width = graph->m_renderPort.width;
+    graph->unknown228.height = graph->m_renderPort.height;
+    if (DevGraph::getViewport().width > 0 && DevGraph::getRenderH() > 0 && DevGraph::getRenderW() > 0 && DevGraph::getViewport().height > 0 && scissor.width > 0 && scissor.height > 0) {
+      mm::Rect<int> rect(DevGraph::getViewport().x - graph->m_renderPort.x, DevGraph::getViewport().y - DevGraph::getRenderPort().y, DevGraph::getRenderW(), DevGraph::getRenderH());
+      graph->grSetViewportSys(rect, 0);
+      DevGraph::grSetScissor(scissor);
+    }
+  }
+}
+
+// Inferred role: pops the top entry of each of the three rect stacks; original name unknown.
+static inline void unknown003(mm::mtl::FixedQueue<mm::Rect<int>, 32> &viewports, mm::mtl::FixedQueue<mm::Rect<int>, 32> &renderRects, mm::mtl::FixedQueue<mm::Rect<int>, 32> &scissors) {
+  if (!viewports.empty()) {
+    viewports.pop_back();
+  }
+  if (!renderRects.empty()) {
+    renderRects.pop_back();
+  }
+  if (!scissors.empty()) {
+    scissors.pop_back();
+  }
+}
+
+// 1.0.0: 0x71007133e0. The last block is the body of flushViewport: as a helper shared by the two it stays out of line (61 instructions against 158 here, 4 against 101 there).
+void DevGraphQue::popRect() {
+  unknown003(unknown58, unknown478, unknown268);
+  if (!unknown58.empty() && !unknown268.empty() && !unknown478.empty()) {
+    if (unknown58.size() == 1) {
+      unknown003(unknown58, unknown478, unknown268);
+      unknown001(mm::Rect<int>(0, 0, static_cast<s16>(DevGraph::getRootWidth()), static_cast<s16>(DevGraph::getRootHeight())), true);
+    }
     mm::Rect<int> &viewport = unknown58.back();
     mm::Rect<int> &scissor = unknown268.back();
     mm::Rect<int> &renderRect = unknown478.back();
