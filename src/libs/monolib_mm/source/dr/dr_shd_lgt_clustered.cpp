@@ -1,5 +1,8 @@
 #include "dr/dr_shd_lgt_clustered.h"
 
+#include <math.h>
+#include <string.h>
+
 #include "dr/dr_calc_man.h"
 #include "dr/dr_calc_view_work.h"
 #include "dr/dr_light_obj.h"
@@ -10,9 +13,8 @@
 #include "mm_math/mm_vec2.h"
 #include "mm_math/mm_vec3.h"
 #include "mm_mtl/fixed_array.h"
+#include "mtl/alloc_handle.h"
 #include "mtl/mem_manager.h"
-#include <math.h>
-#include <string.h>
 
 namespace ml {
 
@@ -34,6 +36,47 @@ DrShdLgtClustered::~DrShdLgtClustered() {
     mtl::MemManager::deallocate(unknown660, 0, false);
     unknown660 = nullptr;
   }
+}
+
+void DrShdLgtClustered::createWork() {
+  const unknown001 *setting0 = getClusterSetting(0);
+  u32 size = 0;
+  for (int i = 0; i < 4; i++) {
+    size += getClusterSetting(i)->unknown08 * 4 + 4;
+  }
+  int paramSize = unknown18 ? 0x40 : 0x1d0;
+  u32 nodeNum = setting0->unknown0c * setting0->unknown00 * setting0->unknown04 * setting0->unknown08;
+  u32 listBytes = setting0->unknown04 * setting0->unknown00 * setting0->unknown08 * 8;
+  size += nodeNum * 16;
+  size += listBytes;
+  size += listBytes;
+  unknown694 = nodeNum;
+  unknown660 = mtl::MemManager::allocate(m_drMan->unknown14, size, 0x20, false, "no name", 0);
+  u32 offset = 0;
+  for (int i = 0; i < 4; i++) {
+    const unknown001 *setting = getClusterSetting(i);
+    unknown002 &view = unknown20[i];
+    u32 pointSize = setting->unknown10 * 0x30;
+    u32 spotSize = setting->unknown10 * 0x40;
+    u32 pointerListSize = setting->unknown00 * setting->unknown04 * setting->unknown08 * 8;
+    view.unknown00.setup(pointSize);
+    view.unknown38.setup(spotSize);
+    view.unknown70.setup(pointerListSize);
+    view.unknowne0.setup(paramSize);
+    view.unknown118.setup(0x30);
+    view.unknown168 = reinterpret_cast<f32 *>(static_cast<u8 *>(unknown660) + offset);
+    offset += setting->unknown08 * 4 + 4;
+    int listSize = setting->unknown00 * setting->unknown04 * setting->unknown08 * setting->unknown0c;
+    view.unknowna8.setup(listSize);
+  }
+  u8 *work = static_cast<u8 *>(unknown660);
+  unknown680 = reinterpret_cast<void **>(work + offset);
+  u32 pointSpotOffset = offset + listBytes;
+  unknown688 = reinterpret_cast<void **>(work + pointSpotOffset);
+  pointSpotOffset += listBytes;
+  unknown698 = work + pointSpotOffset;
+  addViewInfo(0);
+  m_drResFetch.setLgtVertexParam();
 }
 
 const DrShdLgtClustered::unknown001 *DrShdLgtClustered::getClusterSetting(u32 cate) const { return &c_ClusterSettings[(unknown18 << 1) | (cate != 0)]; }
