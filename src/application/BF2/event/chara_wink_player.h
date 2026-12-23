@@ -31,6 +31,11 @@ public:
   void idle_waiting();
   void idle_wink();
 
+  // Inferred name; kept as an exception to the unknown-name rule (AGENTS.md): single-user helper whose existence only the match proves; rename if a sibling build gives a symbol.
+  // Role: stops or allows the idle winks. Single user: CharaPlayWink::update(const Param &) (0x71000d6654). The bit written in the caller (unknown006, set, an if with set and unknown004) keeps the
+  // game's 253 instructions but swaps the two operands of the select.
+  void setDisableIdle(bool isDisable) { unknown08.unknown006(FLAG_UNKNOWN_0, isDisable); }
+
 private:
   mm::mtl::unknown027<FLAG_UNKNOWN_32> unknown08; // Inferred role: flags; original member name unknown.
   CharaWeightPlayer *m_charaWeightPlayer;         // Inferred role: weight; original member name unknown.

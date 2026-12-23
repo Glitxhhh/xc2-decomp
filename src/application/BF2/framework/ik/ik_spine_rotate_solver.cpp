@@ -69,7 +69,8 @@ SpineRotateIKSolver::SpineRotateIKSolver() : m_paramAdapter(), unknown40(0xffff)
 
 SpineRotateIKSolver::~SpineRotateIKSolver() {}
 
-// Inferred helper: quaternion of the Euler angles x, y and z (radians); original name unknown.
+// Inferred helper: quaternion of the Euler angles x, y and z (radians); original name unknown. The body of mm::unknown005 with three floats: calling that one with a Vec3 leaves
+// 4 differing blocks in SpineRotateIKSolver::calcIK (0x71001874d0).
 static inline void unknown001(mm::Quat &quat, f32 x, f32 y, f32 z) {
   f32 halfX = x * 0.5f;
   f32 halfY = y * 0.5f;

@@ -3,12 +3,16 @@
 #include <math.h>
 
 #include "event/chara_lens_player.h"
+#include "event/chara_obj.h"
 #include "event/chara_play_facial.h"
 #include "event/chara_set_tar.h"
 #include "event/chara_wink_player.h"
+#include "event/cmd_variable.h"
+#include "event/frame_manager.h"
 #include "event/i_attach_actor.h"
 #include "event/manager.h"
 #include "event/object_chara.h"
+#include "event/object_manager.h"
 #include "event/skip_manager.h"
 #include "fw/fw_debug.h"
 #include "gf/object/gf_obj_util.h"
@@ -19,6 +23,10 @@
 #include "mm_math/mm_pnt.h"
 #include "mm_math/mm_rect.h"
 #include "mm_mtl/singleton.h"
+
+namespace gf {
+class GfObj;
+} // namespace gf
 
 namespace event {
 
@@ -53,6 +61,41 @@ void CharaPlayWink::update() {
     mm::Vec2 lens = calcLensXYFromTarAxis(m_objectChara->getEyePos());
     m_charaLensPlayer->setManualTarget(true, lens, isSkip);
   }
+}
+
+ICmd::RESULT CharaPlayWink::update(const Param &param) {
+  gf::GfObj *obj = gf::GfObjUtil::getObj(unknown10);
+  if (obj == nullptr || m_charaPlayFacial == nullptr) {
+    return RESULT_UNKNOWN_1;
+  }
+  f32 delta = static_cast<CharaObj *>(param.val(0).getUserdata())->getFrameInfo().unknown04;
+  if (param.getFrame() <= 0) {
+    int type = param.val(1).getS32();
+    f32 life = param.val(2).getF32();
+    bool isLens = param.val(3).getBool();
+    mm::Vec2 lens(param.val(4).getF32(), param.val(5).getF32());
+    int index = param.val(6).getS32();
+    bool isWink = param.val(7).getBool();
+    bool isBlend = param.val(8).getBool();
+    ObjectChara *target = nullptr;
+    if (isLens && index >= 0) {
+      if (mm::mtl::Singleton<ObjectManager>::getPtr() != nullptr && static_cast<int>(mm::mtl::Singleton<ObjectManager>::getPtr()->getCharaCount()) <= index) {
+        index = mm::mtl::Singleton<ObjectManager>::getPtr()->getCharaCount() - 1;
+      }
+      target = mm::mtl::Singleton<ObjectManager>::getPtr()->getChara(index);
+    }
+    play(type, life, isLens, lens, target, isWink, isBlend);
+  } else {
+    update();
+  }
+  m_charaWinkPlayer->setDisableIdle((m_charaPlayFacial->unknown08 & CharaPlayFacial::FLAG_UNKNOWN_3) != 0);
+  if ((unknown08 & FLAG_UNKNOWN_2) == 0) {
+    unknown60 -= delta;
+    if (unknown60 < 0.0f) {
+      play(0, -1.0f, false, mm::Vec2::zero, nullptr, (unknown08 & FLAG_UNKNOWN_3) != 0, false);
+    }
+  }
+  return RESULT_UNKNOWN_2;
 }
 
 void CharaPlayWink::idle() {

@@ -28,10 +28,12 @@ public:
     FLAG_UNKNOWN_0 = 1 << 0, // Inferred role: manual lens flag; original name unknown.
     FLAG_UNKNOWN_1 = 1 << 1, // Inferred role: play flag; original name unknown.
     FLAG_UNKNOWN_2 = 1 << 2, // Inferred role: loop flag; original name unknown.
+    FLAG_UNKNOWN_3 = 1 << 3, // Inferred role: wink flag of the last play; original name unknown.
   };
 
   virtual void init();
   void update();
+  void play(int type, f32 life, bool isLens, const mm::Vec2 &lens, ObjectChara *target, bool isWink, bool isBlend);
   void idle();
   virtual RESULT update(const Param &param);
   virtual void term();
