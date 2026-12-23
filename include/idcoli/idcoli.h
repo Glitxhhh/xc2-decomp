@@ -103,6 +103,18 @@ template <typename T> struct ColiLinkList {
     object->unknown10 = nullptr;
   }
 
+  // Inferred helper: deletes every object and empties the list; original name unknown.
+  void unknown004() {
+    T *object = m_head;
+    while (object != nullptr) {
+      T *following = object->unknown10;
+      delete object;
+      object = following;
+    }
+    m_head = nullptr;
+    m_tail = nullptr;
+  }
+
   T *m_head;
   T *m_tail;
 };
@@ -1201,8 +1213,11 @@ public:
   void debugDrawGrand(bool isDraw);
   void debugDrawPhantom(bool isDraw);
 
-  ColiLinkList<IDColiObj> unknown08[4];    // Inferred role: object lists; original member name unknown.
-  ColiLinkList<IDColiObj> unknown48[4][2]; // Inferred role: object lists waiting to be added or removed; original member name unknown.
+  ColiLinkList<IDColiObj> unknown08[4]; // Inferred role: object lists; original member name unknown.
+  ColiLinkList<IDColiObj> unknown48[2]; // Inferred role: ground objects waiting to be added; original member name unknown.
+  ColiLinkList<IDColiObj> unknown68[2]; // Inferred role: characters waiting to be added; original member name unknown.
+  ColiLinkList<IDColiObj> unknown88[2]; // Inferred role: phantoms waiting to be added; original member name unknown.
+  ColiLinkList<IDColiObj> unknowna8[2]; // Inferred role: ground characters waiting to be added; original member name unknown.
   u8 _c8[0xd8 - 0xc8];
   IDColiTreeTop *unknownd8[2]; // Inferred role: tree tops; original member name unknown.
   u32 *m_gblIdTbl;
@@ -1216,6 +1231,9 @@ static_assert(offsetof(IDColiManager, m_ALLOC_HANDLE) == 0xf4, "");
 static_assert(offsetof(IDColiManager, m_allocator) == 0xf8, "");
 static_assert(sizeof(IDColiManager) == 0x108, "");
 static_assert(offsetof(IDColiManager, unknown48) == 0x48, "");
+static_assert(offsetof(IDColiManager, unknown68) == 0x68, "");
+static_assert(offsetof(IDColiManager, unknown88) == 0x88, "");
+static_assert(offsetof(IDColiManager, unknowna8) == 0xa8, "");
 static_assert(offsetof(IDColiManager, unknownd8) == 0xd8, "");
 static_assert(offsetof(IDColiManager, m_gblIdTbl) == 0xe8, "");
 

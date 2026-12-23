@@ -209,6 +209,7 @@ public:
   static ml::CriticalSection &getCriticalSection();
   static ui::UIStr &getReferenceString(u16 index);
   static void setReferenceString(ui::UIStr &string, u16 index);
+  static bool isPartyStatusLock();
   static void setPartyStatusLock(u32 index, bool isLock);
   static void clearPartyStatusLock();
   static void setPaletteModeReverse(bool isReverse);

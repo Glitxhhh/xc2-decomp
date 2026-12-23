@@ -1050,6 +1050,30 @@ u32 GfMenuReference::getBladeVirtualEquipOrbSlot() {
   return 0;
 }
 
+bool GfMenuReference::isPartyStatusLock() {
+  GfMenuReference *reference = get();
+  if (reference != nullptr) {
+    return reference->unknown4cf08.unknown009();
+  }
+  return false;
+}
+
+void GfMenuReference::setPartyStatusLock(u32 index, bool isLock) {
+  GfMenuReference *reference = get();
+  if (reference != nullptr) {
+    bool wasLock = isPartyStatusLock();
+    reference->unknown4cf08.unknown010(index, isLock);
+    if (wasLock != isPartyStatusLock()) {
+      if (isPartyStatusLock()) {
+        reference->unknown4cf0c = 0;
+        GfMenuObjPartyStatus::lock(isPartyStatusLock());
+      } else {
+        reference->unknown4cf0c = 0x1e;
+      }
+    }
+  }
+}
+
 GF_SEARCH_OBJ *GfMenuReference::createList(GF_SEARCH_OBJ *searchObj) {
   if (searchObj != unknown012) {
     REFLIST *list = new (unknown4070.unknown003()) REFLIST;
