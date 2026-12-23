@@ -96,7 +96,7 @@ public:
   u32 getHandle(u32 index) const {
     if (index < getCount()) {
       if (hits[index].object != nullptr) {
-        return hits[index].object->userData.handle;
+        return hits[index].object->m_coliObjUserData.unknown08;
       }
     }
 
