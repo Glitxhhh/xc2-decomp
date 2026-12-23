@@ -405,23 +405,23 @@ static_assert(sizeof(unknown704) == 0x08, "");
 
 // Inferred role: fur shader source entry; original type name unknown.
 struct unknown005 {
-  u32 unknown00;
-  u32 unknown04;
-  u32 unknown08;
-  u32 unknown0c;
-  u32 unknown10;
+  s32 unknown00; // Inferred role: layer count; original member name unknown.
+  f32 unknown04; // Inferred role: draw range; original member name unknown.
+  f32 unknown08; // Inferred role: fur length; original member name unknown.
+  f32 unknown0c; // Inferred role: fur length scale; original member name unknown.
+  f32 unknown10; // Inferred role: fur shadow; original member name unknown.
 };
 
 static_assert(sizeof(unknown005) == 0x14, "");
 
 // Inferred role: fur shader work entry; original type name unknown.
 struct unknown006 {
-  u32 unknown00;
-  u32 unknown04;
-  u32 unknown08;
-  u32 unknown0c;
-  u32 unknown10;
-  u32 unknown14;
+  s32 unknown00; // Inferred role: layer count; original member name unknown.
+  s32 unknown04; // Inferred role: drawn layer count; original member name unknown.
+  f32 unknown08; // Inferred role: draw range; original member name unknown.
+  f32 unknown0c; // Inferred role: fur length; original member name unknown.
+  f32 unknown10; // Inferred role: fur length scale; original member name unknown.
+  f32 unknown14; // Inferred role: fur shadow; original member name unknown.
 };
 
 static_assert(sizeof(unknown006) == 0x18, "");
@@ -1109,6 +1109,7 @@ public:
   void matCall_AccMulVal3(const MdsMatInfoHeader *header, int valueIndex, int matIndex);
   void matCall_AccMulVal4(const MdsMatInfoHeader *header, int valueIndex, int matIndex);
   void matCall_WaterFog(const MdsMatInfoHeader *header, int valueIndex, int matIndex);
+  void matCall_FurShader(const MdsMatInfoHeader *header, int valueIndex, int matIndex);
   void matCall_CalcBloom(const MdsMatInfoHeader *header, int valueIndex, int matIndex);
   void matCall_OutLineVal(const MdsMatInfoHeader *header, int valueIndex, int matIndex);
   void matCall_ToonId(const MdsMatInfoHeader *header, int valueIndex, int matIndex);

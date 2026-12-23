@@ -48,8 +48,8 @@ struct _NaviTempColiResl {
   mm::Vec3 unknown20;      // Inferred role: end hit position; original member name unknown.
   _NaviStMeshId unknown30; // Inferred role: begin mesh id; original member name unknown.
   _NaviStMeshId unknown34; // Inferred role: end mesh id; original member name unknown.
-  u32 unknown38;           // Inferred role: unknown; original member name unknown.
-  u32 unknown3c;           // Inferred role: unknown; original member name unknown.
+  f32 unknown38;           // Inferred role: squared range of the begin hit; original member name unknown.
+  f32 unknown3c;           // Inferred role: squared range of the end hit; original member name unknown.
 };
 
 static_assert(offsetof(_NaviTempColiResl, unknown10) == 0x10, "");

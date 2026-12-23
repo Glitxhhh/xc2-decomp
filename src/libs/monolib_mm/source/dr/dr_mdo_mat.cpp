@@ -1479,6 +1479,53 @@ void DrMdoMat::matCall_WaterFog(const MdsMatInfoHeader *header, int valueIndex, 
   value[9] = mm::clamp(fog, 0.0f, 1.0f);
 }
 
+// Inferred name; kept as an exception to the unknown-name rule (AGENTS.md): single-user helper whose existence only the match proves; rename if a sibling build gives a symbol.
+// Role: the translation matrix of a point, returned by value. User: matCall_FurShader (0x710082a984). Filled in the body it gives 43 differing rows of 256.
+static inline mm::Mat44 makeTranslationMatrix(const mm::Vec3 &position) {
+  mm::Mat44 matrix;
+  matrix.unknown007(position);
+  return matrix;
+}
+
+void DrMdoMat::matCall_FurShader(const MdsMatInfoHeader *header, int valueIndex, int matIndex) {
+  f32 *value = unknown30->unknownf8 + (header->unknown40 + valueIndex);
+  unknown007 *furShader = unknown30->unknown138;
+  unknown006 *entry = &furShader->unknown10[furShader->unknown00[matIndex]];
+  s32 prevCount = entry->unknown04;
+  mm::Vec3 delta = m_center - m_drMan->m_drCalcMan->m_drCalcViewWork->unknown400;
+  f32 distanceSq = delta.x * delta.x + delta.y * delta.y + delta.z * delta.z;
+  if (distanceSq <= entry->unknown08 * entry->unknown08) {
+    f32 distance = sqrtf(distanceSq);
+    f32 nearDistance = entry->unknown08 * 0.2f;
+    s32 count;
+    if (!(nearDistance >= distance)) {
+      count = static_cast<s32>(mm::max((distance - nearDistance) / (entry->unknown08 * -0.8f) + 1.0f, 0.0f) * (entry->unknown00 + 1));
+    } else {
+      count = entry->unknown00;
+    }
+    entry->unknown04 = count;
+    f32 invCount = 1.0f / count;
+    mm::Vec3 length(0.0f, entry->unknown0c * entry->unknown10, 0.0f);
+    mm::Vec3 scale(sqrtf(m_matrix.rows[0][0] * m_matrix.rows[0][0] + m_matrix.rows[0][1] * m_matrix.rows[0][1] + m_matrix.rows[0][2] * m_matrix.rows[0][2]),
+                   sqrtf(m_matrix.rows[1][0] * m_matrix.rows[1][0] + m_matrix.rows[1][1] * m_matrix.rows[1][1] + m_matrix.rows[1][2] * m_matrix.rows[1][2]),
+                   sqrtf(m_matrix.rows[2][0] * m_matrix.rows[2][0] + m_matrix.rows[2][1] * m_matrix.rows[2][1] + m_matrix.rows[2][2] * m_matrix.rows[2][2]));
+    mm::Mat44 matrix = makeTranslationMatrix(mm::Vec3::zero);
+    matrix.unknown012();
+    mm::Vec3 direction = mm::unknown019(matrix, length);
+    value[0] = direction.x;
+    value[1] = direction.y;
+    value[2] = direction.z;
+    value[3] = invCount;
+    value[4] = invCount * entry->unknown0c;
+    value[5] = invCount * (1.0f - entry->unknown14);
+  } else {
+    entry->unknown04 = 0;
+  }
+  if (entry->unknown04 != prevCount) {
+    m_disp &= ~0x60;
+  }
+}
+
 void DrMdoMat::matCall_CalcBloom(const MdsMatInfoHeader *header, int valueIndex, int matIndex) {
   f32 *values = unknown30->unknownf8;
   u32 offset = header->unknown40;
