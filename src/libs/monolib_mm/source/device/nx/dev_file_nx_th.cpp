@@ -328,6 +328,29 @@ bool DevFileNxTh::readBlock(FileHandleTh *handle, const char *path) {
   return isRead;
 }
 
+bool DevFileNxTh::readBlockSlice(FileHandleTh *handle, const char *path, void *buffer, u32 size) {
+  bool isRead = false;
+  if ((handle->unknown94 & 0x10000) == 0) {
+    mm::mtl::FixStr<256> fileName;
+    DevFileTh::makeMediaFileName(fileName, path, handle->unknown98.c_str());
+    if (DevFileBlackListNxTh::get()->check(handle->unknown98.c_str())) {
+      unknown002 file;
+      file.isOpen = nn::fs::OpenFile(&file.handle, fileName.c_str(), 1).IsSuccess();
+      if (file.isOpen) {
+        s64 fileSize = DevFileUtilNx::getFileSize(file.handle);
+        if (fileSize >= 0) {
+          FileReadResult result;
+          isRead = DevFileUtilNx::readFileSlice(handle, file.handle, fileSize, 0, buffer, size, result);
+          if (isRead) {
+            handle->setTime(result.unknown0c, result.unknown10);
+          }
+        }
+      }
+    }
+  }
+  return isRead;
+}
+
 // 1.0.0: 0x710072c194. The same body as DevFileArchiveNx::rfIsBusy (0x710072f290); the comment there gives the forms the loop and the guard need.
 bool DevFileNxTh::rfIsBusy(FileHandleTh *handle) {
   DevFileNxTh *file = get();

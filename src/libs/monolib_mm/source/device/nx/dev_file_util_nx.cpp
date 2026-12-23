@@ -114,6 +114,101 @@ bool DevFileUtilNx::readFile(FileHandleTh *&handle, nn::fs::FileHandle &file, in
   return true;
 }
 
+bool DevFileUtilNx::readFileSlice(FileHandleTh *handle, nn::fs::FileHandle &file, s64 size, s64 offset, void *buffer, u32 bufferSize, FileReadResult &result) {
+  s64 position = static_cast<u32>(handle->unknown14) + offset;
+  if (handle->unknown94 & 0x10000) {
+    return false;
+  }
+  result.unknown0c = 0;
+  result.unknown10 = 0;
+  unknown202 header;
+  bool copyHeader = false;
+  bool isCompressed = false;
+  if (size > sizeof(header)) {
+    nn::fs::ReadFile(file, position, &header, sizeof(header));
+    if (header.unknown00 == unknown202::SIGNATURE) {
+      position += sizeof(header);
+      if (handle->unknown24 == 0 || handle->unknown24 >= header.unknown08) {
+        isCompressed = true;
+      } else {
+        copyHeader = true;
+      }
+    } else {
+      copyHeader = true;
+    }
+  }
+  if (isCompressed) {
+    int remaining = header.unknown0c;
+    if (!handle->setReadBuffer(header.unknown08, 0x1000, 0x1000)) {
+      return false;
+    }
+    z_stream stream;
+    memset(&stream, 0, sizeof(stream));
+    inflateInit_(&stream, ZLIB_VERSION, sizeof(stream));
+    stream.next_out = static_cast<Bytef *>(handle->unknown08) + handle->m_currentPtr;
+    stream.avail_out = header.unknown08;
+    stream.zalloc = zlibAlloc;
+    stream.zfree = zlibFree;
+    while (true) {
+      if (handle->unknown94 & 0x10000) {
+        inflateEnd(&stream);
+        return false;
+      }
+      if (stream.avail_in == 0) {
+        int chunk = remaining > 0x80000 ? 0x80000 : remaining;
+        nn::fs::ReadFile(file, position, buffer, chunk);
+        remaining -= chunk;
+        position += chunk;
+        stream.next_in = static_cast<Bytef *>(buffer);
+        stream.avail_in = chunk;
+      }
+      int status = inflate(&stream, Z_NO_FLUSH);
+      if (status == Z_STREAM_END || stream.avail_out == 0) {
+        if (status != Z_STREAM_END) {
+          inflateEnd(&stream);
+          return false;
+        }
+        handle->unknown18 = header.unknown08;
+        handle->m_currentPtr = header.unknown08;
+        break;
+      }
+    }
+    inflateEnd(&stream);
+    result.unknown00 = header.unknown08;
+    result.unknown08 = true;
+  } else {
+    s64 remaining = size - static_cast<u32>(handle->unknown14);
+    u32 limit = handle->unknown18;
+    s64 readSize = remaining;
+    if (limit != 0 && remaining > limit) {
+      readSize = limit;
+    }
+    if (!handle->setReadBuffer(readSize, 0x1000, 0x1000)) {
+      return false;
+    }
+    if (copyHeader) {
+      memcpy(static_cast<u8 *>(handle->unknown08) + handle->m_currentPtr, &header, sizeof(header));
+      handle->m_currentPtr += sizeof(header);
+      position += sizeof(header);
+      readSize -= sizeof(header);
+    }
+    result.unknown00 = 0;
+    while (readSize > 0) {
+      if (handle->unknown94 & 0x10000) {
+        return false;
+      }
+      int chunk = readSize < 0x200000 ? readSize : 0x100000;
+      nn::fs::ReadFile(file, position, static_cast<u8 *>(handle->unknown08) + handle->m_currentPtr, chunk);
+      readSize -= chunk;
+      result.unknown00 += chunk;
+      position += chunk;
+      handle->m_currentPtr += chunk;
+    }
+    result.unknown08 = false;
+  }
+  return true;
+}
+
 void *DevFileUtilNx::zlibAlloc(void *opaque, u32 items, u32 size) {
   u32 total = size * items;
   void *address = mtl::MemManager::allocate(WorkRoot::getMemTMP(), total, 4, false, "no name", 0);
