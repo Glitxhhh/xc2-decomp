@@ -77,6 +77,13 @@ mm::Rect<int> WinView::getScissorRect(bool isBack) const {
   return parent->getSplitRect(this, isBack);
 }
 
+// Inferred name; kept as an exception to the unknown-name rule (AGENTS.md): single-user helper whose existence only the match proves; rename if a sibling build gives a symbol.
+// Role: the scissor size at the absolute position of the view. User: WinView::getScissorAbsRect (1.0.0: 0x7100764b00, 59 instructions). Without the helper (one expression, or two named rects), and
+// with constant references for its parameters: 59 instructions with 2 differing blocks, the scissor rect in the slot of the other one.
+static inline mm::Rect<int> makeScissorAbsRect(mm::Rect<int> absRect, mm::Rect<int> scissorRect) { return mm::Rect<int>(absRect.unknown00, scissorRect.unknown08); }
+
+mm::Rect<int> WinView::getScissorAbsRect(bool isBack) const { return makeScissorAbsRect(getAbsRect(isBack), getScissorRect(isBack)); }
+
 mm::Rect<int> WinView::getFrameRect(bool isBack) const {
   const RENDER_INFO *info = isBack ? unknown1b8.m_back : unknown1b8.m_front;
   return info->m_winViewFrame.unknown001(isBack);

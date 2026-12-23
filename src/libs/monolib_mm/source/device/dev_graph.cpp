@@ -491,6 +491,24 @@ void DevGraphQue::popRect() {
   }
 }
 
+void DevGraphQue::pushRect(const mm::Rect<int> &viewport, const mm::Rect<int> &scissor, const mm::Rect<int> &renderRect, bool isFlush) {
+  unknown58.push(viewport);
+  unknown268.push(scissor);
+  unknown478.push(renderRect);
+  if (isFlush) {
+    DevGraph *graph = DevGraph::get();
+    graph->m_viewport = viewport;
+    graph->m_renderPort = renderRect;
+    graph->unknown228.width = graph->m_renderPort.width;
+    graph->unknown228.height = graph->m_renderPort.height;
+    if (DevGraph::getViewport().width > 0 && scissor.height > 0 && scissor.width > 0 && DevGraph::getRenderH() > 0 && DevGraph::getRenderW() > 0 && DevGraph::getViewport().height > 0) {
+      mm::Rect<int> rect(DevGraph::getViewport().x - graph->m_renderPort.x, DevGraph::getViewport().y - DevGraph::getRenderPort().y, DevGraph::getRenderW(), DevGraph::getRenderH());
+      graph->grSetViewportSys(rect, 0);
+      DevGraph::grSetScissor(scissor);
+    }
+  }
+}
+
 void DevGraphQue::swap() {
   m_even = m_even == 0;
   for (reslist<GraphQue *>::Node *node = unknown08.begin(); node != unknown08.end(); node = node->getNext()) {
