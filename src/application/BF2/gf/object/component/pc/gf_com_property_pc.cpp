@@ -4,13 +4,16 @@
 #include <math.h>
 
 #include "anm/anm_qs_transform.h"
+#include "framework/coli/coli_object.h"
 #include "framework/message/message_object.h"
 #include "framework/object/component_object.h"
 #include "framework/object/updatable_object.h"
 #include "framework/reference_frame.h"
+#include "fw/fw_camera.h"
 #include "gf/game/gf_game_player_formation.h"
 #include "gf/object/component/behavior/gf_com_behavior.h"
 #include "gf/object/component/env_sensor/gf_com_env_sensor.h"
+#include "gf/object/component/gf_com_collider.h"
 #include "gf/object/component/gf_com_transform.h"
 #include "gf/object/component/gf_component.h"
 #include "gf/object/component/pc/gf_pc_agent.h" // IWYU pragma: keep
@@ -319,6 +322,87 @@ void GfComPropertyPc::procMsgActivateComponentDebugWindow(fw::MessageObject *sen
 void GfComPropertyPc::procMsgPcFieldNotifyChangePlayerID(fw::MessageObject *object, MsgPcFieldNotifyChangePlayerID &message) { unknown38 = message.playerId; }
 
 void GfComPropertyPc::procMsgPcFieldWarpCancel(fw::MessageObject *object, MsgPcFieldWarpCancel &message) { unknown113_2 = false; }
+
+// Inferred name; kept as an exception to the unknown-name rule (AGENTS.md): single-user helper whose existence only the match proves; rename if a sibling build gives a symbol.
+// Role: whether the slip flag 0x20 of the ground is set for a pc with the attribute flag unknown110_4. Single user: GfComPropertyPc::flush (0x7100570610, 241 instructions). The same test written in
+// the caller gives 243 instructions or two differing blocks (about 20 forms).
+static bool isGroundFlagOn(bool isOn, const EnviromentSensor::GroundInfo *ground, bool isGround) {
+  if (!isGround || !isOn) {
+    return false;
+  }
+  return (ground->unknown30 & 0x20) != 0;
+}
+
+void GfComPropertyPc::flush() {
+  GfComTransform *transform = unknown08->getComponent<GfComTransform>();
+  if (transform->unknown10->m_referenceFrame != nullptr) {
+    transform->unknown10->invalidateWorld();
+  }
+  const fw::Transform &world = transform->unknown10->getSyncedWorldTransform();
+  unknown1a0 = unknown160;
+  unknown160 = world;
+  syncDirection();
+  m_locomotion.unknown00 = mm::Vec3::zero;
+  m_locomotion.unknown10 = mm::Quat::identity;
+  unknown110_2 = false;
+
+  fw::ColiObject *coli = unknown08->getComponent<GfComCollider>()->unknown001();
+  if (coli != nullptr) {
+    unknown011(coli->testAttribute(fw::COLI_ATRR_UNKNOWN_0));
+  }
+
+  const EnviromentSensor &sensor = *getEnvSensor();
+  bool isGround = sensor.unknown24_0;
+  const EnviromentSensor::GroundInfo *ground = isGround ? &sensor.m_verticalData : nullptr;
+  if (sensor.unknown24_1) {
+    unknown118 = sensor.m_verticalData.unknown70.unknown00;
+    f32 depth = unknown118 - unknown160.unknown00.y;
+    bool isInWater = false;
+    if (depth <= 0.0f) {
+      unknown114 = 0;
+    } else {
+      isInWater = true;
+      if (depth < unknown2f4) {
+        unknown114 = 1;
+      } else if (depth < unknown2f0 - 0.0001f) {
+        unknown114 = 2;
+      } else {
+        unknown114 = 3;
+      }
+    }
+    unknown11c = ground != nullptr ? unknown118 - ground->unknown00.y : FLT_MAX;
+    if (isInWater) {
+      if (sensor.m_verticalData.unknown70.unknown30 != fw::COLI_INVALID_DAMAGE_ID) {
+        unknown111_5 = true;
+      } else {
+        unknown111_5 = false;
+      }
+    } else {
+      unknown111_5 = false;
+    }
+  } else {
+    unknown114 = 0;
+    unknown11c = 0.0f;
+  }
+  if (isGroundFlagOn(unknown110_4, ground, isGround)) {
+    unknown110_7 = true;
+  } else {
+    unknown110_7 = false;
+  }
+
+  if (fw::CameraManager::get() != nullptr) {
+    setViewMtx(fw::CameraManager::get()->unknown20[0].unknown40);
+    updateWorldDirs();
+  }
+  if (unknown110_0) {
+    m_propertyField.flush(*this);
+    m_propertyField.flushOwner(*this);
+  }
+  if (unknown110_1) {
+    m_battleProperty.flush(*this);
+    m_battleProperty.flushOwner(*this);
+  }
+}
 
 void GfComPropertyPc::syncDirection() {
   const mm::Quat &rotation = unknown160.unknown10;

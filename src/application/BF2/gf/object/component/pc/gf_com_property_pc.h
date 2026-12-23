@@ -93,6 +93,14 @@ public:
   void setLocomotion(const anm::QsTransform &locomotion);
   void setViewMtx(const mm::Mat44 &view);
   void syncDirection();
+  // Inferred role: sets the flag unknown110_4; original name unknown. The bool parameter gives the game's csel, a bitfield assignment gives bfi.
+  void unknown011(bool isOn) {
+    if (isOn) {
+      unknown110_4 = true;
+    } else {
+      unknown110_4 = false;
+    }
+  }
   void updateWorldDirs();
   void procMsgObjectGetVelocity(fw::MessageObject *sender, MsgObjectGetVelocity &message);
   void setEnvSensorCheckFlags(u32 flags, bool isEnable);
