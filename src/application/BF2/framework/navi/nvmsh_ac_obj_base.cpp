@@ -550,6 +550,69 @@ void NvmshAcObjBaseDef::stateUpdate() {
   }
 }
 
+void NvmshAcObjBaseDef::calcColiState(bool &unknown1, bool &unknown2, const _NaviTempColiResl &res) {
+  if ((unknown28 & 1) != 0 && unknowna0[0].unknown00.unknown00_u32 != res.unknown30.unknown00_u32) {
+    unknown1 = true;
+  }
+
+  if ((unknown28 & 0x200000) != 0) {
+    if (unknowna0[0].unknown00.unknown00_u32 == res.unknown30.unknown00_u32 && unknowna0[1].unknown00.unknown00_u32 == res.unknown34.unknown00_u32) {
+      unknown2 = true;
+      unknown5f++;
+      if (unknown5f >= 0x4a) {
+        unknown28 &= ~0x200000;
+        unknown5f = 0;
+      }
+    } else {
+      unknown28 &= ~0x200000;
+    }
+  }
+
+  if ((unknown28 & 4) != 0) {
+    mm::Vec3 diff = unknown130 - unknown110;
+    if ((unknown28 & 8) == 0) {
+      if (diff.x * diff.x + diff.y * diff.y + diff.z * diff.z <= 1.0f) {
+        unknown61++;
+        if (unknown61 >= 0x1f) {
+          unknown61 = 0;
+          unknown100 = unknowna0[0].unknown00;
+          unknown28 |= 8;
+          mm::Vec3 dir(res.unknown10.x - unknown110.x, 0.0f, res.unknown10.z - unknown110.z);
+          if (fabsf(dir.x) >= 0.05f || fabsf(dir.z) >= 0.05f) {
+            unknown28 |= 0x18;
+            dir.unknown001();
+            unknown140 = dir.x;
+            unknown144 = dir.z;
+          } else {
+            unknown140 = 0.0f;
+            unknown144 = 0.0f;
+          }
+        } else {
+          unknown28 &= ~0x18;
+        }
+      } else {
+        unknown28 &= ~0x18;
+        unknown61 = 0;
+      }
+    } else {
+      unknown61++;
+      if (unknown61 >= 0x10) {
+        unknown28 &= ~0x18;
+        unknown61 = 0;
+      }
+    }
+  } else {
+    unknown61 = 0;
+    unknown28 = (unknown28 & ~0x1c) | 4;
+  }
+
+  unknown130 = unknown110;
+  createColiParmsInfo(res);
+  if ((unknown28 & 0x1000) != 0) {
+    unknown1 = true;
+  }
+}
+
 NvmshAcObjBaseGbl::~NvmshAcObjBaseGbl() {}
 
 // The game's body is the same as NvmshAcObjBase::workReset.

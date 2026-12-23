@@ -374,12 +374,15 @@ public:
   u8 unknown65;             // Inferred role: bit 0 requests a release; original member name unknown.
   unknown008 unknown66[25]; // Inferred role: cells read by the current root list, built by createPosRootReadInfo (0x71008ebd1c); original member name unknown.
   u8 _98[0xa0 - 0x98];
-  unknown027 unknowna0[2]; // Inferred role: begin and end search parameters; original member name unknown.
-  u8 _100[0x110 - 0x100];
+  unknown027 unknowna0[2];  // Inferred role: begin and end search parameters; original member name unknown.
+  _NaviStMeshId unknown100; // Inferred role: begin mesh id when the agent was found stopped, stored by calcColiState; original member name unknown.
+  u8 _104[0x110 - 0x104];
   mm::Vec3 unknown110;
   mm::Vec3 unknown120;
   mm::Vec3 unknown130;
-  u8 _140[0x150 - 0x140];
+  f32 unknown140; // Inferred role: x of the direction to the begin hit of a stopped agent; original member name unknown.
+  f32 unknown144; // Inferred role: z of that direction; original member name unknown.
+  u8 _148[0x150 - 0x148];
   mm::Vec3 m_moveVec;
   f32 m_moveSpd;
 };
@@ -428,6 +431,7 @@ public:
   void release() override;
   bool update(bool &unknown, NvmshResMan *resMan, bool param3) override;
   void stateUpdate();
+  void calcColiState(bool &unknown1, bool &unknown2, const _NaviTempColiResl &res);
 };
 
 class NvmshAcObjBaseGbl : public NvmshAcObjBase {
