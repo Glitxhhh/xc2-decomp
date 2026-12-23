@@ -99,10 +99,12 @@ public:
   };
 
   struct OpenSkillInfoParam {
-    u32 unknown00_0 : 16; // Inferred role: skill; original member name unknown.
-    u32 unknown00_16 : 8; // Inferred role: level; original member name unknown.
-    u32 unknown00_24 : 8; // Role and original member name unknown, completes the 32-bit word that openSkillInfo loads at once.
-    u8 _04[0x0c - 0x04];
+    OpenSkillInfoParam() : unknown04(0.0f), unknown08(1.0f) {}
+
+    u16 unknown00; // Inferred role: skill; original member name unknown.
+    u8 unknown02;  // Inferred role: level; original member name unknown.
+    f32 unknown04; // Role and original member name unknown.
+    f32 unknown08; // Role and original member name unknown.
     u16 unknown0c; // Inferred role: blade; original member name unknown.
   };
 

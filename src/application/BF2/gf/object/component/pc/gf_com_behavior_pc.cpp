@@ -21,6 +21,7 @@
 #include "gf/field/gf_field_lod.h"
 #include "gf/game/gf_game_manager.h"
 #include "gf/game/gf_game_player_formation.h"
+#include "gf/game/gf_game_player_picker.h"
 #include "gf/game/gf_game_speed.h"
 #include "gf/gf_allocator.h"
 #include "gf/object/component/animation/gf_com_asm.h"
@@ -271,6 +272,57 @@ void GfComBehaviorPc::procMsgObjectGetVelocity(fw::MessageObject *sender, MsgObj
     GfObj *object = static_cast<GfObj *>(unknown08);
     property->recieveMessage(object, message);
   }
+}
+
+void GfComBehaviorPc::update(const fw::UpdateInfo &info) {
+  GfComPropertyPc *property = unknown08->getComponent<GfComPropertyPc>();
+  bool isTalk = false;
+  if (GfGamePlayerPicker::isPick() || (isTalk = GfGameManager::isTalking() && property->unknown111_2)) {
+    property->flush();
+    pc::Agent *current = unknown98.get();
+    pc::PadAgent *agent = current != nullptr ? mm::mtl::dynamicCast<pc::PadAgent>(current) : nullptr;
+    if (isTalk) {
+      if (agent != nullptr) {
+        agent->update(info, *property);
+      }
+      m_pluginManager.update(info);
+    } else if (agent != nullptr) {
+      agent->update(info, *property);
+    }
+    property->writeBack();
+    return;
+  }
+  if (property->unknown111_1) {
+    property->flush();
+    m_hfsm.update(&info);
+    property->writeBack();
+    return;
+  }
+  bool isWarp = false;
+  if (property->unknown113_2) {
+    isWarp = warp();
+    if (isWarp) {
+      property->unknown113_2 = false;
+    }
+  }
+  property->flush();
+  const fw::Transform &transform = property->unknown160;
+  fw::ColiObject *coli = unknown08->getComponent<GfComCollider>()->unknown001();
+  if (coli != nullptr) {
+    mm::Mat44 matrix;
+    transform.unknown001(matrix);
+    coli->setInstantlyMatrix(matrix);
+  }
+  resetHeadColPosition(transform);
+  if (isWarp) {
+    onWarp(*property);
+  }
+  unknown98->update(info, *property);
+  m_hfsm.update(&info);
+  notifyGround();
+  m_pluginManager.update(info);
+  integrateMove(info);
+  property->writeBack();
 }
 
 void GfComBehaviorPc::onWarpBeforeTransform(GfComPropertyPc &property) {
@@ -765,13 +817,14 @@ bool GfComBehaviorPc::warp() {
   GfComPropertyPc *property = unknown08->getComponent<GfComPropertyPc>();
   switch (property->unknown150) {
   case 0:
-  case 3:
     return warpNormal(*property);
   case 1:
     return warpWall(*property);
   case 2:
     warpBattle(*property);
     return true;
+  case 3:
+    return warpFallDead(*property);
   default:
     return false;
   }

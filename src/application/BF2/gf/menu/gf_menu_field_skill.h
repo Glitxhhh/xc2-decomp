@@ -143,7 +143,9 @@ public:
 
   // Inferred role: element of unknown1c0; original type name unknown.
   struct unknown001 {
-    u8 _00[0x08 - 0x00];
+    s8 unknown00; // Inferred role: total skill index; original member name unknown.
+    u8 unknown01; // Inferred role: skill level; original member name unknown.
+    u8 _02[0x08 - 0x02];
     GfMenuCallContext *unknown08; // Inferred role: call context of the skill info; original member name unknown.
   };
 

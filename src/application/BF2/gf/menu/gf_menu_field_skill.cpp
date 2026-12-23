@@ -334,6 +334,58 @@ void GfMenuFieldSkill::StateDispInfo::onLeave(void *owner, ai::State *next) {}
 
 void GfMenuFieldSkill::StateDispInfo::onStep(void *owner, const void *param) { update(static_cast<GfMenuFieldSkill *>(owner), *static_cast<const fw::UpdateInfo *>(param)); }
 
+void GfMenuFieldSkill::StateDispInfo::update(GfMenuFieldSkill *skill, const fw::UpdateInfo &info) {
+  if (unknown18) {
+    reqState(7);
+    return;
+  }
+  for (unknown001 *it = skill->unknown1c0.begin(); it != skill->unknown1c0.end();) {
+    if (skill->m_startParam.unknown00 == 1 && !it->unknown08->unknown18.empty() && it->unknown00 != -1) {
+      GfMenuCallContext::GfMenuResult result;
+      if (it->unknown08->popResult(result) && result.unknown04 == 1 && it->unknown00 != -1) {
+        GfMenuObjFieldSkill::addTotalSkillLevel(it->unknown00, it->unknown01);
+      }
+    }
+    if (it->unknown08->isTerm()) {
+      if (skill->m_startParam.unknown08.empty() || (skill->m_startParam.unknown00 == 1 && skill->unknown1b8 != getTotalSkillIndex(skill, skill->m_startParam.unknown08.front().unknown04))) {
+        mm::mtl::safeRelease(it->unknown08);
+        it = skill->unknown1c0.erase(it);
+        continue;
+      }
+      if (skill->unknown218) {
+        reqState(7);
+        return;
+      }
+      it->unknown08->reset();
+      const BladeSkillInfo &skillInfo = skill->m_startParam.unknown08.front();
+      it->unknown01 = skillInfo.unknown06;
+      if (skill->m_startParam.unknown00 == 1) {
+        it->unknown00 = getTotalSkillIndex(skill, skillInfo.unknown04);
+      }
+      GfMenuObjFieldSkill::OpenSkillInfoParam param;
+      param.unknown00 = skillInfo.unknown04;
+      param.unknown02 = skillInfo.unknown06;
+      param.unknown0c = skillInfo.unknown00;
+      GfMenuObjFieldSkill::openSkillInfo(it->unknown08, 0, param);
+      skill->m_startParam.unknown08.erase(skill->m_startParam.unknown08.begin());
+    }
+    it++;
+  }
+  if (skill->unknown1c0.empty()) {
+    switch (skill->m_startParam.unknown00) {
+    case 0:
+      reqState(8);
+      break;
+    case 1:
+      skill->unknown1b8++;
+      skill->unknown210 = GfMenuObjUtil::getParamMenu()->unknown04 * 30.0f;
+      skill->unknown214 = 5;
+      reqState(4);
+      break;
+    }
+  }
+}
+
 } // namespace gf
 
 template mm::mtl::PtrSingleton<gf::GfMenuFieldSkill>::~PtrSingleton();

@@ -265,8 +265,8 @@ void GfMenuObjFieldSkill::openSkillInfo(GfMenuCallContext *context, u8, const Op
       if (info.isValid()) {
         ui::EventData event;
         event.unknown00 = GfMenuTypes::unknown003_33;
-        event.unknown08_u16 = param.unknown00_0;
-        event.unknown0a = param.unknown00_16;
+        event.unknown08_u16 = param.unknown00;
+        event.unknown0a = param.unknown02;
         event.unknown0c = param.unknown0c;
         GfMenuObject::sendEvent(info.unknown10, event, 0.0f);
         GfMenuObject::startCallContext(context, unknown003, info.unknown10);
