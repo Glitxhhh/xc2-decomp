@@ -299,4 +299,54 @@ void DrShdLgtClustered::endLightList() { unknown20[unknown08].unknowna8.updateDa
 
 void DrShdLgtClustered::debugRender() {}
 
+void DrShdLgtClustered::calcBoundingOnGrid(int &xMin, int &xMax, int &yMin, int &yMax, int &zMin, int &zMax, const mm::Vec3 &position, float range) {
+  const DrCalcViewWork *viewWork = m_drMan->unknowna0[unknown08]->m_drCalcViewWork;
+  const unknown001 *setting = getClusterSetting(unknown08);
+  const unknown002 &view = unknown20[unknown08];
+  f32 nearDepth = -position.z - range;
+  f32 farDepth = range - position.z;
+  f32 firstLog = logf(view.unknown15c);
+  f32 ratioLogInv = 1.0f / logf(view.unknown160);
+  zMin = mm::clamp(static_cast<int>(floor(ratioLogInv * (logf(nearDepth) - firstLog) + 1.0)), 0, setting->unknown08 - 1);
+  zMax = mm::clamp(static_cast<int>(ceil(ratioLogInv * (logf(farDepth) - firstLog) + 1.0)), 0, setting->unknown08 - 1);
+  f32 nearClip = -viewWork->unknown4c8;
+  const mm::Mat44 &proj = viewWork->unknown180;
+  f32 minX = 2.0f;
+  f32 maxX = -2.0f;
+  f32 maxY = -2.0f;
+  f32 minY = 2.0f;
+  static const f32 signs[2] = {1.0f, -1.0f};
+  for (int i = 0; i < 2; i++) {
+    for (int j = 0; j < 2; j++) {
+      for (int k = 0; k < 2; k++) {
+        const mm::Vec3 p(position.x + signs[i] * range, position.y + signs[j] * range, mm::min(position.z + signs[k] * range, nearClip));
+        f32 w = p.x * proj.rows[0][3] + p.y * proj.rows[1][3] + p.z * proj.rows[2][3] + proj.rows[3][3];
+        f32 projectedX = p.x * proj.rows[0][0] + p.y * proj.rows[1][0] + p.z * proj.rows[2][0] + proj.rows[3][0];
+        f32 projectedY = p.x * proj.rows[0][1] + p.y * proj.rows[1][1] + p.z * proj.rows[2][1] + proj.rows[3][1];
+        if (!(fabsf(w) <= 0.000001f)) {
+          f32 inverse = 1.0f / w;
+          projectedX *= inverse;
+          projectedY *= inverse;
+        }
+        minX = minX < projectedX ? minX : projectedX;
+        maxX = maxX > projectedX ? maxX : projectedX;
+        minY = minY < projectedY ? minY : projectedY;
+        maxY = maxY > projectedY ? maxY : projectedY;
+      }
+    }
+  }
+  f32 stepX = 1.0f / setting->unknown00;
+  f32 stepY = 1.0f / setting->unknown04;
+  mm::Vec2 lower(minX * 0.5f + 0.5f, minY * 0.5f + 0.5f);
+  mm::Vec2 upper(maxX * 0.5f + 0.5f, maxY * 0.5f + 0.5f);
+  f32 left = floorf(lower.x / stepX);
+  f32 right = ceilf(upper.x / stepX);
+  f32 bottom = floorf(lower.y / stepY);
+  f32 top = ceilf(upper.y / stepY);
+  xMin = mm::clamp(static_cast<int>(left), 0, setting->unknown00 - 1);
+  xMax = mm::clamp(static_cast<int>(right), 0, setting->unknown00 - 1);
+  yMin = mm::clamp(static_cast<int>(bottom), 0, setting->unknown04 - 1);
+  yMax = mm::clamp(static_cast<int>(top), 0, setting->unknown04 - 1);
+}
+
 } // namespace ml
