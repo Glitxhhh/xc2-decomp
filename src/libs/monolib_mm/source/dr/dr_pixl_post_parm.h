@@ -150,6 +150,16 @@ public:
     f32 unknown10; // Role and original member name unknown.
   };
 
+  // Inferred role: shadow parameters from 0x364 to 0x3a3; original type name unknown.
+  // Evidence: the game reads the float at 0x37c as the shadow chache angle (ScnRenderDrSysParmAcc::getShadowChacheAngle) and DrEnvColiParameter::calcParams blends it
+  // with the nine floats after it. The angle is not the first member: with it first InstCombine shortens the address of its i32 copies to the bare struct address and
+  // GVN cannot merge the two blend arms of calcParams, which has one `add x16, x20, #0x37c` in each (0x71007d3030, 0x71007d407c).
+  struct unknown001 {
+    u8 _00[0x18 - 0x00];
+    f32 m_shadowChacheAngle; // Inferred role: shadow chache angle; named after the game accessor ml::ScnRenderDrSysParmAcc::getShadowChacheAngle.
+    f32 unknown1c[9];        // Inferred role: shadow values blended with the angle by DrEnvColiParameter::calcParams; original member name unknown.
+  };
+
   bool isShwRaytrace() const;
   void calcReductionTransBuffer(int &width, int &height) const;
   void setDOF(bool dof);
@@ -453,8 +463,7 @@ public:
   u8 _031e[0x0320 - 0x031e];
   unknown038 unknown320[8]; // Inferred role: g buff debug ranges; original member name unknown. The scene accessor writes the first five, DrPixlMan::debugGBuffRender reads all eight.
   f32 m_shadowStr;          // Inferred role: shadow str; named after the game accessor ml::ScnRenderDrSysParmAcc::getShadowStr.
-  u8 _0364[0x037c - 0x0364];
-  f32 m_shadowChacheAngle[10]; // Inferred role: shadow chache angle; named after the game accessor ml::ScnRenderDrSysParmAcc::getShadowChacheAngle.
+  unknown001 unknown364;    // Inferred role: shadow parameters; original member name unknown.
   u8 _03a4[0x03a5 - 0x03a4];
   bool unknown3a5; // Inferred role: value of the system ini key shadowCloud; original member name unknown.
   u8 _03a6[0x03a8 - 0x03a6];
@@ -466,7 +475,9 @@ public:
   u8 _03b9[0x03c0 - 0x03b9];
   f32 unknown3c0[6]; // Inferred role: rain drop value moved by DrEnvColiParameter::calcParams and clamped between 0 and unknown3c4 (0x71007d2d4c); original member name unknown.
   u8 _03d8[0x03dc - 0x03d8];
-  f32 unknown3dc[27]; // Inferred role: rain drop values blended by DrEnvColiParameter::calcParams (0x71007d3d40); original member name unknown.
+  f32 unknown3dc[3][4]; // Inferred role: rain drop values blended by DrEnvColiParameter::calcParams, three rows of four (0x71007d3d40); original member name unknown.
+  f32 unknown40c[5][3]; // Inferred role: rain drop layer values blended by DrEnvColiParameter::calcParams, five rows of one value per layer (DrPixlPostParm::getRanDropLayerInfo);
+                        // original member name unknown.
   u8 _0448[0x045c - 0x0448];
   f32 unknown45c; // Inferred role: rain drop parameter blended by DrEnvColiParameter::calcParams (0x71007d4b9c); original member name unknown.
   bool m_shwRaytrace;
@@ -770,7 +781,9 @@ static_assert(offsetof(DrPixlPostParm, unknown313) == 0x0313, "");
 static_assert(offsetof(DrPixlPostParm, unknown31d) == 0x031d, "");
 static_assert(offsetof(DrPixlPostParm, unknown320) == 0x0320, "");
 static_assert(offsetof(DrPixlPostParm, m_shadowStr) == 0x0360, "");
-static_assert(offsetof(DrPixlPostParm, m_shadowChacheAngle) == 0x037c, "");
+static_assert(offsetof(DrPixlPostParm, unknown364) == 0x0364, "");
+static_assert(offsetof(DrPixlPostParm::unknown001, m_shadowChacheAngle) == 0x18, "");
+static_assert(sizeof(DrPixlPostParm::unknown001) == 0x40, "");
 static_assert(offsetof(DrPixlPostParm, m_rainDropOn) == 0x03b8, "");
 static_assert(offsetof(DrPixlPostParm, m_shwRaytrace) == 0x0460, "");
 static_assert(offsetof(DrPixlPostParm, unknown480) == 0x0480, "");

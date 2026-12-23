@@ -469,9 +469,9 @@ void ScnRenderDrSysParmAcc::setShadowStr(f32 shadowStr) { m_drPixlPostParm->m_sh
 
 f32 ScnRenderDrSysParmAcc::getShadowStr() const { return m_drPixlPostParm->m_shadowStr; }
 
-void ScnRenderDrSysParmAcc::setShadowChacheAngle(f32 shadowChacheAngle) { m_drPixlPostParm->m_shadowChacheAngle[0] = shadowChacheAngle; }
+void ScnRenderDrSysParmAcc::setShadowChacheAngle(f32 shadowChacheAngle) { m_drPixlPostParm->unknown364.m_shadowChacheAngle = shadowChacheAngle; }
 
-f32 ScnRenderDrSysParmAcc::getShadowChacheAngle() const { return m_drPixlPostParm->m_shadowChacheAngle[0]; }
+f32 ScnRenderDrSysParmAcc::getShadowChacheAngle() const { return m_drPixlPostParm->unknown364.m_shadowChacheAngle; }
 
 void ScnRenderDrSysParmAcc::callCubeMapRender(const DR_CAPCUBE_PARAM &param) { m_drMan->callCubeMapRender(param); }
 
