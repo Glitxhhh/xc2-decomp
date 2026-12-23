@@ -1,5 +1,6 @@
 #include "dr/dr_res_mdo_seam_wrk_base.h"
 
+#include <new>
 #include <string.h>
 
 #include "dr/dr_calc_clip_man.h"
@@ -169,6 +170,140 @@ void DrResMdoSeamWrkBase::beginRender() {
 }
 
 void DrResMdoSeamWrkBase::endRender() { m_mdoWrkMatRes->m_drResMdoVertex = nullptr; }
+
+// Inferred role: rounds a size up to the next multiple of 32; original name unknown.
+static inline s32 unknown990(s32 size) { return size + (32 - size % 32) % 32; }
+
+void DrResMdoSeamWrkBase::setupWork(MdoWrkMatRes *matRes, grlib::CGLibTriUniformArray *uniforms, mtl::ALLOC_HANDLE handle, DrMdoCtlSeamBaseMap *ctl, const MdsSeamBaseMapHead *head, u32 max) {
+  unknowna0 = 0;
+  unknowne0 = nullptr;
+  unknowne8 = nullptr;
+  m_mdoWrkMatRes = matRes;
+  m_mdsSeamBaseMapHead = head;
+  setupHeader();
+  matRes->unknowna0 = uniforms;
+  u32 size = (matRes->unknown20->unknown54 + unknown28->unknown00) * sizeof(unknown504);
+  unknownb0 = matRes->unknown30 / max;
+  if (matRes->unknown30 % max != 0) {
+    unknownb0++;
+  }
+  size += unknownb0 * sizeof(void *);
+  size += m_mdsSeamBaseMapHead->unknown34 * sizeof(DrResMdoSeamTexList *);
+  const unknown782 *vertexRes = unknown50;
+  s32 vertexNum = vertexRes->unknown04;
+  s16 vertexCount = vertexNum;
+  unknown17e = vertexCount;
+  if (vertexRes->unknown10 & 1) {
+    vertexCount = vertexNum << 1;
+    unknown17e = vertexCount;
+    unknowna0 |= 0x200;
+  }
+  size += vertexCount * sizeof(DrResMdoSeamWrkBaseVertex);
+  u32 bitCount = vertexRes->unknown04;
+  size += DrResMdoAlpTbl::calcCntWorkSize(bitCount) + 0x24 * sizeof(u32 *);
+  size += -size & 0x1f;
+  s32 vertexBits = unknown990((vertexCount * 3 / 32) * 4 + 4);
+  s32 bitWords = unknown990((static_cast<s32>(bitCount) / 32) * 4 + 4);
+  u32 shadowSize = matRes->unknown170 / 8;
+  shadowSize -= shadowSize % 32 - 32;
+  unknownf8 = shadowSize;
+  size += shadowSize * 0x24;
+  unknown174 = matRes->unknown30 << 8;
+  unknown174 += (matRes->unknown30 / 16 + 1) * 4;
+  unknown174 += (matRes->unknown30 / 32 + 1) * 4;
+  unknown174 += (head->unknown20 / 16 + 1) * 4 + 0x80;
+  if (unknown60 != nullptr) {
+    unknown174 += ((unknown60->unknown04 + 1) / 32 + 1) * 4;
+  }
+  unknown174 = unknown990(unknown174);
+  size += bitWords;
+  size += vertexBits;
+  size += unknown174;
+  size += (head->unknown20 / 32) * 4 + 4;
+  size += -size & 0x1f;
+  size += (head->unknown20 / 16) * 4 + 4;
+  size += -size & 0x1f;
+  unknown70 = static_cast<u8 *>(mtl::MemManager::allocate(handle, size, 0x20, false, "no name", 0));
+  unknown150 = reinterpret_cast<unknown504 *>(unknown70);
+  u32 offset = (matRes->unknown20->unknown54 + unknown28->unknown00) * sizeof(unknown504);
+  unknowna8 = reinterpret_cast<void **>(unknown70 + offset);
+  offset += unknownb0 * sizeof(void *);
+  for (int i = 0; i < unknownb0; i++) {
+    unknowna8[i] = nullptr;
+  }
+  if (m_mdsSeamBaseMapHead->unknown34 != 0) {
+    unknown160 = reinterpret_cast<DrResMdoSeamTexList **>(unknown70 + offset);
+    offset += m_mdsSeamBaseMapHead->unknown34 * sizeof(DrResMdoSeamTexList *);
+    for (int i = 0; i < m_mdsSeamBaseMapHead->unknown34; i++) {
+      unknown160[i] = nullptr;
+    }
+  }
+  unknownf0 = reinterpret_cast<u32 **>(unknown70 + offset);
+  offset += 0x24 * sizeof(u32 *);
+  m_drResMdoSeamWrkBaseVertex = reinterpret_cast<DrResMdoSeamWrkBaseVertex *>(unknown70 + offset);
+  for (int i = 0; i < unknown17e; i++) {
+    new (&m_drResMdoSeamWrkBaseVertex[i]) DrResMdoSeamWrkBaseVertex();
+  }
+  offset += unknown17e * sizeof(DrResMdoSeamWrkBaseVertex);
+  m_drResMdoAlpTbl = reinterpret_cast<DrResMdoAlpTbl *>(unknown70 + offset);
+  offset += DrResMdoAlpTbl::createCnt(unknown70 + offset, vertexRes->unknown04);
+  offset += -offset & 0x1f;
+  unknowne0 = reinterpret_cast<u32 *>(unknown70 + offset);
+  memset(unknowne0, 0, vertexBits);
+  offset += vertexBits;
+  unknowne8 = reinterpret_cast<u32 *>(unknown70 + offset);
+  memset(unknowne8, 0, bitWords);
+  offset += bitWords;
+  for (int i = 0; i < 0x12; i++) {
+    unknownf0[i * 2] = reinterpret_cast<u32 *>(unknown70 + offset);
+    offset += unknownf8;
+    unknownf0[i * 2 + 1] = reinterpret_cast<u32 *>(unknown70 + offset);
+    offset += unknownf8;
+  }
+  unknown110[0] = reinterpret_cast<unknown504 **>(unknown70 + offset);
+  offset += matRes->unknown30 * 8 * sizeof(unknown504 *);
+  unknown120[0] = reinterpret_cast<unknown504 **>(unknown70 + offset);
+  offset += matRes->unknown30 * 8 * sizeof(unknown504 *);
+  unknown110[1] = reinterpret_cast<unknown504 **>(unknown70 + offset);
+  offset += matRes->unknown30 * 8 * sizeof(unknown504 *);
+  unknown120[1] = reinterpret_cast<unknown504 **>(unknown70 + offset);
+  offset += matRes->unknown30 * 8 * sizeof(unknown504 *);
+  unknownb8 = reinterpret_cast<u32 *>(unknown70 + offset);
+  offset += (matRes->unknown30 / 16) * 4 + 4;
+  unknownc0 = reinterpret_cast<u32 *>(unknown70 + offset);
+  offset += (matRes->unknown30 / 32) * 4 + 4;
+  unknownc8 = reinterpret_cast<u32 *>(unknown70 + offset);
+  offset += (head->unknown20 / 16) * 4 + 4;
+  for (int i = 0; i < 2; i++) {
+    unknown130[i] = reinterpret_cast<s32 *>(unknown70 + (offset + i * 0x40));
+    unknown140[i] = reinterpret_cast<s32 *>(unknown70 + (offset + i * 0x40 + 0x20));
+  }
+  offset += 0x80;
+  if (unknown60 != nullptr) {
+    unknown108 = reinterpret_cast<u32 *>(unknown70 + offset);
+    offset += ((unknown60->unknown04 + 1) / 32 + 1) * 4;
+  }
+  offset += -offset & 0x1f;
+  unknownd0 = reinterpret_cast<u32 *>(unknown70 + offset);
+  offset += (head->unknown20 / 32) * 4 + 4;
+  offset += -offset & 0x1f;
+  unknownd8 = reinterpret_cast<u32 *>(unknown70 + offset);
+  s32 clearSize = (head->unknown20 / 16 + 1) * 4;
+  clearSize += unknown990((head->unknown20 / 32) * 4 + 4);
+  clearSize = unknown990(clearSize);
+  memset(unknownd0, 0, clearSize);
+  unknown17a = 0;
+  unknown88 = 0;
+  unknown17c = 0;
+  memset(unknownf0[0], 0, unknownf8 * 0x24);
+  if (m_mdsSeamBaseMapHead->unknown34 == 0) {
+    unknowna0 |= 1;
+    grlib::CGLibTextureBuffer *dummy = DrMan::getIns()->m_drPixlMan->getDammyTexObj();
+    for (int i = 0; i < m_mdsSeamBaseMapHead->unknown20; i++) {
+      m_mdoWrkMatRes->unknowne8[i] = dummy;
+    }
+  }
+}
 
 void DrResMdoSeamWrkBase::setupHeader() {
   const u8 *data = reinterpret_cast<const u8 *>(m_mdsSeamBaseMapHead);

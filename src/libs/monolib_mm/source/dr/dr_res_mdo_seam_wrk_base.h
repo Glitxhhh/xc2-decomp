@@ -55,7 +55,7 @@ struct MdsSeamBaseMapHead {
 
 // Inferred role: header of the tree resource at MdsSeamBaseMapHead::unknown18; the offsets are relative to it; original type name unknown.
 struct unknown780 {
-  u8 _00[0x04];
+  s32 unknown00; // Inferred role: tree node count; original member name unknown.
   u32 unknown04; // Inferred role: offset of the data of unknown30 of the work; original member name unknown.
   u8 _08[0x0c - 0x08];
   u32 unknown0c; // Inferred role: offset of the tree data; original member name unknown.
@@ -96,6 +96,8 @@ struct unknown782 {
   u32 unknown00; // Inferred role: offset of the unknown786 entries; original member name unknown.
   s32 unknown04; // Inferred role: bit count; calcCacheInfo (1.0.0: 0x710087d2ac) reads the bits i and i + this count of unknowne0 of the work; original member name unknown.
   u32 unknown08; // Inferred role: offset of the data of unknown58 of the work; original member name unknown.
+  u8 _0c[0x10 - 0x0c];
+  u8 unknown10; // Inferred role: flags, bit 0 doubles the vertex count; original member name unknown.
 };
 
 // Inferred role: list at the offset unknown24 of the model resource, which unknown60 of the work points at. Layout evidence: updateRenderList (1.0.0: 0x710087ccac)
@@ -242,12 +244,12 @@ public:
   const u16 *unknown58;                                   // Inferred role: data of unknown50, the bit index of each vertex id in unknowne0; original member name unknown.
   const unknown783 *unknown60;                            // Inferred role: list at the offset unknown24 of the model resource, null when there is none; original member name unknown.
   MdoWrkMatRes *m_mdoWrkMatRes;                           // Inferred role: material work; original member name unknown.
-  void *unknown70;                                        // Inferred role: allocated buffer; original member name unknown.
+  u8 *unknown70;                                          // Inferred role: allocated buffer; original member name unknown.
   DrResMdoSeamWrkBaseVertex *m_drResMdoSeamWrkBaseVertex; // Inferred role: vertices; original member name unknown.
   f32 unknown80; // Inferred role: radius added to the radius of the tree nodes and entries in seachReadBaseMapMdl, set to 3000.0f by updateRenderList (1.0.0: 0x710087ccac); original member name
                  // unknown.
   u32 unknown84; // Inferred role: base map index; original member name unknown.
-  u8 _88[0x8c - 0x88];
+  s32 unknown88; // Inferred role: cleared by setupWork; original member name unknown.
   u32 unknown8c; // Inferred role: render count; original member name unknown.
   u32 unknown90; // Inferred role: render count; original member name unknown.
   u32 unknown94; // Inferred role: render count; original member name unknown.
@@ -271,10 +273,10 @@ public:
   u32 *unknown100; // Inferred role: shadow bit table of the shadow cache being searched; original member name unknown.
   u32 *unknown108; // Inferred role: bit table of the entries of the list unknown60, bit 0 is set when the list exists and bit i + 1 when entry i is not fully clipped (calcCheckClipInfo, 1.0.0:
                    // 0x710087d720); original member name unknown.
-  unknown504 **unknown110[2]; // Inferred role: first render entries per material and kind (index 1: alpha); original member name unknown.
-  unknown504 **unknown120[2]; // Inferred role: last render entry per material and kind (index 1: alpha); original member name unknown.
-  s32 *unknown130[2];         // Inferred role: render entry num per kind (index 1: alpha); original member name unknown.
-  u8 _140[0x150 - 0x140];
+  unknown504 **unknown110[2];               // Inferred role: first render entries per material and kind (index 1: alpha); original member name unknown.
+  unknown504 **unknown120[2];               // Inferred role: last render entry per material and kind (index 1: alpha); original member name unknown.
+  s32 *unknown130[2];                       // Inferred role: render entry num per kind (index 1: alpha); original member name unknown.
+  s32 *unknown140[2];                       // Inferred role: counts per kind, allocated after unknown130 by setupWork; original member name unknown.
   unknown504 *unknown150;                   // Inferred role: render entries; original member name unknown.
   DrResMdoSeamMemObj *m_drResMdoSeamMemObj; // Inferred role: memory object; original member name unknown.
   DrResMdoSeamTexList **unknown160;         // Inferred role: texture lists of the header texture entries; original member name unknown.

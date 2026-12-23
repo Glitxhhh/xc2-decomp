@@ -260,6 +260,59 @@ void DebDraw::renderRectUpFill(const mm::Rect<int> &rect) {
   renderRectUp(rect);
 }
 
+void DebDraw::renderRectUp(const mm::Rect<int> &rect) {
+  mm::Col4 color = unknown0c;
+  setCol(mm::Col4(color.r * 1.3f, color.g * 1.3f, color.b * 1.3f, color.a));
+  begin(9, 1);
+  add(mm::Rect<int>(mm::Pnt<int>(rect.x, rect.y), 1, rect.height));
+  end();
+  begin(9, 1);
+  add(mm::Rect<int>(mm::Pnt<int>(rect.x, rect.y), rect.width, 1));
+  end();
+  setCol(mm::Col4(color.r * 0.7f, color.g * 0.7f, color.b * 0.7f, color.a));
+  begin(9, 1);
+  add(mm::Rect<int>(mm::Pnt<int>(rect.x + rect.width - 1, rect.y), 1, rect.height));
+  end();
+  begin(9, 1);
+  add(mm::Rect<int>(mm::Pnt<int>(rect.x, rect.y + rect.height - 1), rect.width, 1));
+  end();
+  setCol(color);
+}
+
+void DebDraw::renderRectDownFill(const mm::Rect<int> &rect) {
+  begin(9, 1);
+  add(rect);
+  end();
+  mm::Col4 color = unknown0c;
+  setCol(mm::Col4(color.r * 0.5f, color.g * 0.5f, color.b * 0.5f, color.a));
+  begin(9, 1);
+  add(mm::Rect<int>(mm::Pnt<int>(rect.x, rect.y), 2, rect.height));
+  end();
+  begin(9, 1);
+  add(mm::Rect<int>(mm::Pnt<int>(rect.x, rect.y), rect.width, 2));
+  end();
+  setCol(color);
+}
+
+void DebDraw::renderRectDown(const mm::Rect<int> &rect) {
+  mm::Col4 color = unknown0c;
+  setCol(mm::Col4(color.r * 0.7f, color.g * 0.7f, color.b * 0.7f, color.a));
+  begin(9, 1);
+  add(mm::Rect<int>(mm::Pnt<int>(rect.x, rect.y), 1, rect.height));
+  end();
+  begin(9, 1);
+  add(mm::Rect<int>(mm::Pnt<int>(rect.x, rect.y), rect.width, 1));
+  end();
+  setCol(mm::Col4(color.r * 1.3f, color.g * 1.3f, color.b * 1.3f, color.a));
+  begin(9, 1);
+  add(mm::Rect<int>(mm::Pnt<int>(rect.x + rect.width - 1, rect.y), 1, rect.height));
+  end();
+  begin(9, 1);
+  add(mm::Rect<int>(mm::Pnt<int>(rect.x, rect.y + rect.height - 1), rect.width, 1));
+  end();
+  setCol(color);
+}
+
 void DebDraw::fontColor(const mm::Col4 &color) { m_cacheDraw->fontColor(color); }
 
 void DebDraw::fontBack(const mm::Col4 &color) { m_cacheDraw->fontBack(color); }
