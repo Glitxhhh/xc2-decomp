@@ -518,6 +518,91 @@ bool NvmshUtilConect::calcSeamAStar() {
   return false;
 }
 
+void NvmshUtilConect::calcPriTblMeshAStar(u8 *table, int mesh) {
+  const _NaviCalcResTbl *resTable = unknown00->unknown00;
+  if (unknown08) {
+    const unknown003 *grid = resTable->unknown1b8;
+    unknown020 *info = unknown00->unknown08;
+    int x = unknown00->unknown24.unknown02 - grid->unknown48_s16.unknown00;
+    int y = unknown00->unknown24.unknown03 - grid->unknown48_s16.unknown02;
+    u32 *visited = info->unknown18;
+    u16 *cost = info->unknown20;
+    const NvmshResObj *cell = resTable->unknown08[y * 5 + x];
+    int size = cell->unknown10->unknown2c / 32 * 4 + 4;
+    int padding = 0;
+    if ((size & 0x1f) != 0) {
+      padding = 0x20 - (size & 0x1f);
+    }
+    size += padding;
+    memset(visited, 0, size * 2);
+    u32 *goals = visited + size / sizeof(u32);
+    int costSize = cell->unknown10->unknown2c * sizeof(u16);
+    padding = 0;
+    if ((costSize & 0x1f) != 0) {
+      padding = 0x20 - (costSize & 0x1f);
+    }
+    costSize += padding;
+    memset(cost, 0, costSize);
+    int remaining = resTable->unknown160[mesh].unknown02;
+    const u32 *connections = resTable->unknown168 + resTable->unknown160[mesh].unknown04;
+    for (int i = 0; i < remaining; i++, connections++) {
+      table[i] = 70;
+      u32 connection = *connections;
+      if ((connection & 0x40000000) == 0 || unknown09) {
+        const unknown019 &element = resTable->unknown170[connection & 0xfffffff];
+        const unknown018 &half = element.unknown00[(connection >> 31) ^ 1ul];
+        goals[half.unknown00 >> 5] |= 1 << (half.unknown00 & 0x1f);
+        cost[half.unknown00] = i;
+      }
+    }
+    unknown035 *current = info->unknown30;
+    unknown035 *next = info->unknown38;
+    current[0].unknown00 = unknown00->unknown24.unknown00;
+    int count = 1;
+    u16 target;
+    for (int depth = 0; depth < 60; depth++) {
+      int nextCount = 0;
+      for (int i = 0; i < count; i++) {
+        const unknown035 &entry = current[i];
+        const unknown030 *polygon = cell->unknown18 + entry.unknown00;
+        const _NvMhMeshAdjacency *edge = reinterpret_cast<const _NvMhMeshAdjacency *>(cell->unknown08 + (polygon->unknown04 + polygon->unknown00 * 4 - 4));
+        int from = entry.unknown02;
+        for (int e = 0; e < polygon->unknown00; e++, edge++) {
+          if (e == from || (edge->unknown02 & 0xc000) != 0x4000) {
+            continue;
+          }
+          target = edge->unknown00;
+          if ((visited[target >> 5] & (1 << (target & 0x1f))) != 0) {
+            continue;
+          }
+          visited[target >> 5] |= 1 << (target & 0x1f);
+          if ((goals[target >> 5] & (1 << (target & 0x1f))) != 0) {
+            table[cost[target]] = depth;
+            if (remaining < 2) {
+              return;
+            }
+            remaining--;
+          }
+          next[nextCount].unknown02 = edge->unknown02 & 7;
+          next[nextCount].unknown00 = target;
+          nextCount++;
+        }
+      }
+      if (nextCount != 0) {
+        unknown035 *swap = current;
+        current = next;
+        next = swap;
+        count = nextCount;
+      }
+    }
+  } else {
+    int count = resTable->unknown160[mesh].unknown02;
+    for (int i = 0; i < count; i++) {
+      table[i] = 1;
+    }
+  }
+}
+
 int NvmshUtilConect::stockFastResult(u16 *route, int mesh, int count) {
   const _NaviCalcResTbl *table = unknown00->unknown00;
   const unknown020 *work = unknown00->unknown08;
