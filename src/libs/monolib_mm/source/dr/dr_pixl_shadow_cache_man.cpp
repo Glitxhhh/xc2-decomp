@@ -32,6 +32,27 @@ static inline void unknown931(DrMdlMan *mdlMan, DrPixlShadowCacheObj &obj) {
   obj.end();
 }
 
+DrPixlShadowCacheMan::DrPixlShadowCacheMan(DrPixlMan *pixlMan)
+    : unknown00(0), m_drPixlMan(pixlMan), unknown18780(10000.0f, 10000.0f, 10000.0f), unknown18790(1.0f, -2.0f, 1.0f), unknown187a0(3), unknown187a8(0), unknown187ac(0), unknown187b0(0),
+      unknown187b8(0), unknown187c0(0) {
+  unknown187a4 = 9;
+  const f32 ranges[4] = {20.0f, 120.0f, 1000.0f, 256.0f};
+  for (s32 i = 0; i < 4; i++) {
+    m_SHCACHE_WORK_TBL[i].unknown5850 = ranges[i];
+    m_SHCACHE_WORK_TBL[i].unknown5854 = 1024;
+    m_SHCACHE_WORK_TBL[i].unknown5858 = 0.001f;
+    m_SHCACHE_WORK_TBL[i].unknown585c = 100.0f;
+    m_SHCACHE_WORK_TBL[i].unknown5860 = 0.0f;
+  }
+  // The loop sets the four ranges; the last table then replaces its other settings.
+  m_SHCACHE_WORK_TBL[3].unknown5854 = 256;
+  m_SHCACHE_WORK_TBL[3].unknown5860 = -761.0f;
+  m_SHCACHE_WORK_TBL[3].unknown5858 = 0.0001f;
+  m_SHCACHE_WORK_TBL[3].unknown585c = 1141.0f;
+  buffUpdate();
+  unknown18790.unknown001();
+}
+
 DrPixlShadowCacheMan::~DrPixlShadowCacheMan() {
   m_shadowDirUniform.unknown001();
   if (unknown00 & 2) {

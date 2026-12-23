@@ -260,6 +260,32 @@ void limitCone(const ResConstraint &constraint, const ResConeLimit &limit, NodeA
   }
 }
 
+void limitDistance(const ResConstraint &constraint, NodeArray *nodes) {
+  const ResNode &resNode0 = (*nodes->unknown00)[constraint.unknown0c];
+  const ResNode &resNode1 = (*nodes->unknown00)[constraint.unknown0e];
+  Node &node0 = nodes->unknown10[constraint.unknown0c];
+  Node &node1 = nodes->unknown10[constraint.unknown0e];
+  mm::Vec3 direction = node0.unknown50 - node1.unknown50;
+  f32 length = sqrtf(direction.x * direction.x + direction.y * direction.y + direction.z * direction.z);
+  if (length > FLT_EPSILON) {
+    direction *= 1.0f / length;
+  }
+  bool fixed0 = (resNode0.unknown24 & 1) != 0;
+  bool fixed1 = (resNode1.unknown24 & 1) != 0;
+  if (!fixed0 || !fixed1) {
+    direction *= length - constraint.unknown08;
+    if (fixed1) {
+      node0.unknown50 -= direction;
+    } else if (fixed0) {
+      node1.unknown50 += direction;
+    } else {
+      direction *= 0.5f;
+      node0.unknown50 -= direction;
+      node1.unknown50 += direction;
+    }
+  }
+}
+
 void CalcUtil::applySpringConstraints(const anm::Array<ResSpringConstraint> &constraints, NodeArray *nodes) {
   u32 count = constraints.size();
   for (u32 i = 0; i < count; i++) {

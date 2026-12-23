@@ -186,3 +186,6 @@ bool GfMenuObjOperationInfo::exchangeTextRemove(u32 layer, mm::mtl::FixedVector<
 }
 
 } // namespace gf
+
+// The game has this instance out of line; its user FixedVector<InputObj, 16>::erase is not written here.
+template void mm::mtl::copy<gf::GfMenuObjOperationInfo::InputObj>(const gf::GfMenuObjOperationInfo::InputObj *, const gf::GfMenuObjOperationInfo::InputObj *, gf::GfMenuObjOperationInfo::InputObj *);

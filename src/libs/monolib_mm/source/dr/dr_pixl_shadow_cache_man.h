@@ -21,9 +21,12 @@ public:
   class SHCACHE_WORK_TBL {
   public:
     DrPixlShadowCacheObj m_drPixlShadowCacheObj[9]; // Inferred role: shadow cache objects; original member name unknown.
-    u8 _5850[0x5854 - 0x5850];
-    s32 unknown5854; // Inferred role: shadow map size; original member name unknown.
-    u8 _5858[0x5870 - 0x5858];
+    f32 unknown5850;                                // Inferred role: check range; original member name unknown.
+    s32 unknown5854;                                // Inferred role: shadow map size; original member name unknown.
+    f32 unknown5858;                                // Inferred role: set by the constructor; original member name unknown.
+    f32 unknown585c;                                // Inferred role: set by the constructor; original member name unknown.
+    f32 unknown5860;                                // Inferred role: set by the constructor; original member name unknown.
+    u8 _5864[0x5870 - 0x5864];
     mm::Mat44 unknown5870; // Inferred role: shadow matrix; original member name unknown.
     u8 _58b0[0x5940 - 0x58b0];
     grlib::CGLibDepthTarget m_cGLibDepthTarget; // Inferred role: shadow direction depth target; original member name unknown.
