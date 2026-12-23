@@ -48,7 +48,8 @@ struct wkPixlManRes {
   f32 unknown1cc;                         // Inferred role: height of the color buffers set by calcColorBuffer; original member name unknown.
   grlib::CGLibRenderTarget *unknown1d0;   // Inferred role: main render target; original member name unknown.
   u32 unknown1d8;                         // Inferred role: flags; original member name unknown.
-  u8 _1dc[0x1e0 - 0x1dc];
+  bool unknown1dc;                        // Inferred role: flag cleared by beforUpdate and shared with the draw work info; original member name unknown.
+  u8 _1dd[0x1e0 - 0x1dd];
   DrPixlRenderTarget *unknown1e0;             // Inferred role: render target; original member name unknown.
   DrPixlRenderTarget *unknown1e8;             // Inferred role: render target; original member name unknown.
   grlib::CGLibRenderArrayCubeMap *unknown1f0; // Inferred role: cube map array; original member name unknown.

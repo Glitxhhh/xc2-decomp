@@ -495,7 +495,9 @@ public:
   bool m_gBuffDebug; // Inferred role: g buff debug; named after the game accessor ml::ScnRenderDrSysParmAcc::setGBuffDebug.
   bool unknown489;   // Inferred role: SSR debug; original member name unknown.
   bool unknown48a;   // Inferred role: SSR; original member name unknown.
-  u8 _048b[0x04a0 - 0x048b];
+  u8 _048b[0x048c - 0x048b];
+  f32 unknown48c; // Inferred role: depth value of the pixel manager in sRGB mode; original member name unknown.
+  u8 _0490[0x04a0 - 0x0490];
   f32 unknown4a0; // Inferred role: value of the system ini key cloud_h_min; original member name unknown.
   f32 unknown4a4; // Inferred role: value of the system ini key cloud_h_max; original member name unknown.
   u8 _04a8[0x04b0 - 0x04a8];

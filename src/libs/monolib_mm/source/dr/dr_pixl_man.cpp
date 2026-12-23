@@ -2,10 +2,13 @@
 
 #include <string.h>
 
+#include "cloud/cloud_man.h"
 #include "dr/dr_ap_cache.h"
 #include "dr/dr_ap_gx_type.h"
 #include "dr/dr_calc_man.h"
 #include "dr/dr_calc_view_work.h"
+#include "dr/dr_draw_work_info.h"
+#include "dr/dr_light_man.h"
 #include "dr/dr_man.h"
 #include "dr/dr_mdl_man.h"
 #include "dr/dr_pixl_deferred.h"
@@ -14,6 +17,9 @@
 #include "dr/dr_pixl_occ_query.h"
 #include "dr/dr_pixl_post_man.h"
 #include "dr/dr_pixl_post_obj.h"
+#include "dr/dr_pixl_post_obj_cube_map_ibl.h"
+#include "dr/dr_pixl_post_obj_motion_blur.h"
+#include "dr/dr_pixl_post_obj_motion_blur2.h"
 #include "dr/dr_pixl_post_obj_tssao.h"
 #include "dr/dr_pixl_post_parm.h"
 #include "dr/dr_pixl_render_cube_map_array_mip_map.h"
@@ -42,6 +48,7 @@
 #include "grlib/cglib_texture_buffer.h"
 #include "grlib/cglib_uni_base_utility.h"
 #include "grlib/cglib_uniform_array.h"
+#include "mm_math/mm_col3.h"
 #include "mm_math/mm_col4.h"
 #include "mm_math/mm_mat44.h"
 #include "mm_math/mm_math.h"
@@ -925,6 +932,91 @@ grlib::CGLibDepthTarget *DrPixlMan::getSeparateTransDepthObj() {
     return unknown7f0->unknown1b0;
   }
   return getDepthObj();
+}
+
+void DrPixlMan::beforUpdate(int view) {
+  if (view == 0) {
+    if (DrMan::isSRGBMode()) {
+      unknown00 = m_drMan->unknown120[m_drMan->unknown1c98]->unknown48c;
+    } else {
+      unknown00 = 1.0f;
+    }
+
+    m_drPixlShadowCacheMan->update();
+  }
+
+  unknown7f0->m_drPixlPostMan->beginUpdate();
+  unknown7f0->m_drPixlShadowMan->beforUpdate();
+  DrMan *drMan = m_drMan;
+  s32 index = drMan->unknown1c98;
+  drMan->m_iDrDrawWorkInfo[index].unknown00 = unknown7f0->unknown00[5][0];
+  drMan->m_iDrDrawWorkInfo[index].unknown08 = unknown7f0->unknown1a0[DrMan::s_nDblIdx];
+  drMan->m_iDrDrawWorkInfo[index].unknown10 = unknown7f0->unknown1a0[DrMan::s_nDblIdx]->unknown120;
+  drMan->m_iDrDrawWorkInfo[index].unknown20 = unknown7f0->unknown00[4][0];
+  drMan->m_iDrDrawWorkInfo[index].unknown28 = unknown7f0->unknown00[0][0];
+  drMan->m_iDrDrawWorkInfo[index].unknown30 = unknown7f0->unknown00[2][0];
+  drMan->m_iDrDrawWorkInfo[index].unknown18 = unknown7f0->m_drPixlPostMan->unknownc0[DrMan::s_nDblIdx];
+  drMan->m_iDrDrawWorkInfo[index].unknown50 = unknown10[0].m_drPixlDeferred->getShadowMapTexture();
+  drMan->m_iDrDrawWorkInfo[index].unknown58 = m_drMan->unknown120[m_drMan->unknown1c98]->m_TMAAOn ? unknown7f0->unknown00[18][0] : nullptr;
+  drMan->m_iDrDrawWorkInfo[index].unknown60 = unknown7f0->m_drPixlPostMan->unknownd0;
+  drMan->m_iDrDrawWorkInfo[index].unknown68 = unknown7f0->unknown150;
+  drMan->m_iDrDrawWorkInfo[index].unknown70 = unknown7f0->unknown158;
+  drMan->m_iDrDrawWorkInfo[index].unknown78 = unknown7f0->unknown160;
+  drMan->m_iDrDrawWorkInfo[index].unknown80 = m_drMan->unknown120[m_drMan->unknown1c98]->m_TMAAOn ? unknown7f0->unknown168 : nullptr;
+  drMan->m_iDrDrawWorkInfo[index].unknown88 = m_drMan->unknown120[m_drMan->unknown1c98]->unknownfb4 ? unknown7f0->unknown1b0 : unknown7f0->unknown1a0[DrMan::s_nDblIdx];
+  DrPixlShadowCacheMan *cacheMan = m_drPixlShadowCacheMan;
+  DrLightMan *lightMan = m_drMan->unknown588;
+  for (int i = 0; i < 4; i++) {
+    drMan->m_iDrDrawWorkInfo[index].m_shadowTex[i] = cacheMan->m_SHCACHE_WORK_TBL[i].m_cGLibDepthTarget.unknown128;
+  }
+  for (int i = 0; i < 3; i++) {
+    drMan->m_iDrDrawWorkInfo[index].m_shadowMatrix[i] = cacheMan->m_SHCACHE_WORK_TBL[i].unknown58b0;
+  }
+  for (int i = 0; i < 3; i++) {
+    drMan->m_iDrDrawWorkInfo[index].m_shadowOfs[i] = cacheMan->m_SHCACHE_WORK_TBL[i].unknown5858;
+  }
+  drMan->m_iDrDrawWorkInfo[index].unknown4f0 = cacheMan->m_SHCACHE_WORK_TBL[3].unknown58b0;
+  drMan->m_iDrDrawWorkInfo[index].unknown530 = m_drMan->unknown120[m_drMan->unknown1c98]->unknown10dc;
+  if (lightMan->unknown1b9) {
+    drMan->m_iDrDrawWorkInfo[index].unknown4ec = lightMan->unknown160;
+  } else {
+    drMan->m_iDrDrawWorkInfo[index].unknown4ec = 0.0f;
+  }
+  DrPixlPostObjMotionBlur2 *motionBlur2 = unknown7f0->m_drPixlPostMan->m_drPixlPostObjMotionBlur2;
+  if (motionBlur2 != nullptr && m_drMan->unknown120[view]->m_motBlur2) {
+    drMan->m_iDrDrawWorkInfo[index].unknown38 = motionBlur2->unknown28;
+  } else {
+    DrPixlPostObjMotionBlur *motionBlur = unknown7f0->m_drPixlPostMan->m_drPixlPostObjMotionBlur;
+    if (motionBlur != nullptr) {
+      drMan->m_iDrDrawWorkInfo[index].unknown38 = motionBlur->unknown28;
+    } else {
+      drMan->m_iDrDrawWorkInfo[index].unknown38 = nullptr;
+    }
+  }
+  drMan->m_iDrDrawWorkInfo[index].unknown40 = unknown7f0->unknown00[6][0];
+  if (m_drMan->unknown120[m_drMan->unknown1c98]->m_bloomOn && (unknown7f0->m_drPixlPostMan->unknownf8 & DrPixlPostMan::FLAG_UNKNOWN_16)) {
+    drMan->m_iDrDrawWorkInfo[index].unknown48 = unknown7f0->unknown00[7][0];
+  } else {
+    drMan->m_iDrDrawWorkInfo[index].unknown48 = nullptr;
+  }
+  drMan->m_iDrDrawWorkInfo[index].unknown544 = unknown7f0->unknown188;
+  drMan->m_iDrDrawWorkInfo[index].unknown548 = m_drMan->unknown120[view]->m_borderBlmSub * (1.0f / unknown7f0->unknown188);
+  drMan->m_iDrDrawWorkInfo[index].unknown54c = m_drMan->unknown120[view]->m_motBlur2;
+  DrPixlPostObjCubeMapIBL *cubeMapIBL = unknown10[view].m_drPixlPostMan->m_drPixlPostObjCubeMapIBL;
+  if (cubeMapIBL != nullptr) {
+    for (u32 i = 0; i < 3; i++) {
+      drMan->m_iDrDrawWorkInfo[index].unknown2a0[i] = cubeMapIBL->getSHMatrix(i);
+    }
+  }
+  cloud::CloudMan *cloudMan = m_drMan->unknown1e00;
+  if (cloudMan != nullptr) {
+    drMan->m_iDrDrawWorkInfo[index].unknown280[0] = cloudMan->getPlaneCol(0);
+    drMan->m_iDrDrawWorkInfo[index].unknown280[1] = cloudMan->getPlaneCol(1);
+  }
+  unknown7f0->unknown1dc = false;
+  drMan->m_iDrDrawWorkInfo[index].unknown570 = &unknown7f0->unknown1dc;
+  drMan->m_iDrDrawWorkInfo[index].unknown564 = m_drMan->m_renderSpecMode;
+  drMan->m_iDrDrawWorkInfo[index].unknown1d0 = DrPixlMemMan::get()->m_mem1AlphaFree;
 }
 
 void DrPixlMan::afterUpdate(int loop) {
