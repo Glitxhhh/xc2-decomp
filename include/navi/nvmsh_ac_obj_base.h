@@ -334,6 +334,8 @@ public:
   void calcTargetVecColi(const mm::Vec3 &start, const mm::Vec3 &end);
   void calcTargetVecColiAddPos(const mm::Vec3 &start, const mm::Vec3 &end, const mm::Vec3 &addPos);
   bool checkChacheRoot(const _NaviCalcResTbl *resTable, const mm::Vec3 &beginPos, const mm::Vec3 &endPos, const _NaviStMeshId &beginId, const _NaviStMeshId &endId, f32 param6, f32 param7, bool flag);
+  bool checkChacheRoot(const _NaviCalcResTbl *resTable, const mm::Vec3 &beginPos, const _NaviStMeshId &beginId, const _NaviStMeshId &endId, f32 param6, f32 param7, bool flag);
+  bool checkChacheRoot(const _NaviCalcResTbl *resTable, const _NaviTempColiResl &res);
   bool calcChacheRoot(const _NaviCalcResTbl *resTable, const mm::Vec3 &beginPos, const mm::Vec3 &endPos, const _NaviStMeshId &beginId, const _NaviStMeshId &endId, f32 param6, f32 param7, bool flag);
   void calcWayPointOptimization(_NaviCalcResTbl *resTable);
   void createPosRootReadInfo(const _NaviCalcResTbl *resTable);

@@ -1522,7 +1522,7 @@ void DrMdoMat::matCall_FurShader(const MdsMatInfoHeader *header, int valueIndex,
     entry->unknown04 = 0;
   }
   if (entry->unknown04 != prevCount) {
-    m_disp &= ~0x60;
+    m_disp &= ~(unknown038_5 | unknown038_6);
   }
 }
 
