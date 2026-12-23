@@ -397,6 +397,108 @@ bool IDColiMove::moveColi(IDColiObj *object, const mm::Vec3 &move) {
   return moveDefColi();
 }
 
+inline void IDColiMove::unknown910(u32 bit, u32 isSet) {
+  if (isSet == 0) {
+    m_iDColiObjChar->unknown20 &= ~bit;
+  } else {
+    m_iDColiObjChar->unknown20 |= bit;
+  }
+}
+
+bool IDColiMove::moveDefColi() {
+  setupBaseColiParam();
+  const mm::Vec3 position = unknown150;
+  u32 isLineCheck = m_iDColiObjChar->unknown18 & 1;
+  const mm::Vec3 end = unknown160;
+  u32 isObjectCheck = m_iDColiObjChar->unknown18 & 2;
+  if (unknown1dc > 0) {
+    bool isHit = false;
+    for (int i = 0; i < unknown1dc; i++) {
+      unknown150 += unknown190;
+      unknown160 += unknown190;
+      if (testWallObject(false, isObjectCheck, false, ColiCheckType_UNKNOWN_2) && unknown10.unknowne0 != 0) {
+        calcColiShapeParms();
+        isHit = true;
+      }
+    }
+    if (isHit) {
+      mm::Vec3 move;
+      move.x = unknown150.x - position.x;
+      move.y = unknown150.y - position.y;
+      move.z = unknown150.z - position.z;
+      if (m_accuracy) {
+        unknown1ef = true;
+      }
+      calcCheckParams(move);
+    }
+  }
+  unknown150 = position;
+  unknown160 = end;
+  if (m_accuracy) {
+    f32 scale = unknown1dc * 0.5f;
+    mm::Vec3 move;
+    move.x = unknown190.x * scale;
+    move.y = scale * unknown190.y;
+    move.z = scale * unknown190.z;
+    move.y -= m_down * 0.5f;
+    unknown150 += move;
+    unknown160 += move;
+    if (testWallObject(isLineCheck, false, isLineCheck, ColiCheckType_UNKNOWN_1) && unknown10.unknowne0 != 0) {
+      calcColiStateParams();
+      f32 count = unknown1dc;
+      move.x = unknown190.x * count;
+      move.y = count * unknown190.y;
+      move.z = count * unknown190.z;
+      unknown1ef = true;
+      calcCheckParams(move);
+    }
+    unknown150 = position;
+    unknown160 = end;
+  }
+  for (int i = 0; i < unknown1dc; i++) {
+    unknown120 = 0;
+    wrlResTempVec wallVec[32];
+    unknown1f0 = false;
+    const mm::Vec3 stepPosition = unknown150;
+    unknown1f2 = false;
+    unknown150 += unknown190;
+    const mm::Vec3 stepEnd = unknown160;
+    unknown160 += unknown190;
+    if (testWallObject(false, isObjectCheck, isLineCheck, ColiCheckType_UNKNOWN_1) && unknown10.unknowne0 != 0) {
+      calcColiBaseParms(wallVec);
+      mm::Vec3 move = unknown150;
+      move -= stepPosition;
+      unknown150 = move;
+      unknown150 += stepPosition;
+      unknown160 = move;
+      unknown160 += stepEnd;
+    }
+    if (testWallObject(isLineCheck, false, false, ColiCheckType_UNKNOWN_1) && unknown10.unknowne0 != 0) {
+      calcColiBaseParms(wallVec);
+    }
+  }
+  calcDownVec();
+  if (testVecYObject(unknown190, ColiCheckType_UNKNOWN_0)) {
+    calcColiYVecParms(unknown190.y);
+  } else {
+    unknown130 = unknown150;
+  }
+  if (calcAABBCheck()) {
+    m_iDColiObjChar->unknown20 |= 2;
+    unknown1eb = true;
+    unknown1ec = true;
+  } else {
+    m_iDColiObjChar->unknown20 &= ~2;
+  }
+  unknown1eb |= unknown1f4;
+  unknown1ec |= unknown1f4;
+  unknown130 -= unknown170;
+  unknown910(1, unknown1eb);
+  unknown910(8, unknown1ec);
+  unknown910(4, unknown1e8);
+  return unknown1eb;
+}
+
 void IDColiMove::setupBaseColiParam() {
   unknown1cc = unknown1b8 * unknown1b8;
   unknown1d4 = unknown170.y + unknown1b8 * 2.0f;

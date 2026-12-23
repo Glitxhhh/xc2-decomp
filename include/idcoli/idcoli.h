@@ -1395,6 +1395,8 @@ public:
   bool calcWallHitChkVec(const mm::Vec3 &normal, const mm::Vec3 &position, wrlResTempVec *wallVec);
   void calcVecDeceleration(f32 &value, mm::Vec3 vector);
   bool calcColiSubShapeParms();
+  // Inferred helper: sets or clears a bit of the attr word of the moved object; original name unknown.
+  void unknown910(u32 bit, u32 isSet);
 
   int unknown120; // Inferred role: wall direction count; original member name unknown.
   u32 unknown124; // Inferred role: hit count of the vertical test; original member name unknown.
