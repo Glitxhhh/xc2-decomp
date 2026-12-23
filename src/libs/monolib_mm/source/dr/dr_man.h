@@ -2,6 +2,7 @@
 #include <stddef.h>
 
 #include "dr/dr_draw_work_info.h"
+#include "dr/dr_mem_handle_allocator.h"
 #include "ml/work_background.h"
 #include "mm_math/mm_col3.h"
 #include "mm_math/mm_vec3.h"
@@ -265,7 +266,11 @@ public:
   mtl::ALLOC_HANDLE unknown18; // Inferred role: mem; original member name unknown.
   mtl::ALLOC_HANDLE unknown1c; // Inferred role: mem data ("DrData"); original member name unknown.
   mtl::ALLOC_HANDLE unknown20; // Inferred role: mem; original member name unknown.
-  u8 _0024[0x0068 - 0x0024];
+  u8 _0024[0x0028 - 0x0024];
+  DrMemHandleAllocator unknown28;                        // Inferred role: allocator of the sys memory; original member name unknown.
+  DrMemHandleAllocator unknown38;                        // Inferred role: allocator of the class memory (DrShdLgtGlobalIBL gives it to its lists, 0x7100893958); original member name unknown.
+  DrMemHandleAllocator unknown48;                        // Inferred role: allocator of the work memory; original member name unknown.
+  DrMemHandleAllocator unknown58;                        // Inferred role: allocator of the gx work memory; original member name unknown.
   Scn *unknown68;                                        // Inferred role: scn passed to the constructor, DrCalcViewWork::begin (1.0.0: 0x71008aa6e0) takes its camera; original member name unknown.
   DrIniSys *m_drIniSys;                                  // Inferred role: ini sys; original member name unknown.
   DrPixlMan *m_drPixlMan;                                // Inferred role: pixl man; original member name unknown.

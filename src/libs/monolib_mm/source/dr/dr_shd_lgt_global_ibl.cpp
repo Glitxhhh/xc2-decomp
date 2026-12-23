@@ -10,6 +10,7 @@
 #include "dr/dr_calc_view_work.h"
 #include "dr/dr_light_obj_global_ibl.h"
 #include "dr/dr_man.h"
+#include "dr/dr_mem_handle_allocator.h"
 #include "dr/dr_pixl_man.h"
 #include "dr/dr_pixl_post_man.h"
 #include "dr/dr_pixl_post_obj_cube_map_multi_ibl.h"
@@ -38,6 +39,7 @@
 #include "mm_mtl/fixed_array.h"
 #include "mm_mtl/fixed_list.h" // IWYU pragma: keep
 #include "mm_mtl/vector.h"
+#include "mtl/alloc_handle.h"
 #include "types.h"
 
 namespace ml {
@@ -51,6 +53,21 @@ bool CompareByPriority(const DrLightObjGlobalIBL *a, const DrLightObjGlobalIBL *
 }
 
 } // namespace _dr_shd_lgt_glb_ibl
+
+DrShdLgtGlobalIBL::DrShdLgtGlobalIBL(DrMan *drMan) : m_drMan(drMan) {
+  for (unknown001 &view : unknown10) {
+    view.unknown00.setAllocator(&drMan->unknown38);
+    view.unknown00.reserve(32);
+    for (int j = 0; j < 32; j++) {
+      memset(&view.unknown40[j], 0, sizeof(unknown002));
+      view.unknown40[j].unknown00 = j;
+    }
+    memset(view.unknown340, 0, sizeof(view.unknown340));
+    view.unknown2048 = new (drMan->unknown10) grlib::CGLibDblUniformBlock();
+    view.unknown2048->setup(0x2200);
+    view.unknown2050 = true;
+  }
+}
 
 DrShdLgtGlobalIBL::~DrShdLgtGlobalIBL() {
   for (int i = 0; i < 4; i++) {
