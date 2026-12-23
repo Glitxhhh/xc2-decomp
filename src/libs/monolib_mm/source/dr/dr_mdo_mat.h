@@ -662,23 +662,37 @@ static_assert(offsetof(unknown013, unknown0e) == 0x0e, "");
 static_assert(sizeof(unknown013) == 0x10, "");
 
 // Inferred role: billboard entry of the model data; original type name unknown.
-struct unknown719;
+struct unknown719 {
+  u32 unknown00; // Inferred role: index of the first position; original member name unknown.
+  s32 unknown04; // Inferred role: number of positions; original member name unknown.
+};
+
+static_assert(sizeof(unknown719) == 0x08, "");
 
 // Inferred role: billboard position of the model data; original type name unknown.
-struct unknown720;
+struct unknown720 : mm::Vec3 {
+  u16 unknown0c; // Inferred role: matrix index; original member name unknown.
+  u8 unknown0e;  // Inferred role: flags; original member name unknown.
+};
+
+static_assert(offsetof(unknown720, unknown0c) == 0x0c, "");
+static_assert(offsetof(unknown720, unknown0e) == 0x0e, "");
+static_assert(sizeof(unknown720) == 0x10, "");
 
 // Inferred role: billboard uniform work; original type name unknown.
 struct unknown712 {
   u8 unknown00; // Inferred role: set when the uniforms are of the instance map (unknown713 view of unknown08), tested by DrMdoMat::releaseMat (0x71007f937c); original member name unknown.
   u8 _01[0x08 - 0x01];
   grlib::CGLibUniformArray<grlib::CGLibDblUniformBlock> *unknown08; // Inferred role: uniforms; original member name unknown.
-  u8 _10[0x18 - 0x10];
+  s32 unknown10;                                                    // Inferred role: entry count; original member name unknown.
+  u8 _14[0x18 - 0x14];
   const unknown719 *unknown18; // Inferred role: billboard entries in the model data; original member name unknown.
   const unknown720 *unknown20; // Inferred role: billboard positions in the model data; original member name unknown.
 };
 
 static_assert(offsetof(unknown712, unknown00) == 0x00, "");
 static_assert(offsetof(unknown712, unknown08) == 0x08, "");
+static_assert(offsetof(unknown712, unknown10) == 0x10, "");
 static_assert(offsetof(unknown712, unknown18) == 0x18, "");
 static_assert(offsetof(unknown712, unknown20) == 0x20, "");
 

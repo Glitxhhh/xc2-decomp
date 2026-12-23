@@ -1057,6 +1057,49 @@ void DrMdoMat::releaseMat() {
   }
 }
 
+// Inferred name; kept as an exception to the unknown-name rule (AGENTS.md): single-user helper whose existence only the match proves; rename if a sibling build gives a symbol.
+// Role: writes a position to three floats of the billboard uniforms. User: updateBillTbl (0x710080971c, 172 instructions). Written out in both arms, the loads and stores are paired differently
+// (167 aligned instructions, 7 blocks).
+static void writeBillPosition(f32 &x, f32 &y, f32 &z, const mm::Vec3 &value) {
+  x = value.x;
+  y = value.y;
+  z = value.z;
+}
+
+// Inferred name; kept as an exception to the unknown-name rule (AGENTS.md): single-user helper whose existence only the match proves; rename if a sibling build gives a symbol.
+// Role: writes the size of a billboard, scaled by the length of the z axis of its matrix. User: updateBillTbl (0x710080971c). Written in the arm it gives 170 instructions.
+static void writeBillSize(f32 &radius, f32 scale, const mm::Mat44 &matrix) {
+  mm::Vec3 axis = mm::unknown019(matrix, mm::Vec3(0.0f, 0.0f, 1.0f));
+  radius = scale * sqrtf(axis.x * axis.x + axis.y * axis.y + axis.z * axis.z);
+}
+
+void DrMdoMat::updateBillTbl() {
+  unknown712 *bill = unknown30->unknown120;
+  if (bill != nullptr && bill->unknown10 != 0) {
+    const mm::Mat44 *matrices = unknown60[DrMan::s_nDblMemIdx];
+    mm::Vec3 axis = mm::unknown019(m_matrix, mm::Vec3(0.0f, 0.0f, 1.0f));
+    f32 scale = sqrtf(axis.x * axis.x + axis.y * axis.y + axis.z * axis.z);
+    const unknown719 *entry = bill->unknown18;
+    for (int i = 0, count = bill->unknown10; i < count; i++, entry++) {
+      f32 *work = static_cast<f32 *>((*bill->unknown08)[i].getBuff());
+      const unknown720 *positions = &bill->unknown20[entry->unknown00];
+      for (int j = 0; j < entry->unknown04; j++) {
+        const unknown720 &position = positions[j];
+        int index = j * 4;
+        if (position.unknown0e & 1) {
+          mm::Vec3 point = matrices[position.unknown0c].unknown023(position);
+          writeBillPosition(work[index], work[index + 1], work[index + 2], point);
+          writeBillSize(work[index + 3], scale, matrices[position.unknown0c]);
+        } else {
+          writeBillPosition(work[index], work[index + 1], work[index + 2], position);
+          work[index + 3] = scale;
+        }
+      }
+      (*bill->unknown08)[i].updateData();
+    }
+  }
+}
+
 // The colour tables are written as u32 bit patterns and the chain unknown30->unknown110 is read again in each block: with f32/Col4 stores (or
 // a local for the chain) clang fully unrolls the 16-entry loops (98 instructions against 66); the u32 words keep them rolled like the game
 // (0x7100828dec). The `current` local before the header copy is measured: without it the copy swaps x8/x9 (66 = 66, 14 rows).
