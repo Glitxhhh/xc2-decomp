@@ -339,6 +339,7 @@ public:
   void createPosRootReadInfo(const _NaviCalcResTbl *resTable);
   bool checkPosRootReadInfo(const _NaviCalcResTbl *resTable) const;
   void createColiParmsInfo(const _NaviTempColiResl &res);
+  void calcMoveVecRay(_NaviCalcResTbl *resTable, _NaviCalcResInfo *info, const _NaviTempColiResl &res);
   int seachNaviMesh(_NaviTempColiResl &res, _NaviCalcResTbl *resTable, _NaviCalcResInfo *info);
   bool seachNaviMesh(NvmshColiResult &result, int index);
   int seachWideAreaNaviMesh(_NaviTempColiResl &res, _NaviCalcResTbl *resTable, _NaviCalcResInfo *info);

@@ -499,6 +499,34 @@ bool DrMan::isTemporalUPSToGlobalIBL() const {
   return m_drShdMan->m_drShdLgtMan->m_drShdLgtGlobalIBL->isEnable();
 }
 
+DrMdlMan::DrMdlMan(DrMan *drMan)
+    : m_drMan(drMan), m_drMdoVertexMan(nullptr), m_drMdoTextureMan(nullptr), m_drMdoSamplerMan(nullptr), m_drMdoMpfMan(nullptr), m_drMdoTexSimpleMan(nullptr), m_drMdoSmlShadowMan(nullptr),
+      unknown0a8{}, unknown0e8{}, unknown108{}, unknown148{}, unknown188{}, unknown1a8{}, unknown1e8{}, unknown1f8{} {
+  m_drGpuCheckRender = nullptr;
+  unknown238 = 0;
+  unknown23c = 0xffffffff;
+  unknown240 = 0;
+  unknown050[0] = nullptr;
+  unknown050[1] = nullptr;
+  unknown050[2] = nullptr;
+  unknown050[3] = nullptr;
+  unknown220 = unknown0a8;
+  unknown228 = unknown148;
+  memset(unknown070, 0, sizeof(unknown070));
+  unknown230 = unknown070;
+  memset(unknown220, 0, sizeof(unknown0a8) + sizeof(unknown0e8) + sizeof(unknown108) + sizeof(unknown148) + sizeof(unknown188) + sizeof(unknown1a8) + sizeof(unknown1e8) + sizeof(unknown1f8));
+  m_drMdoVertexMan = new (m_drMan->unknown10) DrMdoVertexMan();
+  m_drMdoTextureMan = new (m_drMan->unknown10) DrMdoTextureMan(m_drMan);
+  m_drMdoSamplerMan = new (m_drMan->unknown10) DrMdoSamplerMan(m_drMan);
+  unknown050[0] = new (m_drMan->unknown0c) DrMdoZSortMan(m_drMan);
+  unknown218 = unknown050[0];
+  m_drMdoTexSimpleMan = new (m_drMan->unknown0c) DrMdoTexSimpleMan(m_drMan);
+  m_drMdoSmlShadowMan = new (m_drMan->unknown0c) DrMdoSmlShadowMan(m_drMan);
+  m_drResOccUniformObj = new (m_drMan->unknown0c) DrResOccUniformObj(m_drMan, 0xff);
+  m_drResEtcUniformObj = new (m_drMan->unknown0c) DrResEtcUniformObj(m_drMan, 0x200, 0x80000, 0x200);
+  m_drGpuCheckRender = new (m_drMan->unknown0c) DrGpuCheckRender();
+}
+
 DrMdlMan::~DrMdlMan() {
   deleteAll();
   if (m_drResOccUniformObj != nullptr) {

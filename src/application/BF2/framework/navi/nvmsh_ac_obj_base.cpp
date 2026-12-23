@@ -514,6 +514,43 @@ void NvmshAcObjBase::calcTargetVecColiAddPos(const mm::Vec3 &start, const mm::Ve
   setMoveVec(dir);
 }
 
+void NvmshAcObjBase::calcMoveVecRay(_NaviCalcResTbl *resTable, _NaviCalcResInfo *info, const _NaviTempColiResl &res) {
+  if (m_moveSpd <= 0.0f) {
+    unknown0c = 0;
+    return;
+  }
+
+  if ((unknown28 & 0x1000) != 0) {
+    unknown0c = 1;
+    return;
+  }
+
+  if ((unknown28 & 0x400) != 0) {
+    unknown0c = 0;
+    return;
+  }
+
+  mm::Vec3 target = m_moveVec * m_moveSpd;
+  target.x = res.unknown10.x + target.x;
+  target.y = res.unknown10.y + target.y;
+  target.z = res.unknown10.z + target.z;
+  const _NaviStMeshId &begin = res.unknown30;
+  _NaviStMeshId next;
+  if (unknown52 == unknown50) {
+    next = begin;
+  } else {
+    _NaviStMeshId root = m_naviStMeshId[unknown52];
+    if (begin.unknown00_u32 == root.unknown00_u32) {
+      next = m_naviStMeshId[unknown52 + 1];
+    } else {
+      next = root;
+    }
+  }
+
+  NvmshUtilColi coli;
+  unknown0c = coli.testMeshVectorRay(resTable, begin, next, res.unknown10, target);
+}
+
 void NvmshAcObjBaseDef::release() { unknown10 = 0; }
 
 NvmshAcObjBaseDef::~NvmshAcObjBaseDef() { release(); }
