@@ -1182,15 +1182,14 @@ static void unknown057(SDataDriver &dataDriver) {
   }
 }
 
-// Inferred role: the body of GfDataDriver::setEquipBlade, which setBlade and unsetBlade inline; original name unknown. setEquipBlade itself (0x71002a7e28) does not match yet.
-static bool unknown058(u32 driver, bool isEquip, int slot) {
+bool GfDataDriver::setEquipBlade(u32 driver, bool isEquip, int slot) {
   if (slot < 0) {
     return false;
   }
-  GfDataDriver::getSDataDriver(driver);
-  SDataDriver &dataDriver = GfDataDriver::getSDataDriver(driver);
+  GfDataManager::getDataGame();
+  SDataDriver &dataDriver = getSDataDriver(driver);
+  u16 &blade = dataDriver.unknown26[slot];
   if (isEquip) {
-    u16 &blade = dataDriver.unknown26[slot];
     if (GfDataBlade::getSDataBlade(blade).m_driverBySetBlade != dataDriver.unknown22) {
       blade = 0;
       return false;
@@ -1235,7 +1234,7 @@ bool GfDataDriver::setBlade(u32 driver, u32 blade, int slot) {
   dataDriver.unknown26[slot] = dataBlade.unknown06;
   dataBlade.m_driverBySetBlade = driver;
   if (dataDriver.m_bladeSet < 0) {
-    unknown058(driver, true, slot);
+    setEquipBlade(driver, true, slot);
     unknown057(dataDriver);
   }
   unknown005(driver, blade);
@@ -1450,7 +1449,7 @@ bool GfDataDriver::setActivateParty(u32 driver, u32 partyId) {
   } else if (getBlade(driver, -1) == 0) {
     for (int slot = 0; slot < static_cast<int>(SET_BLADE_UNKNOWN_3); slot++) {
       if (getBlade(driver, slot) != 0) {
-        unknown058(driver, true, slot);
+        setEquipBlade(driver, true, slot);
         break;
       }
     }
