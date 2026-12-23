@@ -121,6 +121,7 @@ public:
   void calcPriTblMeshAStar(u8 *table, int mesh);
   void stockResult(int mesh, const u8 *table, int param3, int param4);
   int stockFastResult(u16 *route, int mesh, int count);
+  int stockEndResult(u16 *route, int mesh, int count);
 
   NvmshConectResult *unknown00; // Inferred role: search result; original member name unknown.
   bool unknown08;               // Inferred role: search parameter; original member name unknown.

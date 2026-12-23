@@ -643,6 +643,46 @@ int NvmshUtilConect::stockFastResult(u16 *route, int mesh, int count) {
   return found;
 }
 
+int NvmshUtilConect::stockEndResult(u16 *route, int mesh, int count) {
+  const _NaviCalcResTbl *table = unknown00->unknown00;
+  const unknown020 *work = unknown00->unknown08;
+  const u32 *visited = work->unknown18;
+  const u16 *cost = work->unknown20;
+  route[0] = mesh;
+  int found = 1;
+  for (long index = 1; index <= count; index++) {
+    int best = 100000;
+    if (found != 1) {
+      best = cost[mesh] & 0x7fff;
+    }
+    int connectionCount = table->unknown160[mesh].unknown02;
+    if (connectionCount == 0) {
+      return found;
+    }
+    const u32 *connection = table->unknown168 + table->unknown160[mesh].unknown04;
+    int next = -1;
+    for (int i = 0; i < connectionCount; i++, connection++) {
+      u32 word = *connection;
+      const unknown019 *element = &table->unknown170[word & 0xfffffff];
+      u16 target = element->unknown00[word >> 31].unknown02;
+      if ((visited[target >> 5] & (1 << (target & 0x1f))) != 0 && (cost[target] & 0x8000) != 0) {
+        int value = cost[target] & 0x7fff;
+        if (value < best) {
+          best = value;
+          next = target;
+        }
+      }
+    }
+    if (next == -1) {
+      break;
+    }
+    route[index] = next;
+    found++;
+    mesh = next;
+  }
+  return found;
+}
+
 NvmshUtilSeach::NvmshUtilSeach() {
   unknown08 = 0;
   unknown09 = 0;
