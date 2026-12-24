@@ -385,4 +385,21 @@ NodeArray::NodeArray(mm::mtl::IAllocator *allocator, const anm::Array<ResNode> &
   unknown10.resize(resNodes.size());
 }
 
+// Inferred helper: moves a point into the coordinate system of the transform; original name unknown.
+static inline void unknown004(const anm::QsTransform &transform, mm::Vec3 &point) {
+  mm::unknown010(transform.unknown10, point);
+  point += mm::Vec3(transform.unknown00.x, transform.unknown00.y, transform.unknown00.z);
+}
+
+void CalcUtil::convertCoordinateSystem(const anm::QsTransform &transform, NodeArray *nodes) {
+  u32 count = nodes->unknown10.size();
+  for (u32 i = 0; i < count; i++) {
+    Node &node = nodes->unknown10[i];
+    unknown004(transform, node.unknown00);
+    unknown004(transform, node.unknown20);
+    unknown004(transform, node.unknown30);
+    node.unknown40 = mm::Quat::mul(transform.unknown10, node.unknown40);
+  }
+}
+
 } // namespace skd
