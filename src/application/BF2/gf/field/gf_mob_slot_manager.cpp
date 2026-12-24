@@ -7,7 +7,6 @@
 #include "gf/object/gf_obj_manager.h"
 #include "gf/object/gf_obj_setup.h"
 #include "gf/object/gf_obj_util.h"
-#include "gmk/gmk_list.h"
 #include "gmk/gmk_manager.h"
 #include "gmk/gmk_mob/gmk_mob.h"
 #include "gmk/gmk_mob/gmk_routed_mob.h"
@@ -15,7 +14,10 @@
 #include "mm_math/mm_vec3.h"
 #include "mm_mtl/fixed_list.h"
 #include "mm_mtl/rtti.h"
-#include "mm_mtl/vector.h"
+
+namespace gmk {
+class AGmkBase;
+} // namespace gmk
 
 namespace gf {
 
@@ -29,43 +31,31 @@ f32 unknown003(const mm::Vec3 &center, const mm::Vec3 &position) {
   return x * x + y * y + z * z;
 }
 
-// Inferred role: collects the mobs of every gimmick set with their squared distance to a position; original name unknown.
-template <typename T> void unknown002(GfMobSlotManager *mobSlotManager, mm::Vec3 center) {
-  const gmk::GmkManager *manager = gmk::GmkManager::get();
-  if (!manager->isGmkSetsReady()) {
-    return;
-  }
-  for (gmk::GmkSet *const *it = manager->unknownf358.begin(); it != manager->unknownf358.end(); ++it) {
-    const gmk::GmkSet *set = *it;
-    if (set == nullptr) {
-      continue;
-    }
-    const gmk::IGmkList *list = set->getGmkList(T::GMK_TYPE);
-    if (list == nullptr) {
-      continue;
-    }
-    u32 num = list->getInstNum();
-    for (u32 index = 0; index < num; index++) {
-      const T *gmk = static_cast<const T *>(list->getInst(index));
-      if (gmk != nullptr && gmk->isValid()) {
-        const gmk::GmkMobInsts &insts = gmk::unknown011(*gmk);
-        u32 count = gmk::unknown012(insts);
-        for (u32 handleIndex = 0; handleIndex < count; handleIndex++) {
-          GF_OBJ_HANDLE *handle = gmk::unknown013(insts, handleIndex);
-          GfObjAcc acc(handle);
-          f32 distSq;
-          if (acc.isValidTransform()) {
-            distSq = unknown003(center, acc.getWorldTransform().unknown00);
-          } else {
-            distSq = unknown003(center, mm::mtl::dynamicCast<GfObjSetupMob>(GfObjManager::getObjInfo(handle)->unknown30)->unknown20);
-          }
-          GfMobSlotManager::unknown001 info = {handle, distSq};
-          mobSlotManager->unknown000.push_back(info);
+// Inferred role: collects the mobs of a gimmick with their squared distance to a position; original name unknown.
+template <typename T> struct unknown010 {
+  void operator()(const gmk::AGmkBase &base) {
+    const T &gmk = static_cast<const T &>(base);
+    if (gmk.isValid()) {
+      const gmk::GmkMobInsts &insts = gmk::unknown011(gmk);
+      u32 count = gmk::unknown012(insts);
+      for (u32 index = 0; index < count; index++) {
+        GF_OBJ_HANDLE *handle = gmk::unknown013(insts, index);
+        GfObjAcc acc(handle);
+        f32 distSq;
+        if (acc.isValidTransform()) {
+          distSq = unknown003(center, acc.getWorldTransform().unknown00);
+        } else {
+          distSq = unknown003(center, mm::mtl::dynamicCast<GfObjSetupMob>(GfObjManager::getObjInfo(handle)->unknown30)->unknown20);
         }
+        GfMobSlotManager::unknown001 info = {handle, distSq};
+        mobSlotManager->unknown000.push_back(info);
       }
     }
   }
-}
+
+  GfMobSlotManager *mobSlotManager;
+  mm::Vec3 center;
+};
 
 } // namespace
 
@@ -91,7 +81,8 @@ void GfMobSlotManager::createMobInfos() {
     return;
   }
   const mm::Vec3 &interestPos = gmk::getInterestPos();
-  unknown002<gmk::GmkMob>(this, interestPos);
+  unknown010<gmk::GmkMob> mobs = {this, interestPos};
+  gmk::GmkManager::get()->traverseGmkInst(gmk::GmkMob::GMK_TYPE, mobs);
   if (unknown420.size() != 0) {
     unknown528 = unknown420.back();
   } else if (GfObjManager::getGfObjCapacity(OBJECT_TYPE_MOB) < static_cast<int>(unknown000.size())) {
@@ -128,7 +119,8 @@ void GfMobSlotManager::createMobInfos() {
       unknown420.pop_back();
     }
   }
-  unknown002<gmk::GmkRoutedMob>(this, interestPos);
+  unknown010<gmk::GmkRoutedMob> routedMobs = {this, interestPos};
+  gmk::GmkManager::get()->traverseGmkInst(gmk::GmkRoutedMob::GMK_TYPE, routedMobs);
 }
 
 void GfMobSlotManager::disposeMobInfos() { unknown000.clear(); }
