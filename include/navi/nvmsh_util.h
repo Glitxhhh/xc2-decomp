@@ -162,7 +162,7 @@ public:
   bool calcAStar();
   bool stockResult(const _NaviClcMeshId *param1, const _NaviClcMeshId *param2);
   int stockFastResult(u32 *mask, const _NaviClcMeshId *start);
-  int stockEndResult(u32 *unknown, const _NaviClcMeshId *param2, int param3);
+  int stockEndResult(u32 *mask, const _NaviClcMeshId *start, int index);
   void stockGridTbl(const u32 *unknown);
   bool stockFastGoalResult(_NaviClcMeshId &first, _NaviClcMeshId &second, int id);
   bool stockEndGoalResult(_NaviClcMeshId &first, _NaviClcMeshId &second, int id);

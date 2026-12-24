@@ -1291,6 +1291,64 @@ void DrMdoCtlNom::shadowRender() {
   }
 }
 
+void DrMdoCtlNom::zPrePassRender() {
+  unknown17a = -1;
+  unknownf2 = 0;
+  int hasNode = m_nodeMax != 0;
+  DrPixlPostParm *postParm = m_drMan->unknown120[m_drMan->unknown1c98];
+  bool isEtcSkip;
+  if (!postParm->unknown2c0 || unknowne4 < postParm->unknown2d0) {
+    isEtcSkip = true;
+  } else {
+    isEtcSkip = false;
+  }
+  const MdsMdlTopHeader *top = unknown30->m_mdsMdlTopHeader;
+  for (int i = 0; i < unknown30->unknown170; i++, top++) {
+    DrResChkList *list = unknown190[i * 8];
+    if (list != nullptr) {
+      const MdsMdlInfoHeader *infos = reinterpret_cast<const MdsMdlInfoHeader *>(unknown30->unknown18 + top->unknown00);
+      for (;;) {
+        const MdsMdlInfoHeader *info = &infos[list->unknown00];
+        bool isTarget = (info->unknown00 & MdsMdlInfoHeader::FLAG_UNKNOWN_14) && !(info->unknown04 & MdsMdlInfoHeader::PASS_FLAG_UNKNOWN_15);
+        if (isTarget) {
+          u32 vanishIndex = 0;
+          if (info->unknown00 & MdsMdlInfoHeader::FLAG_UNKNOWN_8) {
+            vanishIndex = m_drResMdoMeshObj->getParts(info->unknown16)->m_extVolumeFadeEffect;
+          }
+          if (!(getVanishEffectMax() > vanishIndex && getVanishEffectWrk(vanishIndex, 2)->unknowna4 > 0.0f)) {
+            bool isDraw = (unknownfc & unknown027_11) != 0 || (info->unknown00 & MdsMdlInfoHeader::FLAG_UNKNOWN_15) != 0;
+            if (info->unknown00 & MdsMdlInfoHeader::FLAG_UNKNOWN_23) {
+              if (isEtcSkip) {
+                isDraw = false;
+              } else if (m_drResMdoAlpTbl->unknown004(info->unknown20) < 1.0f) {
+                isDraw = false;
+              }
+            }
+            if ((info->unknown00 & (MdsMdlInfoHeader::FLAG_UNKNOWN_15 | MdsMdlInfoHeader::FLAG_UNKNOWN_16)) != MdsMdlInfoHeader::FLAG_UNKNOWN_16 && isDraw) {
+              DrResMdoMeshParts *parts = nullptr;
+              bool isParts = false;
+              if (info->unknown00 & MdsMdlInfoHeader::FLAG_UNKNOWN_8) {
+                parts = m_drResMdoMeshObj->getParts(info->unknown16);
+                isParts = (parts->unknown28 & DrResMdoMeshParts::FLAG_UNKNOWN_0) != 0;
+              }
+              if (!isParts) {
+                partsZPrePassRender(info, 0, hasNode, m_drResMdoAlpTbl, info->unknown20);
+              } else {
+                partsZPrePassRender(info, parts->unknown38, 0, m_drResMdoAlpTbl, info->unknown20);
+              }
+            }
+          }
+        }
+        u32 next = list->unknown02;
+        if (next == 0) {
+          break;
+        }
+        list = &unknown198[next - 1];
+      }
+    }
+  }
+}
+
 // 0x710080eac4. The shadow pass of one top header: partsShadowRender of every info of the list. The last argument is the game's `sbfx w8, w10, #2, #1; and w21, w8, #0xf` (0x710080eb04) of the
 // byte at 0x178: `mask = 0; if (flag) mask += 0xf;` gives it as `index += 0xc` does in DrMdoCtl's shadow index helper (a ternary gives csel). `infos`, `hasNode` and `mask` are declared in the
 // order of the game's loads (this->unknown30 and top at 0x710080eadc, the byte at 0x178, the node count at 0x180); the five other orders do not match (6 to 18 differing lines, measured).
