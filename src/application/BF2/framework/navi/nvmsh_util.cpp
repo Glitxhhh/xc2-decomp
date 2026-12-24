@@ -3,6 +3,7 @@
 #include <math.h>
 #include <string.h>
 
+#include "mm_math/mm_vec3_na.h"
 #include "navi/nvmsh_ac_obj_base.h"
 #include "navi/nvmsh_res_man.h"
 #include "navi/nvmsh_res_obj.h"
@@ -888,58 +889,58 @@ bool NvmshUtilColi::checkWayPoint(int index) {
   f32 y2;
   f32 z2;
   if ((flags & 1) == 0) {
-    x2 = entry->unknown10;
+    x2 = entry->unknown10.x;
     if (x2 < unknown50.x) {
       return false;
     }
-    x1 = entry->unknown04;
+    x1 = entry->unknown04.x;
     if (x1 > unknown40.x) {
       return false;
     }
   } else {
-    x1 = entry->unknown04;
+    x1 = entry->unknown04.x;
     if (x1 < unknown50.x) {
       return false;
     }
-    x2 = entry->unknown10;
+    x2 = entry->unknown10.x;
     if (x2 > unknown40.x) {
       return false;
     }
   }
   if ((flags & 2) == 0) {
-    y2 = entry->unknown14;
+    y2 = entry->unknown10.y;
     if (y2 < unknown50.y) {
       return false;
     }
-    y1 = entry->unknown08;
+    y1 = entry->unknown04.y;
     if (y1 > unknown40.y) {
       return false;
     }
   } else {
-    y1 = entry->unknown08;
+    y1 = entry->unknown04.y;
     if (y1 < unknown50.y) {
       return false;
     }
-    y2 = entry->unknown14;
+    y2 = entry->unknown10.y;
     if (y2 > unknown40.y) {
       return false;
     }
   }
   if ((flags & 4) == 0) {
-    z2 = entry->unknown18;
+    z2 = entry->unknown10.z;
     if (z2 < unknown50.z) {
       return false;
     }
-    z1 = entry->unknown0c;
+    z1 = entry->unknown04.z;
     if (z1 > unknown40.z) {
       return false;
     }
   } else {
-    z1 = entry->unknown0c;
+    z1 = entry->unknown04.z;
     if (z1 < unknown50.z) {
       return false;
     }
-    z2 = entry->unknown18;
+    z2 = entry->unknown10.z;
     if (z2 > unknown40.z) {
       return false;
     }

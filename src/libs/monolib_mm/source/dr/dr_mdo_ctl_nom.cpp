@@ -1451,4 +1451,49 @@ void DrMdoCtlNom::thicknessRender(bool isFirst) {
   }
 }
 
+void DrMdoCtlNom::createShadowRenderList(bool isFirst) {
+  if (unknownfc & unknown027_8) {
+    return;
+  }
+  if ((unknown168 & 0x30) != 0x20) {
+    return;
+  }
+  DrPixlShadowMan *shadowMan = m_drMan->m_drPixlMan->unknown7f0->m_drPixlShadowMan;
+  if (!(unknownfc & unknown027_0)) {
+    return;
+  }
+  if (unknowne0 <= 0.2f) {
+    return;
+  }
+  if (unknown1a != 0) {
+    shadowMan->setAddObjPos(m_center, m_length);
+  } else {
+    unknownf8 |= m_drMan->m_drPixlMan->m_drPixlShadowCacheMan->clipDirShadowChk(m_center, m_length, isFirst);
+    if (unknownf8 != 0) {
+      if (shadowMan->setAddObjPos(m_center, m_length)) {
+        unknownf8 |= unknown028_31;
+      }
+    }
+    if (!(unknownfc & unknown027_20)) {
+      if (m_length <= 20.0f) {
+        unknownf8 &= ~unknown028_13;
+      }
+      if (m_length <= 2.0f) {
+        unknownf8 &= ~unknown028_12;
+      }
+    } else {
+      unknownf8 &= ~(unknown028_12 | unknown028_13);
+      if (!isFirst) {
+        unknownf8 &= ~(unknown028_11 | unknown028_12 | unknown028_13);
+      }
+    }
+    if ((unknownf8 & (unknown028_11 | unknown028_12 | unknown028_13)) != 0 && !isFirst) {
+      unknownf8 |= unknown028_28;
+    }
+  }
+  if (shadowMan->setSptCalcPos(m_center, m_length)) {
+    unknown168 |= 0x40;
+  }
+}
+
 } // namespace ml
