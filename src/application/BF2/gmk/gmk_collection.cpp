@@ -282,9 +282,7 @@ void GmkCollection::validateIconPos() {
     position = m_createBaseInfo.m_xform->unknown00;
   }
   position.y = position.y + Bdat::getValCheck(gf::GfDataBdat::getFP(gf::BDAT_FLD_WILDCARD_DATA), 0, WILDCARD_UNKNOWN_2, BDAT_TYPE_UNKNOWN_8).valueF32;
-  param.unknown00.rows[3][0] += position.x;
-  param.unknown00.rows[3][1] += position.y;
-  param.unknown00.rows[3][2] += position.z;
+  param.unknown00.unknown025(position);
   param.unknowna3 = unknown6c && debugIsDispGmkType(getGmkType());
   fw::EffectManager::get()->setParam(unknown50, &param);
 }
